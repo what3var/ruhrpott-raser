@@ -711,7 +711,7 @@ class PatternTests {
 // Gebäude aus ihren eigenen Gittern (Raser.FrameMesher).
 class FrameMeshTests {
     // Ein Haus 9 x 7 m mit Flachdach, um 27° gedreht, über der Blockecke bei (51,2; 51,2), voxelisiert in einer Welt für sich.
-    public static Raser.FileTileStore World() {
+    public static Raser.FileTileStore World(Raser.Material wall = Raser.Material.Brick) {
         string root = IO.Path.Combine(IO.Path.GetTempPath(), "raser_frames_" + DateTime.Now.Ticks)
         var store = new Raser.FileTileStore(root)
         var tile = new Raser.Tile(new Raser.TileKey(1473, 22292))
@@ -719,6 +719,7 @@ class FrameMeshTests {
         var b = new Raser.Building()
         b.id = 7
         b.source = "test:7"
+        b.wall = wall
         float w = 27.0 * Math.PI / 180.0
         float c = Math.Cos(w)
         float s = Math.Sin(w)
@@ -798,6 +799,34 @@ class FrameMeshTests {
         var manifest = store.LoadManifest(key)
         Testing.Assert.AreEqual(1, manifest.frames.Count)
         IO.Directory.Delete(store.root, true)
+    }
+
+    [Test "Sandsteinmauern sind aus demselben Material wie Fels und werden trotzdem gezeichnet, die Erde am Keller nicht"]
+    public undefined StoneWalls() {
+        var key = new Raser.TileKey(1473, 22292)
+        float areas[] = new float[2]
+        for (int k = 0; k < 2; k++) {
+            Raser.FileTileStore store = undefined
+            if (k == 0) { store = World() } else { store = World(Raser.Material.Rock) }
+            var fm = new Raser.FarMesher(store.Load(key), 1)
+            // (das Aussehen wählt die Wand sonst selbst)
+            var manifest = store.LoadManifest(key)
+            foreach (s in manifest.frames[0].keys) {
+                var c = store.LoadFrameChunk(key, manifest.frames[0].id, s)
+                for (int i = 0; i < 262144; i++) {
+                    int m = c.materials[i]
+                    Testing.Assert.IsTrue(m == 0 || m == 1 || m > 8 || m == 5)
+                    if (k == 1 && (m == 13 || m == 14)) { c.materials[i] = 5 }
+                }
+                store.SaveFrameChunk(key, manifest.frames[0].id, c)
+            }
+            var part = new Raser.MeshPart()
+            new Raser.FrameMesher(store).Add(part, new Raser.MeshPart(), fm, key, 0.0, 0.0, 256.0)
+            areas[k] = Area(part)
+            for (int q = 0; q < part.count; q++) { Testing.Assert.IsTrue(part.materials[q] != 1) }
+            IO.Directory.Delete(store.root, true)
+        }
+        Testing.Assert.IsTrue(Math.Abs(areas[0] - areas[1]) < 0.05, "Ziegel " + areas[0] + ", Sandstein " + areas[1])
     }
 
     [Test "Boden: unter dem Haus offen, unter einem Dach auf Stützen durchgehend"]

@@ -922,6 +922,7 @@ namespace Raser {
                 ly0 = ly0 - this.tile.key.VoxelY
             } else {
                 g = frame
+                plan.framed = true
             }
             float mx0 = lx0 * 0.2
             float my0 = ly0 * 0.2
@@ -1325,6 +1326,8 @@ namespace Raser {
                         // im Gitter eines Gebäudes ist das Gelände nur dazu da, die Wände unter der Erde zu verdecken (gezeichnet wird es aus der Welt)
                         material = Raser.Material.Soil!int
                         color = Raser.Palette.Soil
+                        below = material
+                        belowColor = color
                     }
                     if (material == Raser.Material.Water!int) {
                         below = Raser.Material.Sand!int
@@ -1473,6 +1476,7 @@ namespace Raser {
         public defined bool pillar[4096]       // Parkhaus: eine Stütze innen (alle 5 m)
         public defined int storey
         public defined int highest
+        public defined bool framed              // im Gitter eines Gebäudes (Raser.Frames)
         public defined bool used                // steht hier etwas (Gebäude, Dachüberstand, Stufen)?
 
         construct() { this.highest = -1000000 }
@@ -1547,6 +1551,15 @@ namespace Raser {
             int soilColor = Raser.Palette.Soil
             int rock = Raser.Material.Rock!int
             int rockColor = Raser.Palette.Rock
+            int paving = Raser.Material.Paving!int
+            int pavingColor = Raser.Palette.Sidewalk
+            if (this.framed) {
+                // im Gitter eines Gebäudes ist alles Gelände Erde, und nur sie: Fels heißt dort Sandsteinmauer (Raser.FrameMesher)
+                rock = soil
+                rockColor = soilColor
+                paving = soil
+                pavingColor = soilColor
+            }
             int concrete = Raser.Material.Concrete!int
             int concreteColor = Raser.Palette.Concrete
             int glass = Raser.Material.Glass!int
@@ -1636,8 +1649,8 @@ namespace Raser {
                             pcol = this.belowColor[c]
                         }
                         if (vz == ground) {
-                            chunk.materials[i] = Raser.Material.Paving!int$byte
-                            chunk.colors[i] = Raser.Palette.Sidewalk$byte
+                            chunk.materials[i] = paving$byte
+                            chunk.colors[i] = pavingColor$byte
                             continue
                         }
                         if (zb + 0.2 <= lo + 0.0001) { continue }
@@ -1688,8 +1701,8 @@ namespace Raser {
                             chunk.materials[i] = concrete$byte
                             chunk.colors[i] = concreteColor$byte
                         } else if (vz <= floor) {
-                            chunk.materials[i] = Raser.Material.Paving!int$byte
-                            chunk.colors[i] = Raser.Palette.Sidewalk$byte
+                            chunk.materials[i] = paving$byte
+                            chunk.colors[i] = pavingColor$byte
                         }
                         continue
                     }

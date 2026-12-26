@@ -68,6 +68,7 @@ namespace Raser {
                     if (chunk == undefined || chunk.IsEmpty) { continue }
                     var mesher = Raser.Mesher.Around(chunk, this.ChunkOf(tile, entry, keys, k.x - 1, k.y, k.z), this.ChunkOf(tile, entry, keys, k.x + 1, k.y, k.z), this.ChunkOf(tile, entry, keys, k.x, k.y - 1, k.z), this.ChunkOf(tile, entry, keys, k.x, k.y + 1, k.z), this.ChunkOf(tile, entry, keys, k.x, k.y, k.z - 1), this.ChunkOf(tile, entry, keys, k.x, k.y, k.z + 1))
                     mesher.skipTerrain = true              // das Gelände verdeckt hier nur, gezeichnet wird es aus der Welt
+                    mesher.terrainMax = 1
                     this.RoofMask(mesher, f, smooth, k)
                     var mesh = mesher.Build()
                     Raser.FrameMesher.Place(opaque, mesh.opaque, f, k, x0, y0, size)

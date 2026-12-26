@@ -26,6 +26,7 @@ dem es gefunden wurde. Erledigtes fliegt raus (die Geschichte steht in git). Zul
 | Was | Warum | Stand |
 |---|---|---|
 | **Die GPU lädt jedes neue Netz einzeln und wartet zweimal darauf** (`s3d_gpu_deviceBuffer`: Vertices und Indizes je ein `submitAndWait`), und zwar in dem Bild, das es zuerst zeigt; ohne DirectDrawing wird außerdem jedes Bild zurückgelesen und gewartet. Kommen viele Blöcke auf einmal, stockt das Bild. Mit `RenderAsync` geschieht beides im Render-Thread von scene3d. | `--async 1` (Standard) | mit diesem Stand nicht nachgemessen |
+| **Kompakte Netze runden Texturkoordinaten auf 1/1024** (`s3d_meshCompact`: `uvStep` ist für alles bis 32 fest 1/1024, auch wenn das Netz nur 0 .. 1 benutzt). Bei einer Textur von 2048 Pixeln sind das 2 Texel, im Atlas des Spiels bis zu 20 cm je Ecke: Muster, die nicht nach der Weltachse liegen, bekommen von Viereck zu Viereck versetzte, wellige Fugen (Platten auf Plätzen). | keiner | offen (Vorschlag: nach der Zeile mit `uvStep` halbieren, solange es passt: `while (m->uvStep > 1.0f / 65536.0f && uvMax <= m->uvStep * 0.5f * 32767.0f) m->uvStep *= 0.5f;` - Zweierpotenzen, ganze Texel bleiben genau) |
 | Keine Instanzen: ein Model an vielen Stellen braucht je Stelle ein `Object` (eine Zeichnung je Bild). Wunsch: `Object.Instances` (Lage und Drehung je Kopie, ein Model). | Laternen, Bänke, Bäume (um 1000 Props je Kachel): Raser.PropMesher setzt gedrehte Kopien der Vorlagen ins Netz des Blocks (im Worker) | offen |
 
 ## Werkzeuge

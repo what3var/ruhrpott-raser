@@ -196,6 +196,7 @@ namespace Raser {
         public defined bool skipTerrain    // Gelände-Voxel (Material 1..8: Erde bis Pflaster, Wasser) bekommen keine Flächen - das Gelände kommt als glattes Netz
         public defined int wordBits        // Breite der Bit-Wörter (0: Word.Bits; kleiner nur für Tests, die ein 32- oder 16-Bit-Ziel nachstellen)
         public byte shapeMap[]             // beim Vernetzen: je Voxel die Form (255: voll) - statt je Voxel im Dictionary des Chunks nachzuschlagen
+        public defined int terrainMax      // bis zu diesem Material zählt ein Voxel dabei als Gelände: 8, im Gitter eines Gebäudes 1 (nur Erde - Sandsteinmauern sind Fels)
         public byte hardColumns[]          // mit skipTerrain: Säulen (x + 64 y, 1), in denen das Gelände doch Flächen bekommt (Raser.GroundCut); undefined: keine
         public byte roofMat[]              // je Säule (x + 64 y) das Material eines Steildachs darüber (0: keins): Voxel aus ihm ab roofFrom bekommen keine
         public int roofFrom[]              // Flächen (das Dach kommt glatt aus dem Dachmodell, Raser.NearBuilder), verdecken aber weiter; undefined: keine
@@ -209,6 +210,7 @@ namespace Raser {
         // Die Nachbarn kommen als Randschichten (ChunkFace): mehr braucht das Vernetzen von ihnen nicht, und eine Randschicht ist ein Bruchteil
         // eines Chunks (gespeichert als .rrb neben dem Chunk).
         construct(Chunk center, ChunkFace west = undefined, ChunkFace east = undefined, ChunkFace south = undefined, ChunkFace north = undefined, ChunkFace below = undefined, ChunkFace above = undefined) {
+            this.terrainMax = 8
             this.center = center
             this.west = west
             try west??.TakeTo(this)
@@ -277,7 +279,7 @@ namespace Raser {
             for (int z = 0; z < 64; z++) {
                 byte layer[] = mats.Slice(z << 12, 4096)
                 bool q = true
-                for (int m = 9; m < 32 && q; m++) {
+                for (int m = this.terrainMax + 1; m < 32 && q; m++) {
                     if (layer.IndexOf(m) >= 0) { q = false }
                 }
                 if (q) {
@@ -396,6 +398,7 @@ namespace Raser {
             word occ[16384]
             word emitFull[16384]
             word emitCut[16384]
+            defined int terrain = this.terrainMax
             // je Zeile die Bits der harten Säulen (mit skipTerrain bringen nur dort Gelände-Voxel Flächen)
             word hardRow[256]
             byte hc[] = this.hardColumns
@@ -437,7 +440,7 @@ namespace Raser {
                             if (m == 0) { continue }
                             word bit = one << b
                             na = na | bit
-                            if (m <= 8) { tb = tb | bit }
+                            if (m <= terrain) { tb = tb | bit }
                             if (m == 11 || m == 6) { tr = tr | bit }
                             if (cut[i0 + b] != 0) { cb = cb | bit }
                             if (cut[i0 + b] == 2) { pb = pb | bit }
@@ -740,7 +743,7 @@ namespace Raser {
                 defined int p = pair.Value
                 defined int m = mats[i]
                 if (m == 0) { continue }
-                if (this.skipTerrain && m <= 8 && this.Skips(i)) { continue }
+                if (this.skipTerrain && m <= this.terrainMax && this.Skips(i)) { continue }
                 if (this.RoofSkips(i, m)) { continue }
 if (Raser.Plan.IsElevation(p)) {
                     this.ElevationFaces(mesh, mats, cols, cut, i, p, xs, ys)
@@ -814,7 +817,7 @@ if (Raser.Plan.IsElevation(p)) {
                 // (Plan, Material, Farbe) übereinander geben je Kante eine hohe Fläche: nur das unterste der Säule gibt sie aus, bis zum obersten
                 // (eine schräge Hauswand sonst je 20 cm ein Viereck je Voxel - neun von zehn Vierecken der nahen Stufe).
                 defined int zTop = z
-                bool stacks = full && !(this.skipTerrain && m <= 8)
+                bool stacks = full && !(this.skipTerrain && m <= this.terrainMax)
                 if (stacks) {
                     if (z > 0 && this.SameCut(i - 4096, p, m, color, mats, cols, cut)) { continue }
                     while (zTop + 1 < 64 && this.SameCut(i + (zTop + 1 - z) * 4096, p, m, color, mats, cols, cut)) { zTop++ }
@@ -880,7 +883,7 @@ if (Raser.Plan.IsElevation(p)) {
                     int i = k + (z << 12)
                     if (cut[i] != 1) { continue }
                     int m = mats[i]
-                    if (m == 0 || (this.skipTerrain && m <= 8 && this.Skips(i)) || this.RoofSkips(i, m)) { continue }
+                    if (m == 0 || (this.skipTerrain && m <= this.terrainMax && this.Skips(i)) || this.RoofSkips(i, m)) { continue }
                     int x = k & 63
                     int y = k >> 6
                     int shape = this.shapeMap[i]
