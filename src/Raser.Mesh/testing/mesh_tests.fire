@@ -575,55 +575,76 @@ class PublicTests {
         Testing.Assert.IsTrue(Math.Abs(coarse[1] - 450.0) < 5.0)
     }
 
-    [Test "Grundstücke bleiben im Raster: Gewerbefläche und Garten am Haus wie bisher"]
-    public undefined PlotsUnchanged() {
-        // eine Fläche, die kein öffentlicher Raum ist: dasselbe Netz wie ohne Schnitt
-        var tile = PublicTests.Flat()
-        tile.data.areas.Add(PublicTests.Rhomb("landuse=commercial", Raser.Material.Paving, Raser.Palette.Paving))
-        var fm = new Raser.FarMesher(tile, 1)
-        var cut = fm.Block(0.0, 0.0, 51.2, 0.8, false)
-        fm.natural = false
-        var plain = fm.Block(0.0, 0.0, 51.2, 0.8, false)
-        Testing.Assert.AreEqual(plain.Count, cut.Count)
-        for (int i = 0; i < plain.Count * 12; i++) { Testing.Assert.AreEqual(plain.positions[i], cut.positions[i]) }
-        for (int q = 0; q < plain.Count; q++) { Testing.Assert.AreEqual(plain.colors[q], cut.colors[q]) }
-        // Rasen am Haus: bis PlotMargin am Gebäude keine schrägen Grenzen, weiter weg schon
-        var home = PublicTests.Flat()
-        home.data.areas.Add(PublicTests.Rhomb("landuse=grass", Raser.Material.Grass, Raser.Palette.Grass + 32))
-        var b = new Raser.Building()
-        b.source = "test:haus"
-        b.id = Raser.Ids.Stable(Raser.IdKind.Building, b.source)
-        // das Haus an der Südostkante der Raute (die Ecke bei 30° liegt bei 38, 32,5)
-        b.footprint = [36.0, 20.0, 44.0, 20.0, 44.0, 28.0, 36.0, 28.0]
-        b.ground = 50.0
-        b.eaves = 56.0
-        b.ridge = 56.0
-        b.roofType = Raser.RoofType.Flat
-        home.data.buildings.Add(take b)
-        var hm = new Raser.FarMesher(home, 1)
-        var part = hm.Block(0.0, 0.0, 51.2, 0.8, false)
-        int near = 0
-        int away = 0
-        for (int q = 0; q < part.Count; q++) {
-            if (part.colors[q] != Raser.Palette.Grass + 32) { continue }
-            defined float p[] = part.positions
-            int o = q * 12
-            bool slant = false
-            for (int e = 0; e < 4; e++) {
-                int f = (e + 1) % 4
-                float ex = Math.Abs(p[o + f * 3] - p[o + e * 3])
-                float ey = Math.Abs(p[o + f * 3 + 1] - p[o + e * 3 + 1])
-                if (ex > 0.01 && ey > 0.01 && Math.Abs(ex - ey) > 0.01) { slant = true }
-            }
-            if (!slant) { continue }
-            float cx = (p[o] + p[o + 6]) / 2.0
-            float cy = (p[o + 1] + p[o + 7]) / 2.0
-            // (die Zelle zählt nach ihrer Mitte: knapp am Rand von PlotMargin darf eine Fläche schon schräg sein)
-            float fp[] = home.data.buildings[0].footprint
-            if (Raser.Geo.Inside(fp, cx, cy) || Raser.HouseStyle.RingDistance(fp, cx, cy) < Raser.PublicSpace.PlotMargin - 0.6) { near++ } else { away++ }
+    [Test "Rasen und Gewerbefläche am Haus: Grenzen schräg wie in den Daten, nicht in Stufen"]
+    public undefined EdgesAtHouse() {
+        foreach (kind in ["landuse=grass", "landuse=commercial"]) {
+            var home = PublicTests.Flat()
+            home.data.areas.Add(PublicTests.Rhomb(kind, Raser.Material.Grass, Raser.Palette.Grass + 32))
+            var b = new Raser.Building()
+            b.source = "test:haus"
+            b.id = Raser.Ids.Stable(Raser.IdKind.Building, b.source)
+            b.footprint = [42.0, 20.0, 50.0, 20.0, 50.0, 28.0, 42.0, 28.0]
+            b.ground = 50.0
+            b.eaves = 56.0
+            b.ridge = 56.0
+            b.roofType = Raser.RoofType.Flat
+            home.data.buildings.Add(take b)
+            float got[] = PublicTests.Slanted(new Raser.FarMesher(home, 1).Block(0.0, 0.0, 51.2, 0.8, false), Raser.Palette.Grass + 32)
+            Testing.Assert.IsTrue(got[0] > 40.0)
+            Testing.Assert.IsTrue(Math.Abs(got[1] - 450.0) < 2.0, kind + ": " + got[1] + " m²")
         }
-        Testing.Assert.IsTrue(away > 20)
-        Testing.Assert.AreEqual(0, near)
+    }
+
+    // Die liegende Fläche (m²) der Kantensteine und die Zahl ihrer Seitenflächen.
+    public static float[] Stones(Raser.MeshPart part) {
+        float area = 0.0
+        float sides = 0.0
+        defined float p[] = part.positions
+        for (int q = 0; q < part.count; q++) {
+            if (part.materials[q] != Raser.Material.Concrete!int) { continue }
+            int o = q * 12
+            if (part.normals[q * 3 + 2] < 0.5) {
+                sides = sides + 1.0
+                continue
+            }
+            Testing.Assert.IsTrue(Math.Abs(p[o + 2] - 50.03) < 0.001)
+            area = area + Math.Abs((p[o + 6] - p[o]) * (p[o + 10] - p[o + 4]) - (p[o + 9] - p[o + 3]) * (p[o + 7] - p[o + 1])) / 2.0
+        }
+        return [area, sides]
+    }
+
+    [Test "Einfassung: Kantensteine zwischen Rasen und Pflaster, gleich wer oben liegt; keine zwischen Rasen und Wiese, keine in der Ferne"]
+    public undefined LawnEdging() {
+        // der Umfang der Raute ist 85 m, die Steine sind 8 cm breit: 6,8 m²
+        for (int k = 0; k < 2; k++) {
+            var tile = PublicTests.Flat()
+            var inner = PublicTests.Rhomb("landuse=grass", Raser.Material.Grass, Raser.Palette.Grass + 32)
+            var around = new Raser.Area()
+            around.source = "test:platz"
+            around.id = 77
+            around.kind = "place=square"
+            around.ring = [0.0, 0.0, 60.0, 0.0, 60.0, 60.0, 0.0, 60.0]
+            around.surface = Raser.Material.Paving
+            around.color = Raser.Palette.Paving
+            around.priority = 1
+            if (k == 1) {
+                inner.surface = Raser.Material.Paving
+                inner.color = Raser.Palette.Paving
+                around.surface = Raser.Material.Grass
+                around.color = Raser.Palette.Grass + 32
+            }
+            tile.data.areas.Add(take inner)
+            tile.data.areas.Add(take around)
+            var fm = new Raser.FarMesher(tile, 1)
+            float got[] = Stones(fm.Block(0.0, 0.0, 51.2, 0.8, false))
+            Testing.Assert.IsTrue(got[0] > 6.3 && got[0] < 6.9, "Steine " + got[0] + " m²")
+            Testing.Assert.IsTrue(got[1] > 100.0)
+            Testing.Assert.AreEqual(0.0, Stones(fm.Block(0.0, 0.0, 51.2, 3.2, false))[0])
+        }
+        // ohne Belag ringsum (Wiese): keine
+        var meadow = PublicTests.Flat()
+        meadow.data.areas.Add(PublicTests.Rhomb("landuse=grass", Raser.Material.Grass, Raser.Palette.Grass + 32))
+        Testing.Assert.AreEqual(0.0, Stones(new Raser.FarMesher(meadow, 1).Block(0.0, 0.0, 51.2, 0.8, false))[0])
     }
 }
 

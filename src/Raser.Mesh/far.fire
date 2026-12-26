@@ -19,7 +19,7 @@ namespace Raser {
         public List<Road> roads
         public StreetField streets         // Fahrbahnen und Gehwege mit natürlichen Kanten
         public List<float[]> inner         // die Grundrisse der Gebäude, 15 cm nach innen versetzt (für InBuilding, bei Bedarf)
-        public defined bool natural        // Grenzen der Flächen im öffentlichen Raum schneiden (Raser.PublicSpace); false: eine Farbe je Zelle (wie früher)
+        public defined bool natural        // Grenzen der Flächen schneiden (schräg wie in den Daten); false: eine Farbe je Zelle (wie früher)
         public int areaGrid[]              // je Punkt des Geländerasters des Blocks die Fläche dort (AreaAt), für CellMixed
         public defined float gridX0
         public defined float gridY0
@@ -105,21 +105,9 @@ namespace Raser {
             return this.AreaAt(ax + sp / 2.0, ay + sp / 2.0) != a
         }
 
-        // Ein Grundstück am Haus (Raser.PublicSpace.PlotMargin an einem Gebäude)?
-        public defined bool AtHouse(defined float x, defined float y) {
-            float m = Raser.PublicSpace.PlotMargin
-            foreach (rm in this.models) {
-                var b = rm.box
-                if (x < b.minX - m || x > b.maxX + m || y < b.minY - m || y > b.maxY + m) { continue }
-                if (Raser.Geo.Inside(rm.building.footprint, x, y)) { return true }
-                if (Raser.HouseStyle.RingDistance(rm.building.footprint, x, y) < m) { return true }
-            }
-            return false
-        }
-
-        // Das Gelände eines konvexen Polygons in der Zelle (ax, ay, sp) mit dem Belag der Flächen (ohne Fahrbahnen und Wege). Im öffentlichen
-        // Raum (Raser.PublicSpace: alle Flächen an der Zelle öffentlich, nicht am Haus) wird das Polygon an den Grenzen der Flächen geschnitten -
-        // die Grenze läuft schräg und in Kurven, wie in den Daten, nicht im Raster. Sonst (Grundstücke) eine Farbe für alles, wie bisher.
+        // Das Gelände eines konvexen Polygons in der Zelle (ax, ay, sp) mit dem Belag der Flächen (ohne Fahrbahnen und Wege). Liegen
+        // mehrere Flächen an der Zelle, wird das Polygon an ihren Grenzen geschnitten - die Grenze läuft schräg und in Kurven, wie in den Daten,
+        // nicht im Raster. Wo Grün an Belag grenzt, liegt nah eine Einfassung aus Kantensteinen (Lawn breit).
         public undefined Surface(MeshPart part, defined float qx[], defined float qy[], defined int m, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined bool streets) {
             if (m < 3) { return }
             float mx = Raser.FarMesher.Mean(qx, m)
@@ -151,11 +139,7 @@ namespace Raser {
                 int a = this.CornerArea(px, py)
                 if (a >= 0 && !found.Contains(a)) { found.Add(a) }
             }
-            bool open = !this.AtHouse(ax + sp / 2.0, ay + sp / 2.0)
-            foreach (a in found) {
-                if (!Raser.PublicSpace.IsPublic(this.areas[a].kind)) { open = false }
-            }
-            if (!open || found.Count == 0) {
+            if (found.Count == 0) {
                 Raser.FarMesher.Poly(part, qx, qy, m, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, s & 255, s >> 8)
                 part.ClearBasis()
                 return
@@ -178,6 +162,12 @@ namespace Raser {
             defined float ox[24]
             defined float oy[24]
             defined float ov[24]
+            defined float ex[24]         // der Rest außerhalb der Fläche
+            defined float ey[24]
+            defined float ev[24]
+            defined float sx[24]         // die Einfassung
+            defined float sy[24]
+            defined float sv[24]
             int n = Math.Min(m, 20)
             for (int k = 0; k < n; k++) {
                 rx[k] = qx[k]
@@ -192,13 +182,27 @@ namespace Raser {
                     rv[k] = d
                 }
                 int mi = Raser.StreetField.Clip(rx, ry, rv, n, 0.0, true, ox, oy, ov)
-                this.AlignArea(part, a)
-                if (mi >= 3) { Raser.FarMesher.Poly(part, ox, oy, mi, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, area.color, area.surface!int) }
-                int mo = Raser.StreetField.Clip(rx, ry, rv, n, 0.0, false, ox, oy, ov)
+                int mo = Raser.StreetField.Clip(rx, ry, rv, n, 0.0, false, ex, ey, ev)
+                if (mi >= 3) {
+                    // Grün an Belag (die Fläche daneben ist die nächste im Rang): der Rand innen aus Kantensteinen
+                    if (mo >= 3 && sp < 1.0) {
+                        int own = Raser.FarMesher.Ground(area.surface!int)
+                        int beside = Raser.FarMesher.Ground(this.SurfaceAt(Raser.FarMesher.Mean(ex, mo), Raser.FarMesher.Mean(ey, mo), false, a) >> 8)
+                        if (own * beside == 2) {
+                            part.ClearBasis()
+                            int me = Raser.StreetField.Clip(ox, oy, ov, mi, -Raser.FarMesher.Lawn, false, sx, sy, sv)
+                            Raser.FarMesher.EdgeStones(part, sx, sy, sv, me, Raser.FarMesher.Lawn, 0.0, ax, ay, sp, h0, h1, h2, h3, nx, ny, nz)
+                            me = Raser.StreetField.Clip(ox, oy, ov, mi, -Raser.FarMesher.Lawn, true, sx, sy, sv)
+                            mi = Raser.FarMesher.CopyPoly(sx, sy, sv, me, ox, oy, ov)
+                        }
+                    }
+                    this.AlignArea(part, a)
+                    Raser.FarMesher.Poly(part, ox, oy, mi, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, area.color, area.surface!int)
+                }
                 n = Math.Min(mo, 20)
                 for (int k = 0; k < n; k++) {
-                    rx[k] = ox[k]
-                    ry[k] = oy[k]
+                    rx[k] = ex[k]
+                    ry[k] = ey[k]
                 }
                 if (n < 3) {
                     part.ClearBasis()
@@ -213,13 +217,14 @@ namespace Raser {
         }
 
         // Die Oberfläche (Farbe + Material << 8) an einem Punkt. streets = false: ohne die Fahrbahnen (die kommen aus dem StreetField).
-        public defined int SurfaceAt(defined float x, defined float y, defined bool streets = true) {
+        public defined int SurfaceAt(defined float x, defined float y, defined bool streets = true, defined int without = -1) {
             int material = Raser.Material.Grass!int
             int color = Raser.Palette.Grass
             int priority = -1000000
             int areaId = 0
             this.areaHere = -1
             for (int i = 0; i < this.areas.Count; i++) {
+                if (i == without) { continue }
                 var a = this.areas[i]
                 if (a.priority < priority || (a.priority == priority && a.id >= areaId)) { continue }
                 if (Raser.Geo.Inside(a.ring, x, y)) {
@@ -1456,28 +1461,9 @@ namespace Raser {
             int mb = Raser.FarMesher.CopyPoly(qx, qy, gv, m, bx, by, bv)
             if (hi >= 0.0) { mb = Raser.StreetField.Clip(qx, qy, gv, m, 0.0, true, bx, by, bv) }
             float edge = Raser.Strips.Edge
-            float lift = 0.03
             // die Einfassung
             int me = Raser.StreetField.Clip(bx, by, bv, mb, -edge, false, wx, wy, wv)
-            if (me >= 3) {
-                int stone = Math.Floor((Raser.FarMesher.Mean(wx, me) + Raser.FarMesher.Mean(wy, me)) / 0.8)!int
-                int tone = Raser.Palette.Concrete
-                if ((stone & 1) != 0) { tone = Raser.Palette.Concrete + 32 }
-                Raser.FarMesher.Poly(part, wx, wy, me, ax, ay, sp, h0, h1, h2, h3, curb + lift, nx, ny, nz, tone, Raser.Material.Concrete!int)
-                for (int k = 0; k < me; k++) {
-                    int l = (k + 1) % me
-                    bool outer = Math.Abs(wv[k]) < 0.000001 && Math.Abs(wv[l]) < 0.000001
-                    bool inner = Math.Abs(wv[k] + edge) < 0.000001 && Math.Abs(wv[l] + edge) < 0.000001
-                    if (!outer && !inner) { continue }
-                    float za = Raser.FarMesher.Bilinear(wx[k], wy[k], ax, ay, sp, h0, h1, h2, h3) + curb
-                    float zb = Raser.FarMesher.Bilinear(wx[l], wy[l], ax, ay, sp, h0, h1, h2, h3) + curb
-                    float ex = wx[l] - wx[k]
-                    float ey = wy[l] - wy[k]
-                    float el = Math.Sqrt(ex * ex + ey * ey)
-                    if (el < 0.0001) { continue }
-                    part.Quad(wx[k], wy[k], za, wx[l], wy[l], zb, wx[l], wy[l], zb + lift, wx[k], wy[k], za + lift, ey / el, -ex / el, 0.0, tone, Raser.Material.Concrete!int)
-                }
-            }
+            Raser.FarMesher.EdgeStones(part, wx, wy, wv, me, edge, curb, ax, ay, sp, h0, h1, h2, h3, nx, ny, nz)
             // das Beet
             int mi = Raser.StreetField.Clip(bx, by, bv, mb, -edge, true, wx, wy, wv)
             if (mi >= 3) {
@@ -1488,6 +1474,39 @@ namespace Raser {
                     material = Raser.Material.Grass!int
                 }
                 Raser.FarMesher.Poly(part, wx, wy, mi, ax, ay, sp, h0, h1, h2, h3, curb, nx, ny, nz, color, material)
+            }
+        }
+
+        public static readonly defined float Lawn = 0.08          // so breit sind die Kantensteine zwischen Grün und Belag (m)
+
+        // Womit eine Einfassung rechnet: 1 Grün und Erde, 2 Belag (Platten, Pflaster, Asphalt, Beton), 0 etwas anderes (Wasser, Sand, Schotter).
+        public static defined int Ground(defined int material) {
+            if (material == Raser.Material.Grass!int || material == Raser.Material.Soil!int) { return 1 }
+            if (material == Raser.Material.Paving!int || material == Raser.Material.Asphalt!int || material == Raser.Material.Concrete!int) { return 2 }
+            return 0
+        }
+
+        // Kantensteine: das Polygon w (Abstand wv zur Grenze, 0 außen, -edge innen) 3 cm über dem Boden (raise: auf dem Gehweg), mit Seitenflächen
+        // an beiden Rändern; die Fugen etwa alle 80 cm als Wechsel der Tönung.
+        public static undefined EdgeStones(MeshPart part, defined float wx[], defined float wy[], defined float wv[], defined int me, defined float edge, defined float raise, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz) {
+            if (me < 3) { return }
+            float lift = 0.03
+            int stone = Math.Floor((Raser.FarMesher.Mean(wx, me) + Raser.FarMesher.Mean(wy, me)) / 0.8)!int
+            int tone = Raser.Palette.Concrete
+            if ((stone & 1) != 0) { tone = Raser.Palette.Concrete + 32 }
+            Raser.FarMesher.Poly(part, wx, wy, me, ax, ay, sp, h0, h1, h2, h3, raise + lift, nx, ny, nz, tone, Raser.Material.Concrete!int)
+            for (int k = 0; k < me; k++) {
+                int l = (k + 1) % me
+                bool outer = Math.Abs(wv[k]) < 0.000001 && Math.Abs(wv[l]) < 0.000001
+                bool inner = Math.Abs(wv[k] + edge) < 0.000001 && Math.Abs(wv[l] + edge) < 0.000001
+                if (!outer && !inner) { continue }
+                float za = Raser.FarMesher.Bilinear(wx[k], wy[k], ax, ay, sp, h0, h1, h2, h3) + raise
+                float zb = Raser.FarMesher.Bilinear(wx[l], wy[l], ax, ay, sp, h0, h1, h2, h3) + raise
+                float ex = wx[l] - wx[k]
+                float ey = wy[l] - wy[k]
+                float el = Math.Sqrt(ex * ex + ey * ey)
+                if (el < 0.0001) { continue }
+                part.Quad(wx[k], wy[k], za, wx[l], wy[l], zb, wx[l], wy[l], zb + lift, wx[k], wy[k], za + lift, ey / el, -ex / el, 0.0, tone, Raser.Material.Concrete!int)
             }
         }
 

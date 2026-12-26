@@ -90,6 +90,9 @@ Ost/Nord, Gebäude, Chunks). Der Winkel kommt aus allen Wänden des Komplexes, n
 Kette von Häusern noch weiter, können zwei Kacheln verschiedene Winkel finden. `Raser.FrameMesher` vernetzt die Chunks in ihrem Gitter, dreht die Netze in
 die Welt und schneidet sie am Block ab.
 
+**Grenzen der Flächen** (`Raser.FarMesher.Surface`): Rasen, Beläge und alle anderen Flächen werden an ihren Umrissen aus den Daten geschnitten, auch direkt
+am Haus. Wo Rasen oder Erde an Platten, Pflaster, Asphalt oder Beton grenzt, liegen in der nahen Stufe Kantensteine (8 cm breit, 3 cm hoch).
+
 **Gedrehte Grundstücke:** `raser turn --at ost,nord` zeigt, wie weit sich das Gebäude dort drehen lässt, `--angle grad` dreht es (gegen die Lage aus den
 Daten, 0 nimmt es zurück), `--with quelle1,quelle2` nimmt weitere Gebäude mit. Gespeichert wird in `<welt>/plots.json`; angewendet beim Laden der Kachel,
 der Zwischenlayer bleibt, wie er ist. Danach die Kachel neu voxelisieren.
