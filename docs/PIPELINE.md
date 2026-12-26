@@ -84,6 +84,16 @@ dann die Formen (Höhen-Schnitte) und der Teilschaden als (Abstand zum vorigen I
 `manifest.json` hält fest, womit die Kachel erzeugt wurde: `generatorVersion`, `overridesHash`, `seed`, `dataHash` (alle Hashes als 16 Hex-Ziffern), die Chunks und die Zahl der Voxel.
 `raser voxelize` überspringt Kacheln, bei denen alles passt; `--force` erzeugt neu.
 
+**Gitter der Gebäude** (`Raser.Frames`, Generator 36): Die Chunks `<cx>_<cy>_<cz>.rrc` enthalten nur Gelände, Straßenraum und Bewuchs. Gebäude stehen in
+`<id>_<x>_<y>_<z>.rrc`, je Gebäudekomplex in einem eigenen, gedrehten Gitter; das Manifest führt sie unter `frames` (Kennung, Winkel, Ursprung in
+Ost/Nord, Gebäude, Chunks). Der Winkel kommt aus allen Wänden des Komplexes, nach Länge gewichtet, auch aus denen der acht Nachbarkacheln; reicht eine
+Kette von Häusern noch weiter, können zwei Kacheln verschiedene Winkel finden. `Raser.FrameMesher` vernetzt die Chunks in ihrem Gitter, dreht die Netze in
+die Welt und schneidet sie am Block ab.
+
+**Gedrehte Grundstücke:** `raser turn --at ost,nord` zeigt, wie weit sich das Gebäude dort drehen lässt, `--angle grad` dreht es (gegen die Lage aus den
+Daten, 0 nimmt es zurück), `--with quelle1,quelle2` nimmt weitere Gebäude mit. Gespeichert wird in `<welt>/plots.json`; angewendet beim Laden der Kachel,
+der Zwischenlayer bleibt, wie er ist. Danach die Kachel neu voxelisieren.
+
 ## Voxelisierung
 
 Je Chunk-Säule wird einmal ein Plan der 64 × 64 Voxel-Säulen gerechnet (gilt für alle Chunks übereinander):

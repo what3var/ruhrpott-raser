@@ -36,9 +36,11 @@
     (oft mit Eingang, Eckkneipe), die den spitzen Winkel ohnehin aufnimmt.
   - *Ausrichten zur Straße*: Die Front eines Grundstücks (ALKIS-Flurstück, sonst die Kante des Grundrisses zur Straße) wird leicht gedreht (wenige
     Grad), bis sie parallel zur Straßenkante liegt; Häuser einer Zeile bekommen dieselbe Fluchtlinie. Größere Abweichungen bleiben, wie sie sind.
-  - *Alternative*, falls Fenster in schrägen Wänden mit Schnitten nicht gut aussehen: ein eigenes, zur Straße gedrehtes Voxelgitter je Grundstück
-    (eigene Chunks mit Drehung), das an der Grundstücksgrenze per Schnitt im Grundriss ans Weltgitter anschließt. Mehr Aufwand bei Physik, Baumodus
-    und Zerstörung – daher erst die Schnitte.
+  - **Entschieden: ein eigenes Voxelgitter je Gebäudekomplex** (Generator 36, `Raser.Frames`). Ein freistehendes Haus oder alle Häuser, die sich
+    berühren, teilen ein Gitter in der Richtung, in der die meisten ihrer Wände liegen. Wände, Stützen und Decken laufen darin ohne Stufen durch. Die
+    Schnitte bleiben für alles, was im Komplex trotzdem schief steht (andere Winkel, Rundungen), ebenso die eingehängten Fenster, Türen und Bögen und
+    die glatten Dächer. Das Gelände bleibt im Weltgitter; Physik und Server rechnen mit den Grundrissen und merken davon nichts. Baumodus und Zerstörung
+    müssen später im Gitter des Komplexes arbeiten.
 - **Fahrphysik auf derselben Geometrie:** Das Kollisionsmesh für Fahrzeuge entsteht aus denselben geschnittenen Voxeln wie die Optik. Was man sieht, ist auch das, worauf man fährt. Wo Fahrzeuge ganz glatte Flächen brauchen (Autobahn, enge Kurven), darf ein Override-Mesh aus dem Zwischenlayer einspringen (siehe Abschnitt 9).
 
 ## 2. Weltpipeline
@@ -384,6 +386,7 @@ Objekte sind eigene Modelle mit Position, keine Voxel. So bleiben sie beweglich 
 | Bauamt mit Freigabe einer höheren Instanz | Auch Besitz einzelner Spieler (Abriss, Umbau, Enteignung) |
 
 - Die höhere Instanz ist eine ranghöhere Spielerrolle (z. B. Bauamtsleitung) oder ein Admin. Jede Freigabe wird protokolliert und ist für den betroffenen Spieler einsehbar.
+- **Drehen:** Ein Grundstück lässt sich so weit drehen, wie seine Bebauung kein Nachbargebäude, keine Straße und keinen Weg trifft und in der Grundstücksgrenze bleibt (`Raser.Plots`). In einer geschlossenen Zeile sitzt es deshalb fest; nach einem Abriss und einem kleineren Neubau ist Platz zum Eindrehen. Prüfung, Speicherung und ein Werkzeugbefehl (`raser turn`) sind da, die Bedienung im Spiel kommt mit Besitz und Baumodus.
 - Grundstücksgrenzen kommen aus offenen Katasterdaten (ALKIS, Verfügbarkeit prüfen) oder werden aus Gebäudegrundrissen und Straßen abgeleitet.
 
 ### Technik: Gebäude änderbar machen

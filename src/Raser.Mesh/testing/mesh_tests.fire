@@ -707,3 +707,111 @@ class PatternTests {
         for (int q = 0; q < part.count; q++) { Testing.Assert.IsTrue(part.uvs[q * 8 + 1] < Raser.Atlas.PaletteV() - 0.0001) }
     }
 }
+
+// Gebäude aus ihren eigenen Gittern (Raser.FrameMesher).
+class FrameMeshTests {
+    // Ein Haus 9 x 7 m mit Flachdach, um 27° gedreht, über der Blockecke bei (51,2; 51,2), voxelisiert in einer Welt für sich.
+    public static Raser.FileTileStore World() {
+        string root = IO.Path.Combine(IO.Path.GetTempPath(), "raser_frames_" + DateTime.Now.Ticks)
+        var store = new Raser.FileTileStore(root)
+        var tile = new Raser.Tile(new Raser.TileKey(1473, 22292))
+        tile.heights = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+        var b = new Raser.Building()
+        b.id = 7
+        b.source = "test:7"
+        float w = 27.0 * Math.PI / 180.0
+        float c = Math.Cos(w)
+        float s = Math.Sin(w)
+        float ring[] = [48.0, 46.0, 48.0 + 9.0 * c, 46.0 + 9.0 * s, 48.0 + 9.0 * c - 7.0 * s, 46.0 + 9.0 * s + 7.0 * c, 48.0 - 7.0 * s, 46.0 + 7.0 * c]
+        b.footprint = ring
+        b.ground = 50.0
+        b.eaves = 56.0
+        b.ridge = 56.0
+        b.roofType = Raser.RoofType.Flat
+        b.function = "alkis=53001_1800"      // ohne Fenster und Türen
+        tile.data.buildings.Add(take b)
+        store.Save(tile)
+        var generator = new Raser.TileGenerator(store, new Raser.OverrideSet(), 1)
+        generator.Generate(new Raser.TileKey(1473, 22292))
+        return store
+    }
+
+    public static float Area(Raser.MeshPart part) {
+        float sum = 0.0
+        defined float p[] = part.positions
+        for (int q = 0; q < part.count; q++) {
+            int o = q * 12
+            float ax = p[o + 6] - p[o]
+            float ay = p[o + 7] - p[o + 1]
+            float az = p[o + 8] - p[o + 2]
+            float bx = p[o + 9] - p[o + 3]
+            float by = p[o + 10] - p[o + 4]
+            float bz = p[o + 11] - p[o + 5]
+            float x = ay * bz - az * by
+            float y = az * bx - ax * bz
+            float z = ax * by - ay * bx
+            sum = sum + Math.Sqrt(x * x + y * y + z * z) / 2.0
+        }
+        return sum
+    }
+
+    [Test "Gedrehtes Haus über der Blockecke: jeder Block zeichnet sein Stück, zusammen lückenlos und ohne Doppeltes; Wände in Hausrichtung"]
+    public undefined Rotated() {
+        var store = World()
+        var key = new Raser.TileKey(1473, 22292)
+        var fm = new Raser.FarMesher(store.Load(key), 1)
+        var frames = new Raser.FrameMesher(store)
+        var whole = new Raser.MeshPart()
+        var glass = new Raser.MeshPart()
+        frames.Add(whole, glass, fm, key, 0.0, 0.0, 256.0)
+        float all = Area(whole)
+        // mindestens die Außenwände (32 m x 6 m) und das Dach
+        Testing.Assert.IsTrue(all > 32.0 * 6.0 + 60.0, "Fläche " + all)
+        float sum = 0.0
+        int blocks = 0
+        for (int by = 0; by < 2; by++) {
+            for (int bx = 0; bx < 2; bx++) {
+                float x0 = bx * 51.2
+                float y0 = by * 51.2
+                var part = new Raser.MeshPart()
+                frames.Add(part, glass, fm, key, x0, y0, 51.2)
+                if (part.count > 0) { blocks++ }
+                sum = sum + Area(part)
+                defined float p[] = part.positions
+                for (int k = 0; k < part.count * 4; k++) {
+                    Testing.Assert.IsTrue(p[k * 3] >= x0 - 0.001 && p[k * 3] <= x0 + 51.201 && p[k * 3 + 1] >= y0 - 0.001 && p[k * 3 + 1] <= y0 + 51.201)
+                }
+            }
+        }
+        Testing.Assert.AreEqual(4, blocks)
+        Testing.Assert.IsTrue(Math.Abs(sum - all) < 0.05, "Summe " + sum + ", ganz " + all)
+        // jede senkrechte Fläche steht in einer der vier Richtungen des Hauses
+        float w = 27.0 * Math.PI / 180.0
+        for (int q = 0; q < whole.count; q++) {
+            float nx = whole.normals[q * 3]
+            float ny = whole.normals[q * 3 + 1]
+            if (Math.Abs(whole.normals[q * 3 + 2]) > 0.5) { continue }
+            float a = Math.Abs(nx * Math.Cos(w) + ny * Math.Sin(w))
+            Testing.Assert.IsTrue(a < 0.001 || a > 0.999, "Normale " + nx + ", " + ny)
+        }
+        // in den Chunks der Welt steht vom Haus nichts mehr
+        var manifest = store.LoadManifest(key)
+        Testing.Assert.AreEqual(1, manifest.frames.Count)
+        IO.Directory.Delete(store.root, true)
+    }
+
+    [Test "Boden: unter dem Haus offen, unter einem Dach auf Stützen durchgehend"]
+    public undefined Ground() {
+        var store = World()
+        var key = new Raser.TileKey(1473, 22292)
+        var fm = new Raser.FarMesher(store.Load(key), 1)
+        byte marks[] = new byte[4096]
+        Testing.Assert.IsTrue(fm.MarkBuildings(marks, 38.4, 38.4))
+        int count = 0
+        for (int k = 0; k < 4096; k++) { count = count + marks[k] }
+        Testing.Assert.IsTrue(count > 100)
+        fm.models[0].canopy = true
+        Testing.Assert.IsFalse(fm.MarkBuildings(new byte[4096], 38.4, 38.4))
+        IO.Directory.Delete(store.root, true)
+    }
+}

@@ -35,6 +35,9 @@ Eine Kachelregion (z. B. Bochum-Innenstadt, 2 × 2 km) wird von den Rohdaten üb
   - [x] Rundungen: Viertelkreise mit Radius 1..32 Voxel (bis 6,4 m) um eine Rasterecke, gefüllt innen (runde Ecke, Turm) oder außen (Innenecke); der Voxelizer erkennt Ketten kurzer, gleichmäßig drehender Kanten und legt einen Kreis hinein (Kasa) - `docs/images/viewer-rundung.png`; Chunk-Format RRC3 (Formen als Varint)
   - [x] Schnitte mit Versatz für Grundrisse aus den Daten (Generator 13): je Randvoxel eine Kante zwischen zwei Punkten auf seinem Rand (1/32 Voxel, 6 mm), Ecken mit einem Punkt im Voxel; Nachbarn teilen sich die Punkte - keine Stufen in jedem Winkel, Rundungen als Sehnen. Gemessen an gedrehten Rechtecken (2°..87°) und einem Kreis: mittlerer Fehler je Randvoxel 0,005..0,01 Voxel, keine Stufe über einem halben Voxel (vorher mit Diagonalen 0,06..0,34 und bis zu 52 Stufen). Diagonalen und Rundungen bleiben als Fertigteile für den Baumodus
   - [x] Grundrisse bereinigen (Raser.Footprints, beim Laden jeder Kachel - Werkzeug und Viewer gleich): Ecken rasten unter 15 cm ein, auch zwischen Gebäuden; Ecken knapp neben der Wand eines Nachbarn rücken auf sie (keine Schlitze zwischen Reihenhäusern); Knicke unter 5 cm fallen weg
+  - [x] Eigenes Voxelgitter je Gebäudekomplex in Richtung seiner Wände (Generator 36, Raser.Frames, Raser.FrameMesher); Muster auf Dächern, Wänden und Pflaster folgen der Fläche statt der Weltachse
+  - [x] Grundstück drehen, soweit die Bebauung nichts trifft (Raser.Plots, `raser turn`)
+  - [ ] Grundstück im Spiel drehen: Bedienung, Besitz prüfen, Abgleich über den Server
   - [ ] Dieselben Regeln im Baumodus, in Client und Server: beim Umbauen rasten neue Ecken an Nachbarn und bestehende Kanten ein (eine gemeinsame Funktion in Raser.World), damit auch Umgebautes stimmig bleibt
   - [x] Bodennetz bis an die Wand: hart bleibt nur die Säule (20 cm), in der etwas steht; in den ausgesparten 80-cm-Zellen läuft das glatte Netz mit Gehweg und Bordstein Säule für Säule bis an den Grundriss (FarMesher.Fringe) - keine Treppe mehr am Wandfuß
   - [x] Dachüberstand bei Steildächern (40 cm an Traufe und Ortgang): eine Platte unter der fortgesetzten Dachfläche, Außenkante mit Schnitten, darunter die Untersicht - `docs/images/viewer-dachueberstand.png`
@@ -200,6 +203,5 @@ Eine Kachelregion (z. B. Bochum-Innenstadt, 2 × 2 km) wird von den Rohdaten üb
 - Wie viele Spieler soll ein Regionsserver tragen, und was ist das Ziel für ganz NRW?
 - Konkrete Schwellenwerte je Material (Balancing gegen Griefing)
 - Grundstücksgrenzen: ALKIS-Daten verfügbar oder Ableitung aus Grundrissen? (gebraucht auch zum Ausrichten der Fronten zur Straße)
-- Gerade Fronten: reichen Schnitte im Grundriss im Weltgitter, oder braucht es gedrehte Gitter je Grundstück? (Konzept, Abschnitt 1)
 - Altersfreigabe (USK/PEGI) prüfen; Glücksspiel bleibt rein virtuell ohne Echtgeld
 - Lizenzen der Datenquellen final prüfen (NRW Open Data, OSM/ODbL, Mapillary/Panoramax)
