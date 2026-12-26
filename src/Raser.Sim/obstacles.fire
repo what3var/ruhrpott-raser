@@ -431,6 +431,32 @@ namespace Raser {
             return Raser.Waters.Depth(tile, e - key.East, n - key.North)
         }
 
+        // Die Ebene (OSM layer) der Brücke bzw. des Tunnels bridge an (e, n), wie die Spuren des Verkehrs sie haben; 0: auf dem Gelände. In einer Tiefgarage
+        // die der Fahrgasse dort.
+        public defined int LevelAt(defined float e, defined float n, defined int bridge) {
+            if (bridge == 0) { return 0 }
+            var list = this.DecksAt(e, n)
+            if (list == undefined) { return 0 }
+            var key = Raser.TileKey.Of(e, n)
+            foreach (d in list) {
+                if (d.road != bridge) { continue }
+                if (!d.garage) { return d.level }
+                foreach (o in list) { if (o.tunnel && !o.garage && o.Covers(e - key.East, n - key.North, 0.5)) { return o.level } }
+                return d.level
+            }
+            return 0
+        }
+
+        // Umgekehrt: das Deck der Ebene level an (e, n) (seine ID); 0: keins (oder level 0).
+        public defined int DeckOfLevel(defined float e, defined float n, defined int level) {
+            if (level == 0) { return 0 }
+            var list = this.DecksAt(e, n)
+            if (list == undefined) { return 0 }
+            var key = Raser.TileKey.Of(e, n)
+            foreach (d in list) { if (d.level == level && !d.garage && d.Covers(e - key.East, n - key.North, 0.5)) { return d.road } }
+            return 0
+        }
+
         // Ist die Ebene level an (e, n) ein Tunnel bzw. eine Tiefgarage?
         public defined bool Underground(defined float e, defined float n, defined int level) {
             if (level == 0) { return false }

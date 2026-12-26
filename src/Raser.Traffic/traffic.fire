@@ -162,6 +162,10 @@ namespace Raser {
         public float pathDy[]
         public float pathD[]
         public float pathV[]
+        public int pathL[]                   // die Ebene der Spur an jedem Punkt (0 Gelände, > 0 Brücke, < 0 Tunnel)
+        // Die Ebene (OSM layer) je Spieler bzw. Fahrzeug der Liste, die Step bekommt; undefined oder zu kurz: auf dem Gelände. Setzt der Aufrufer
+        // (Raser.Obstacles.LevelAt) vor Step - so sieht der Verkehr Spieler auch auf Brücken und im Tunnel, und nur dort.
+        public List<int> playerLevels
         public defined int pathCount
         public List<NpcState> statePool      // die Zustände für States (wiederverwendet)
         public List<int> carCandidates       // die Spuren, auf denen Autos erscheinen können, mit der Summe der Gewichte bis dahin
@@ -198,6 +202,7 @@ namespace Raser {
             this.pathDy = new float[48]
             this.pathD = new float[48]
             this.pathV = new float[48]
+            this.pathL = new int[48]
             this.statePool = new List<NpcState>(Owns.Values)
             this.carCandidates = new List<int>()
             this.carWeights = new List<float>()
@@ -586,7 +591,7 @@ namespace Raser {
                         l.At(l.length, this.at)
                         float stop = 0.0
                         if (l.next.Count > 0) { stop = this.at.vmax }
-                        this.Sample(d - (s - l.length), stop)
+                        this.Sample(d - (s - l.length), stop, l.level)
                         return
                     }
                     s = s - l.length
@@ -595,13 +600,13 @@ namespace Raser {
                     continue
                 }
                 l.At(s, this.at)
-                this.Sample(d, this.at.vmax)
+                this.Sample(d, this.at.vmax, l.level)
                 s = s + step
                 d = d + step
             }
         }
 
-        public undefined Sample(defined float d, defined float vmax) {
+        public undefined Sample(defined float d, defined float vmax, defined int level) {
             int i = this.pathCount
             this.pathE[i] = this.at.e
             this.pathN[i] = this.at.n
@@ -609,6 +614,7 @@ namespace Raser {
             this.pathDy[i] = this.at.dy
             this.pathD[i] = d
             this.pathV[i] = vmax
+            this.pathL[i] = level
             this.pathCount++
         }
 
@@ -617,6 +623,20 @@ namespace Raser {
         public defined float projLateral
         public defined float projDx
         public defined float projDy
+        public defined int projAt            // der Punkt des Wegs
+
+        // Liegt die Ebene level dort, wo Project zuletzt hinzeigte, auf dem Weg (ein Punkt davor oder dahinter zählt mit: am Portal und an der Rampe)?
+        public defined bool OnPath(defined int level) {
+            for (int i = Math.Max(0, this.projAt - 1); i <= this.projAt + 1 && i < this.pathCount; i++) { if (this.pathL[i] == level) { return true } }
+            return false
+        }
+
+        public defined int PlayerLevel(defined int i) {
+            int k = i / 7
+            if (this.playerLevels == undefined || k >= this.playerLevels.Count) { return 0 }
+            return this.playerLevels[k]
+        }
+
         public undefined Project(defined float e, defined float n) {
             this.projAlong = -1.0
             this.projLateral = 1.0e30
@@ -627,6 +647,7 @@ namespace Raser {
                 float d2 = dx * dx + dy * dy
                 if (d2 < best) {
                     best = d2
+                    this.projAt = i
                     float along = dx * this.pathDx[i] + dy * this.pathDy[i]
                     this.projAlong = this.pathD[i] + along
                     // rechts positiv: (dy, -dx)
@@ -698,7 +719,7 @@ namespace Raser {
             if (c.pass > 0.0 && Math.Abs(c.offset - aside) < 0.6) { lat = aside }
             // andere Autos
             foreach (o in this.cars) {
-                if (o == c || o.level != c.level) { continue }
+                if (o == c) { continue }
                 float dx = o.east - c.east
                 float dy = o.north - c.north
                 if (dx * dx + dy * dy > (look + 8.0) * (look + 8.0)) { continue }
@@ -709,7 +730,7 @@ namespace Raser {
                 float radius = o.width / 2.0 + 0.1
                 for (float k = 1.0; k > -1.5; k = k - 2.0) {
                     this.Project(o.east + ox * spread * k, o.north + oy * spread * k)
-                    if (this.projAlong <= 0.0) { continue }
+                    if (this.projAlong <= 0.0 || !this.OnPath(o.level)) { continue }
                     float facing = ox * this.projDx + oy * this.projDy
                     float limit = myHalfW + radius + 0.2
                     if (facing < -0.5) { limit = 1.1 }
@@ -725,12 +746,11 @@ namespace Raser {
             }
             // Fußgänger auf dem Weg
             foreach (p in this.people) {
-                if (p.level != c.level) { continue }
                 float dx = p.east - c.east
                 float dy = p.north - c.north
                 if (dx * dx + dy * dy > (look + 3.0) * (look + 3.0)) { continue }
                 this.Project(p.east, p.north)
-                if (this.projAlong <= 0.0) { continue }
+                if (this.projAlong <= 0.0 || !this.OnPath(p.level)) { continue }
                 if (Math.Abs(this.projLateral - lat) > myHalfW + 0.9) { continue }
                 float g = this.projAlong - half - 0.6
                 if (g < gap) {
@@ -740,8 +760,8 @@ namespace Raser {
                     player = false
                 }
             }
-            // Spieler und geparkte Wagen (sie sind auf dem Gelände: nicht für Autos auf einer Brücke)
-            for (int i = 0; i + 6 < players.Count && c.level == 0; i = i + 7) {
+            // Spieler und geparkte Wagen auf derselben Ebene
+            for (int i = 0; i + 6 < players.Count; i = i + 7) {
                 float dx = players[i] - c.east
                 float dy = players[i + 1] - c.north
                 if (dx * dx + dy * dy > (look + 10.0) * (look + 10.0)) { continue }
@@ -753,7 +773,7 @@ namespace Raser {
                 for (float k = 1.0; k > -1.5; k = k - 1.0) {
                     if (spread <= 0.0 && k != 0.0) { continue }
                     this.Project(players[i] + ox * spread * k, players[i + 1] + oy * spread * k)
-                    if (this.projAlong <= 0.0) { continue }
+                    if (this.projAlong <= 0.0 || !this.OnPath(this.PlayerLevel(i))) { continue }
                     if (Math.Abs(this.projLateral - lat) > myHalfW + radius + 0.3) { continue }
                     float g = this.projAlong - half - radius
                     if (g < gap) {
@@ -1008,7 +1028,7 @@ namespace Raser {
                 float radius = players[i + 4]
                 float spread = players[i + 5]
                 foreach (c in this.cars) {
-                    if (c.level != 0) { continue }
+                    if (c.level != this.PlayerLevel(i)) { continue }
                     float de = c.east - players[i]
                     float dn = c.north - players[i + 1]
                     if (de * de + dn * dn > 144.0) { continue }
@@ -1111,13 +1131,13 @@ namespace Raser {
             return this.statePool[i]
         }
 
-        // Die Körper der Autos auf dem Gelände (Ebene 0; auf Brücken stößt niemand sie an) nach bodies, in loose je, ob es ein Unfallwagen ist
-        // (frei rollt) - für Raser.Physics.Wrecks. Die Körper gehören den Autos; die Listen werden neu gefüllt.
-        public undefined Bodies(List<Vehicle> bodies, List<bool> loose) {
+        // Die Körper der Autos nach bodies, in loose je, ob es ein Unfallwagen ist (frei rollt), in levels die Ebene ihrer Spur - für Raser.Physics.Wrecks. Die Körper gehören den Autos; die Listen werden neu gefüllt.
+        public undefined Bodies(List<Vehicle> bodies, List<bool> loose, List<int> levels = undefined) {
             bodies.Clear()
             loose.Clear()
+            if (levels != undefined) { levels.Clear() }
             foreach (c in this.cars) {
-                if (c.level != 0 && c.state == 0) { continue }
+                if (levels != undefined) { levels.Add(c.level) }
                 bodies.Add(c.body)
                 loose.Add(c.state != 0)
             }
@@ -1171,7 +1191,8 @@ namespace Raser {
             }
             // Fahrzeuge: angefahren, ausweichen
             bool threat = false
-            for (int i = 0; i + 6 < players.Count && p.level == 0; i = i + 7) {
+            for (int i = 0; i + 6 < players.Count; i = i + 7) {
+                if (p.level != this.PlayerLevel(i)) { continue }
                 int kind = Math.Round(players[i + 6])!int
                 float h = players[i + 2] * Math.PI / 180.0
                 float fx = -Math.Sin(h)
@@ -1359,7 +1380,7 @@ namespace Raser {
                 if (towards > 0.3 && d / c.speed < 5.0) { return false }
             }
             for (int i = 0; i + 6 < players.Count; i = i + 7) {
-                if (players[i + 6] != 1.0 || Math.Abs(players[i + 3]) < 0.5) { continue }
+                if (players[i + 6] != 1.0 || Math.Abs(players[i + 3]) < 0.5 || this.PlayerLevel(i) != crossing.level) { continue }
                 float dx = me - players[i]
                 float dy = mn - players[i + 1]
                 float d = Math.Sqrt(dx * dx + dy * dy)

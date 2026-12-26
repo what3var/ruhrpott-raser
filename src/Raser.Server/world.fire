@@ -146,6 +146,8 @@ class RegionServer {
     public Raser.Traffic traffic           // undefined: kein Verkehr
     public Raser.Weather trafficWetness    // die Nässe für die Physik der Unfallwagen (das Wetter der Uhr)
     public List<float> trafficPlayers
+    public List<int> trafficLevels        // die Ebene je Eintrag (Raser.Traffic.playerLevels)
+    public List<int> wreckLevels
     public List<Raser.Vehicle> wreckBodies      // für Wrecks (Verweise, je Takt neu)
     public List<bool> wreckLoose
     public List<Raser.Vehicle> wreckVehicles
@@ -182,6 +184,8 @@ class RegionServer {
         this.defaultNorth = 5705005.0
         this.traffic = undefined
         this.trafficPlayers = new List<float>()
+        this.trafficLevels = new List<int>()
+        this.wreckLevels = new List<int>()
         this.wreckBodies = new List<Raser.Vehicle>()
         this.wreckLoose = new List<bool>()
         this.wreckVehicles = new List<Raser.Vehicle>()
@@ -556,11 +560,14 @@ class RegionServer {
         if (t.graph.lanes.Count == 0 && t.cars.Count == 0 && t.people.Count == 0) { return }
         var list = this.trafficPlayers
         list.Clear()
+        var levels = this.trafficLevels
+        levels.Clear()
         foreach (p in this.players) {
             if (p.pawn == undefined) { continue }
             if (p.pawn.OnFoot) {
                 var w = p.pawn.walker
                 foreach (x in [w.east, w.north, w.heading, w.speed, 0.35, 0.0, 0.0]) { list.Add(x) }
+                levels.Add(this.sim.obstacles.LevelAt(w.east, w.north, w.bridge))
             }
         }
         foreach (v in this.sim.vehicles) {
@@ -568,25 +575,26 @@ class RegionServer {
             float kind = 2.0
             if (v.driver != 0) { kind = 1.0 }
             foreach (x in [b.east, b.north, b.heading, b.speed, b.radius, b.spread, kind]) { list.Add(x) }
+            levels.Add(this.sim.obstacles.LevelAt(b.east, b.north, b.bridge))
         }
         if (this.trafficWetness != undefined) { t.wetness = this.trafficWetness.wetness }
+        t.playerLevels = levels
         t.Step(Raser.SimWorld.Tick, list)
         // Unfallwagen gegen die Wände, gegeneinander und gegen die Fahrzeuge der Spieler, abgestellte Fahrzeuge der Spieler gegen die Autos des
         // Verkehrs (Raser.Physics.Wrecks: dieselben Hindernisse und Stöße wie für die Spieler, wie im Spiel offline in TrafficView)
-        RegionServer.Wrecks(t, this.sim, this.wreckBodies, this.wreckLoose, this.wreckVehicles, this.wreckDriven)
+        RegionServer.Wrecks(t, this.sim, this.wreckBodies, this.wreckLoose, this.wreckVehicles, this.wreckDriven, this.wreckLevels)
         foreach (ev in t.events) {
             if (ev == "unfall" || ev == "umgefahren") { Gateway.Log("Verkehr: " + ev) }
         }
         // Spieler gegen NPC-Autos: abprallen (Fahrzeug) bzw. aufgehalten werden (zu Fuß)
         foreach (c in t.cars) {
-            // (Autos auf einer Brücke sind über den Spielern)
-            if (c.level != 0) { continue }
+            // (nur auf derselben Brücke bzw. im selben Tunnel: cb.bridge setzt Wrecks)
             float ch = c.heading * Math.PI / 180.0
             var cb = c.body
             foreach (v in this.sim.vehicles) {
                 var b = v.body
                 // (die abgestellten stoßen in Wrecks an, mit Stoß auf beide)
-                if (v.driver == 0) { continue }
+                if (v.driver == 0 || b.bridge != cb.bridge) { continue }
                 if ((b.east - c.east) * (b.east - c.east) + (b.north - c.north) * (b.north - c.north) > 144.0) { continue }
                 float h = b.heading * Math.PI / 180.0
                 for (int k = 0; k < 2; k++) {
@@ -603,6 +611,7 @@ class RegionServer {
             foreach (p in this.players) {
                 if (p.pawn == undefined || !p.pawn.OnFoot) { continue }
                 var w = p.pawn.walker
+                if (w.bridge != cb.bridge) { continue }
                 for (float q = 1.0; q > -1.5; q = q - 1.0) { w.Avoid(c.east - Math.Sin(ch) * cb.spread * q, c.north + Math.Cos(ch) * cb.spread * q, cb.radius - 0.05) }
             }
         }
@@ -610,15 +619,15 @@ class RegionServer {
 
     // Die Unfallwagen des Verkehrs und die Fahrzeuge der Welt gegeneinander und gegen die Wände (Raser.Physics.Wrecks); die Listen werden neu
     // gefüllt (Verweise).
-    public static undefined Wrecks(Raser.Traffic t, Raser.SimWorld sim, List<Raser.Vehicle> bodies, List<bool> loose, List<Raser.Vehicle> vehicles, List<bool> driven) {
-        t.Bodies(bodies, loose)
+    public static undefined Wrecks(Raser.Traffic t, Raser.SimWorld sim, List<Raser.Vehicle> bodies, List<bool> loose, List<Raser.Vehicle> vehicles, List<bool> driven, List<int> levels) {
+        t.Bodies(bodies, loose, levels)
         vehicles.Clear()
         driven.Clear()
         foreach (v in sim.vehicles) {
             vehicles.Add(v.body)
             driven.Add(v.driver != 0)
         }
-        Raser.Physics.Wrecks(bodies, loose, vehicles, driven, sim.obstacles)
+        Raser.Physics.Wrecks(bodies, loose, vehicles, driven, sim.obstacles, levels)
         t.Follow()
     }
 

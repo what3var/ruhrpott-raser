@@ -751,3 +751,52 @@ class MotorwayTests {
         Testing.Assert.IsTrue(ramp.east > 600.0)
     }
 }
+
+class TunnelTrafficTests {
+    [Test "Im Tunnel: der Verkehr fährt hindurch, hält hinter einem Spieler im Tunnel und nicht für einen darüber"]
+    public undefined Through() {
+        // eine Straße nach Osten (y = 100): Rampe, Tunnel x 100 .. 160 auf 44 m, Rampe; das Gelände auf 50 m
+        for (int run = 0; run < 3; run++) {
+            var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+            var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+            tile.heights = take raster
+            tile.data.roads.Add(Net.Road(1, "secondary", [0.0, 100.0, 100.0, 100.0], 7.0))
+            var tube = Net.Road(2, "secondary", [100.0, 100.0, 160.0, 100.0], 7.0)
+            tube.layer = -1
+            tube.clearance = 4.5
+            float prof[] = new float[61]
+            float top[] = new float[61]
+            for (int i = 0; i < 61; i++) {
+                prof[i] = 44.0
+                top[i] = 50.0
+            }
+            tube.profile = take prof
+            tube.top = take top
+            tile.data.roads.Add(take tube)
+            tile.data.roads.Add(Net.Road(3, "secondary", [160.0, 100.0, 250.0, 100.0], 7.0))
+            var g = new Raser.RoadGraph()
+            g.AddTile(tile)
+            g.Build()
+            var t = Scene.Of(g)
+            var c = Scene.Car(t, 60.0, 98.25, -90.0, 10.0)
+            // 0: niemand, 1: ein Spieler zu Fuß im Tunnel auf seiner Spur, 2: derselbe oben auf dem Gelände
+            var players = Scene.Walker(130.0, 98.25)
+            if (run == 0) { players = Scene.Walker(130.0, 10.0) }
+            var levels = new List<int>()
+            levels.Add(0)
+            if (run == 1) { levels[0] = -1 }
+            t.playerLevels = levels
+            bool deep = false
+            for (int i = 0; i < 600; i++) {
+                t.Step(1.0 / 30.0, players)
+                if (c.level == -1 && c.east > 105.0 && c.east < 155.0) {
+                    deep = true
+                    Testing.Assert.IsTrue(Math.Abs(c.z - 44.0) < 0.5, "Höhe " + c.z)
+                }
+                if (c.east > 200.0) { break }
+            }
+            Testing.Assert.IsTrue(deep)
+            if (run == 1) { Testing.Assert.IsTrue(c.east < 128.0 && c.speed < 0.3, "hält bei " + c.east) } else { Testing.Assert.IsTrue(c.east > 200.0, "kommt bis " + c.east) }
+        }
+    }
+}
