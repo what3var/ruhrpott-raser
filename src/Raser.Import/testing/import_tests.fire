@@ -460,9 +460,9 @@ class TerrainTests {
         TunnelTests.Road(region, "a", "highway=secondary", 0, 10.0, 100.0, 60.0, 100.0)
         TunnelTests.Road(region, "b", "highway=secondary", -1, 60.0, 100.0, 160.0, 100.0)
         var tile = region.Build(new Raser.TileKey(1500, 22280))
-        // halbe Breite 3,5 + 1 m, dazu 0,25 m unter die Wand; am Portal 0,3 m
-        Testing.Assert.IsTrue(tile.heights.At(55.0, 104.7) < 96.0)
-        Testing.Assert.IsTrue(Math.Abs(tile.heights.At(55.0, 104.8) - 100.0) < 0.001)
+        // halbe Breite 3,5 + 1 m, dazu 0,4 m unter die Wand; am Portal 0,3 m
+        Testing.Assert.IsTrue(tile.heights.At(55.0, 104.85) < 96.0)
+        Testing.Assert.IsTrue(Math.Abs(tile.heights.At(55.0, 104.95) - 100.0) < 0.001)
         Testing.Assert.IsTrue(tile.heights.At(60.25, 100.0) < 96.0)
         Testing.Assert.IsTrue(Math.Abs(tile.heights.At(60.35, 100.0) - 100.0) < 0.001)
         Testing.Assert.IsTrue(tile.data.patches.Count > 0)

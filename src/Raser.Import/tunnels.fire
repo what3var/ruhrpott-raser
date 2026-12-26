@@ -21,7 +21,7 @@
 namespace Raser {
     class TunnelSolver {
         public static readonly defined float Hole = 1.5        // so tief muss die Senke im DGM sein (m), damit sie als Unterführung unter einem Bauwerk gilt
-        public static readonly defined float Rim = 0.25        // so weit reicht ein Einschnitt unter die Stützwand (m; die Kante liegt unter ihrer Brüstung)
+        public static readonly defined float Rim = 0.4        // so weit reicht ein Einschnitt unter die Stützwand (m; die Kante liegt unter ihrer Brüstung)
         public static readonly defined float Lap = 0.3         // ... und am Portal hinter die Stirnwand
 
         // Rechnet die Höhen aller Tunnel und Rampen der Region (setzt profile, top, clearance der Merkmale, floor der Tiefgaragen) und die

@@ -123,7 +123,7 @@ namespace Raser {
                     part.Quad(wx, wy, za - 0.05, vx, vy, zb - 0.05, vx, vy, hb, wx, wy, ha, -nx * sg, -ny * sg, 0.0, concrete, cm)
                     if (!covered && (ta - za > 0.5 || tb - zb > 0.5)) {
                         Raser.TunnelMesher.Parapet(part, wx, wy, vx, vy, ha, hb, nx * sg, ny * sg, concrete, cm)
-                        Raser.TunnelMesher.Rim(part, wx, wy, vx, vy, ta, tb, nx * sg, ny * sg, 0.3, 0.6)
+                        Raser.TunnelMesher.Rim(part, wx, wy, vx, vy, ta, tb, nx * sg, ny * sg, 0.3, 0.8)
                     }
                 }
                 if (!covered) { continue }
@@ -268,7 +268,7 @@ namespace Raser {
                     float hb = Math.Max(tb, zb + 0.3)
                     part.Quad(wx, wy, za - 0.3, vx, vy, zb - 0.3, vx, vy, hb, wx, wy, ha, -nx * sg, -ny * sg, 0.0, concrete, cm)
                     Raser.TunnelMesher.Parapet(part, wx, wy, vx, vy, ha, hb, nx * sg, ny * sg, concrete, cm)
-                    Raser.TunnelMesher.Rim(part, wx, wy, vx, vy, ta, tb, nx * sg, ny * sg, 0.3, 0.6)
+                    Raser.TunnelMesher.Rim(part, wx, wy, vx, vy, ta, tb, nx * sg, ny * sg, 0.3, 0.8)
                 }
             }
         }
@@ -322,8 +322,11 @@ namespace Raser {
                     float mx = (px + qx) * 0.5
                     float my = (py + qy) * 0.5
                     if (!Raser.TunnelMesher.Inside(mx, my, x0, y0, size)) { continue }
-                    // offen, wo eine Rampe hinausführt (ein Tunnel derselben Höhe außen vor der Wand)
-                    if (Raser.TunnelMesher.Other(decks, g, mx - nx * 0.5, my - ny * 0.5, z, false)) { continue }
+                    // offen, wo eine Rampe hinausführt (ein Tunnel derselben Höhe außen vor der Wand); darüber ein Sturz bis über deren Decke
+                    if (Raser.TunnelMesher.Other(decks, g, mx - nx * 0.5, my - ny * 0.5, z, false)) {
+                        part.Quad(qx, qy, c - 0.05, px, py, c - 0.05, px, py, c + 1.0, qx, qy, c + 1.0, -nx, -ny, 0.0, concrete, cm)
+                        continue
+                    }
                     part.Quad(px, py, z - 0.05, qx, qy, z - 0.05, qx, qy, c, px, py, c, nx, ny, 0.0, concrete, cm)
                 }
             }

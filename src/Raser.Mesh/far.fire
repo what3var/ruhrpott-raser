@@ -111,6 +111,11 @@ namespace Raser {
             if (m < 3) { return }
             float mx = Raser.FarMesher.Mean(qx, m)
             float my = Raser.FarMesher.Mean(qy, m)
+            // zwischen Fahrbahn und Stützwand einer Rampe (Raser.GroundPatch) ist Beton, kein Rasen
+            if (this.tile.heights != undefined && this.tile.heights.patches != undefined && this.tile.heights.PatchSide(mx, my) == 2) {
+                Raser.FarMesher.Poly(part, qx, qy, m, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, Raser.Palette.Concrete, Raser.Material.Concrete!int)
+                return
+            }
             int s = this.SurfaceAt(mx, my, streets)
             if (!this.natural || this.plainCell || this.areas.Count == 0 || !this.CellMixed(ax, ay, sp)) {
                 Raser.FarMesher.Poly(part, qx, qy, m, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, s & 255, s >> 8)
@@ -320,7 +325,7 @@ namespace Raser {
                         part.Quad(ax, ay, h0, bx, ay, h1, bx, by, h2, ax, by, h3, nx / len, ny / len, 1.0 / len, s & 255, s >> 8)
                         continue
                     }
-                    this.StreetCell(part, field, ax, ay, spacing, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, dg[i + j * nv], dg[i + 1 + j * nv], dg[i + 1 + (j + 1) * nv], dg[i + (j + 1) * nv], Math.Max(Math.Max(wg[i + j * nv], wg[i + 1 + j * nv]), Math.Max(wg[i + 1 + (j + 1) * nv], wg[i + (j + 1) * nv])), pg[i + j * nv], pg[i + 1 + j * nv], pg[i + 1 + (j + 1) * nv], pg[i + (j + 1) * nv], sg[i + j * nv], sg[i + 1 + j * nv], sg[i + 1 + (j + 1) * nv], sg[i + (j + 1) * nv])
+                    this.StreetCell(part, field, ax, ay, spacing, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, dg[i + j * nv], dg[i + 1 + j * nv], dg[i + 1 + (j + 1) * nv], dg[i + (j + 1) * nv], Math.Max(Math.Max(wg[i + j * nv], wg[i + 1 + j * nv]), Math.Max(wg[i + 1 + (j + 1) * nv], wg[i + (j + 1) * nv])), pg[i + j * nv], pg[i + 1 + j * nv], pg[i + 1 + (j + 1) * nv], pg[i + (j + 1) * nv], sg[i + j * nv], sg[i + 1 + j * nv], sg[i + 1 + (j + 1) * nv], sg[i + (j + 1) * nv], Math.Min(Math.Min(wg[i + j * nv], wg[i + 1 + j * nv]), Math.Min(wg[i + 1 + (j + 1) * nv], wg[i + (j + 1) * nv])))
                 }
             }
             this.Skirts(part, x0, y0, n, spacing, hg, skip, side, fine)
@@ -1325,7 +1330,7 @@ namespace Raser {
                         pp[c] = field.dp
                         g[c] = field.g
                     }
-                    this.StreetCell(part, field, ax, ay, sp, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, d[0], d[1], d[2], d[3], Math.Max(Math.Max(w[0], w[1]), Math.Max(w[2], w[3])), pp[0], pp[1], pp[2], pp[3], g[0], g[1], g[2], g[3])
+                    this.StreetCell(part, field, ax, ay, sp, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, d[0], d[1], d[2], d[3], Math.Max(Math.Max(w[0], w[1]), Math.Max(w[2], w[3])), pp[0], pp[1], pp[2], pp[3], g[0], g[1], g[2], g[3], Math.Min(Math.Min(w[0], w[1]), Math.Min(w[2], w[3])))
                 }
             }
             this.plainCell = false
@@ -1435,7 +1440,9 @@ namespace Raser {
 
         // vx0, vy0: die Kachel in Voxeln der Welt (für das Fensterraster).
         // Eine Zelle des Geländes mit Fahrbahn (d < 0), Gehweg (0 <= d < w, 15 cm höher) und Rest - geteilt an d = 0 und d = w, mit Bordsteinen.
-        public undefined StreetCell(MeshPart part, StreetField field, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined float d0, defined float d1, defined float d2, defined float d3, defined float w, defined float p0, defined float p1, defined float p2, defined float p3, defined float g0, defined float g1, defined float g2, defined float g3) {
+        // narrow: der schmalste Gehweg an ihren Ecken; ist er schmaler als w (er hört hier auf, z. B. an einer Rampe), bekommt der Gehweg auch am Rand
+        // der Zelle eine Kante - sonst sähe man dort unter ihm hindurch.
+        public undefined StreetCell(MeshPart part, StreetField field, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined float d0, defined float d1, defined float d2, defined float d3, defined float w, defined float p0, defined float p1, defined float p2, defined float p3, defined float g0, defined float g1, defined float g2, defined float g3, defined float narrow) {
             defined float px[8]
             defined float py[8]
             defined float pv[8]
@@ -1498,7 +1505,8 @@ namespace Raser {
                     int l = (k + 1) % m
                     bool front = Math.Abs(qv[k]) < 0.000001 && Math.Abs(qv[l]) < 0.000001
                     bool back = Math.Abs(qv[k] - w) < 0.000001 && Math.Abs(qv[l] - w) < 0.000001
-                    if (!front && !back) { continue }
+                    bool rim = narrow < w - 0.001 && ((Math.Abs(qx[k] - qx[l]) < 0.0001 && (Math.Abs(qx[k] - ax) < 0.0001 || Math.Abs(qx[k] - ax - sp) < 0.0001)) || (Math.Abs(qy[k] - qy[l]) < 0.0001 && (Math.Abs(qy[k] - ay) < 0.0001 || Math.Abs(qy[k] - ay - sp) < 0.0001)))
+                    if (!front && !back && !rim) { continue }
                     float za = Raser.FarMesher.Bilinear(qx[k], qy[k], ax, ay, sp, h0, h1, h2, h3)
                     float zb = Raser.FarMesher.Bilinear(qx[l], qy[l], ax, ay, sp, h0, h1, h2, h3)
                     float ex = qx[l] - qx[k]
