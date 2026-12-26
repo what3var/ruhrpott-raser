@@ -1,0 +1,101 @@
+// Raser.Mesh: der Wasserspiegel der Gewässer (Raser.Waters) - waagerechte Flächen über ihrem Bett. Zugeschnitten wird nichts: das Ufer ist höher als der
+// Spiegel und verdeckt den Rand (Raser.TerrainSolver.Carve). Nah liegt er im durchsichtigen Teil (man sieht den Grund), fern im undurchsichtigen.
+// Koordinaten wie Raser.FarMesher: kachel-lokal in x, y, absolut in z.
+#import "raser.core"
+#import "raser.world"
+
+namespace Raser {
+    class WaterMesher {
+        // Alle Gewässer der Kachel im Block (x0, y0, Kantenlänge size) in part; Flächen in Zellen von sp m (in einer Reihe zusammengefasst).
+        public static undefined Add(MeshPart part, Tile tile, defined float x0, defined float y0, defined float size, defined float sp) {
+            if (tile == undefined || tile.data.waters == undefined || tile.heights == undefined) { return }
+            var boxes = tile.WaterBoxes()
+            for (int i = 0; i < boxes.Count; i++) {
+                if (!boxes[i].Overlaps(x0 - 1.0, y0 - 1.0, x0 + size + 1.0, y0 + size + 1.0)) { continue }
+                var w = tile.data.waters[i]
+                if (w.ring != undefined) { Raser.WaterMesher.Pool(part, tile, w, boxes[i], x0, y0, size, sp) } else { Raser.WaterMesher.Course(part, tile, w, x0, y0, size) }
+            }
+        }
+
+        public static undefined Pool(MeshPart part, Tile tile, Water w, Box2 box, defined float x0, defined float y0, defined float size, defined float sp) {
+            int n = Math.Round(size / sp)!int
+            for (int j = 0; j < n; j++) {
+                float ay = y0 + j * sp
+                float by = ay + sp
+                if (by < box.minY || ay > box.maxY) { continue }
+                int from = -1
+                for (int i = 0; i <= n; i++) {
+                    bool wet = false
+                    if (i < n) {
+                        float ax = x0 + i * sp
+                        if (ax + sp >= box.minX && ax <= box.maxX) { wet = Raser.WaterMesher.Wet(tile, w, ax, ay, sp) }
+                    }
+                    if (wet && from < 0) { from = i }
+                    // ein Lauf endet: am Rand, oder mit Gefälle nach jeder Zelle
+                    if (from >= 0 && (!wet || w.Flows)) {
+                        int to = i
+                        if (wet) { to = i + 1 }
+                        float ax = x0 + from * sp
+                        float bx = x0 + to * sp
+                        if (w.Flows) {
+                            part.Quad(ax, ay, w.LevelAt(ax, ay), bx, ay, w.LevelAt(bx, ay), bx, by, w.LevelAt(bx, by), ax, by, w.LevelAt(ax, by), 0.0, 0.0, 1.0, Raser.Palette.Water, Raser.Material.Water!int)
+                        } else {
+                            part.Quad(ax, ay, w.level, bx, ay, w.level, bx, by, w.level, ax, by, w.level, 0.0, 0.0, 1.0, Raser.Palette.Water, Raser.Material.Water!int)
+                        }
+                        from = -1
+                    }
+                }
+            }
+        }
+
+        // Steht in der Zelle Wasser: eine Ecke oder die Mitte liegt in der Fläche und eine tiefer als der Spiegel?
+        public static defined bool Wet(Tile tile, Water w, defined float ax, defined float ay, defined float sp) {
+            bool inside = false
+            bool low = false
+            for (int c = 0; c < 5; c++) {
+                float x = ax + sp / 2.0
+                float y = ay + sp / 2.0
+                if (c < 4) {
+                    x = ax
+                    y = ay
+                    if (c == 1 || c == 2) { x = ax + sp }
+                    if (c >= 2) { y = ay + sp }
+                }
+                if (!inside && Raser.Geo.Inside(w.ring, x, y)) { inside = true }
+                if (!low && tile.heights.At(x, y) < w.LevelAt(x, y)) { low = true }
+                if (inside && low) { return true }
+            }
+            return false
+        }
+
+        // Ein Lauf: ein Band je Meter, 60 cm in die Ufer hinein; nicht in einer Wasserfläche (dort liegt ihr Spiegel).
+        public static undefined Course(MeshPart part, Tile tile, Water w, defined float x0, defined float y0, defined float size) {
+            var line = Raser.Tunnels.Line(w.points)
+            float hw = w.width / 2.0 + 0.6
+            float p[] = new float[4]
+            float q[] = new float[4]
+            int m = Math.Ceiling(line.length)!int
+            for (int i = 0; i < m; i++) {
+                float s1 = Math.Min(i + 1.0, line.length)
+                line.PointAt(i * 1.0, p)
+                line.PointAt(s1, q)
+                float mx = (p[0] + q[0]) * 0.5
+                float my = (p[1] + q[1]) * 0.5
+                if (!Raser.TunnelMesher.Inside(mx, my, x0, y0, size)) { continue }
+                bool covered = false
+                foreach (o in tile.data.waters) {
+                    if (o.ring != undefined && Raser.Geo.Inside(o.ring, mx, my)) {
+                        covered = true
+                        break
+                    }
+                }
+                if (covered) { continue }
+                float za = w.ProfileAt(i * 1.0)
+                float zb = w.ProfileAt(s1)
+                // unter einer Straße (Durchlass) und in trockenen Gräben ist nichts zu sehen
+                if (tile.heights.At(p[0], p[1]) > za && tile.heights.At(q[0], q[1]) > zb) { continue }
+                part.Quad(p[0] - p[3] * hw, p[1] + p[2] * hw, za, p[0] + p[3] * hw, p[1] - p[2] * hw, za, q[0] + q[3] * hw, q[1] - q[2] * hw, zb, q[0] - q[3] * hw, q[1] + q[2] * hw, zb, 0.0, 0.0, 1.0, Raser.Palette.Water, Raser.Material.Water!int)
+            }
+        }
+    }
+}

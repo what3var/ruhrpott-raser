@@ -123,6 +123,7 @@ namespace Raser {
                     part.Quad(wx, wy, za - 0.05, vx, vy, zb - 0.05, vx, vy, hb, wx, wy, ha, -nx * sg, -ny * sg, 0.0, concrete, cm)
                     if (!covered && (ta - za > 0.5 || tb - zb > 0.5)) {
                         Raser.TunnelMesher.Parapet(part, wx, wy, vx, vy, ha, hb, nx * sg, ny * sg, concrete, cm)
+                        Raser.TunnelMesher.Rim(part, wx, wy, vx, vy, ta, tb, nx * sg, ny * sg, 0.3, 0.6)
                     }
                 }
                 if (!covered) { continue }
@@ -145,14 +146,22 @@ namespace Raser {
             }
             // die Portale: wo ein offenes Stück in ein überdecktes übergeht, die Stirnwand von der Decke bis zur Oberfläche (außen) und darauf eine
             // Brüstung; an einem geschlossenen Ende (kein Portal, kein anderer Tunnel) eine Wand innen
+            if (d.wings != undefined) {
+                for (int k = 0; k + 9 < d.wings.Count; k = k + 10) {
+                    var w = d.wings
+                    if (!Raser.TunnelMesher.Inside((w[k] + w[k + 2]) * 0.5, (w[k + 1] + w[k + 3]) * 0.5, x0, y0, size)) { continue }
+                    // (2 cm hinter der Stirn des Portals, die den ersten Meter überdeckt)
+                    float bx = w[k + 8] * 0.02
+                    float by = w[k + 9] * 0.02
+                    part.Quad(w[k] - bx, w[k + 1] - by, w[k + 4], w[k + 2] - bx, w[k + 3] - by, w[k + 5], w[k + 2] - bx, w[k + 3] - by, w[k + 7], w[k] - bx, w[k + 1] - by, w[k + 6], w[k + 8], w[k + 9], 0.0, concrete, cm)
+                    Raser.TunnelMesher.Parapet(part, w[k] - bx, w[k + 1] - by, w[k + 2] - bx, w[k + 3] - by, w[k + 6], w[k + 7], w[k + 8], w[k + 9], concrete, cm)
+                    Raser.TunnelMesher.Rim(part, w[k], w[k + 1], w[k + 2], w[k + 3], w[k + 6], w[k + 7], -w[k + 8], -w[k + 9], 0.0, 0.7)
+                }
+            }
             for (int i = 0; i < m; i++) {
                 float s = Math.Min(i * Raser.BridgeDeck.Step, d.length)
                 bool cov = Raser.Tunnels.Covered(d.z[i], d.top[i])
-                float dir = 0.0
-                if (cov && i > 0 && !Raser.Tunnels.Covered(d.z[i - 1], d.top[i - 1])) { dir = -1.0 }
-                if (cov && i + 1 < m && !Raser.Tunnels.Covered(d.z[i + 1], d.top[i + 1])) { dir = 1.0 }
-                if (cov && i == 0 && d.startJoined) { dir = -1.0 }
-                if (cov && i == m - 1 && d.endJoined) { dir = 1.0 }
+                float dir = Raser.Tunnels.PortalAt(d, i)
                 d.PointAt(s, p)
                 if (!Raser.TunnelMesher.Inside(p[0], p[1], x0, y0, size)) { continue }
                 float rx = p[3]
@@ -180,6 +189,8 @@ namespace Raser {
                     float ly = p[1] + p[3] * dir * 0.4
                     part.Quad(ax, ay, c, lx - rx * w, ly - ry * w, c, lx + rx * w, ly + ry * w, c, bx, by, c, 0.0, 0.0, -1.0, concrete, cm)
                     Raser.TunnelMesher.Parapet(part, ax, ay, bx, by, t, t, p[2] * dir, p[3] * dir, concrete, cm)
+                    // dahinter liegt die Kante des Geländes (Raser.TunnelSolver.Lap): ein Streifen Beton darüber
+                    Raser.TunnelMesher.Rim(part, ax, ay, bx, by, t, t, -p[2] * dir, -p[3] * dir, 0.0, 0.7)
                     continue
                 }
                 bool closedStart = i == 0 && !d.startJoined && !d.startLinked
@@ -192,6 +203,11 @@ namespace Raser {
                     part.Quad(p[0] - rx * hw, p[1] - ry * hw, d.z[i] - 0.05, p[0] + rx * hw, p[1] + ry * hw, d.z[i] - 0.05, p[0] + rx * hw, p[1] + ry * hw, c, p[0] - rx * hw, p[1] - ry * hw, c, p[2] * inward, p[3] * inward, 0.0, concrete, cm)
                 }
             }
+        }
+
+        // Ein Streifen auf dem Boden neben der Linie a-b (Höhen za, zb), von near bis far m in Richtung (nx, ny): er deckt die Kante, an der das Gelände springt.
+        public static undefined Rim(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float za, defined float zb, defined float nx, defined float ny, defined float near, defined float far) {
+            part.Quad(ax + nx * near, ay + ny * near, za + 0.03, bx + nx * near, by + ny * near, zb + 0.03, bx + nx * far, by + ny * far, zb + 0.03, ax + nx * far, ay + ny * far, za + 0.03, 0.0, 0.0, 1.0, Raser.Palette.Concrete, Raser.Material.Concrete!int)
         }
 
         // Eine Brüstung auf einer Wand von a nach b (Oberkante za, zb), außen in Richtung (nx, ny): 0,3 m dick, Parapet m hoch.
@@ -252,6 +268,7 @@ namespace Raser {
                     float hb = Math.Max(tb, zb + 0.3)
                     part.Quad(wx, wy, za - 0.3, vx, vy, zb - 0.3, vx, vy, hb, wx, wy, ha, -nx * sg, -ny * sg, 0.0, concrete, cm)
                     Raser.TunnelMesher.Parapet(part, wx, wy, vx, vy, ha, hb, nx * sg, ny * sg, concrete, cm)
+                    Raser.TunnelMesher.Rim(part, wx, wy, vx, vy, ta, tb, nx * sg, ny * sg, 0.3, 0.6)
                 }
             }
         }

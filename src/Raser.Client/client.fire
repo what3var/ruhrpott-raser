@@ -702,6 +702,7 @@ class WorldView {
         if (fm != undefined) {
             // die Fenster als Textur nur nah (feines Raster): weiter weg sind sie kleiner als ein Pixel
             var part = fm.Block(east - tileKey.East, north - tileKey.North, 51.2, sp, true, undefined, sp <= this.spacing)
+            Raser.WaterMesher.Add(part, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, 1.6)
             mesh.Add(take part, tileKey.East - this.originE, tileKey.North - this.originN, -this.originZ)
         }
         var batches = new List<Raser.MeshBatch>()

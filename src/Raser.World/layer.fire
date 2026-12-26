@@ -154,6 +154,8 @@ namespace Raser {
         public List<Prop> props
         public List<Area> zones          // Gebiete ohne eigenen Belag (Wohngebiet, Hof, Dorf, Altstadt ...): nur für das Aussehen der Häuser (Raser.HouseStyle)
         public List<Garage> garages      // Tiefgaragen (Raser.Tunnels)
+        public List<GroundPatch> patches // Rampen, Einschnitte und Dämme der Tunnel: Kanten, die das Höhenraster nicht zeigen kann (Raser.HeightRaster.At)
+        public List<Water> waters        // Gewässer mit ihrem Wasserspiegel (Raser.Waters); ihr Bett steht im Höhenraster
 
         construct() {
             this.format = 1
@@ -167,6 +169,8 @@ namespace Raser {
             this.props = new List<Prop>()
             this.zones = new List<Area>()
             this.garages = new List<Garage>()
+            this.patches = new List<GroundPatch>()
+            this.waters = new List<Water>()
         }
     }
 
@@ -177,12 +181,31 @@ namespace Raser {
         public HeightRaster heights
         public List<Strip> strips          // die Grünstreifen (beim Laden aus den Bäumen, Raser.Strips; nicht gespeichert)
 
+        public List<Box2> waterBoxes       // die Rechtecke der Gewässer (Raser.Waters, bei Bedarf; nicht gespeichert)
+
         construct(TileKey key) {
             this.key = key
             try key.TakeTo(this)
             this.data = new TileData()
             this.data.x = key.x
             this.data.y = key.y
+        }
+
+        public List<Box2> WaterBoxes() {
+            if (this.waterBoxes == undefined) {
+                this.waterBoxes = new List<Box2>()
+                foreach (w in this.data.waters) { this.waterBoxes.Add(w.Box()) }
+            }
+            return this.waterBoxes
+        }
+
+        // Nach dem Laden bzw. Bauen: die Schnitte im Gelände an das Höhenraster. Kacheln von früher haben keine Schnitte, Gewässer und Tiefgaragen.
+        public undefined Bind() {
+            if (this.data.zones == undefined) { this.data.zones = new List<Area>() }
+            if (this.data.garages == undefined) { this.data.garages = new List<Garage>() }
+            if (this.data.patches == undefined) { this.data.patches = new List<GroundPatch>() }
+            if (this.data.waters == undefined) { this.data.waters = new List<Water>() }
+            if (this.heights != undefined) { this.heights.SetPatches(this.data.patches) }
         }
 
         // Ein Hash über alles, was die Voxelisierung liest: ändert er sich, sind die Chunks der Kachel veraltet.
@@ -201,6 +224,10 @@ namespace Raser {
         public defined int cols
         public defined int rows
         public float[32] values[]
+        // Schnitte im Gelände (Raser.GroundPatch), nach Feldern von 16 x 16 Teilen geordnet: patchAt[f] .. patchAt[f + 1] in patchList; undefined: keine
+        public List<GroundPatch> patches
+        public int patchAt[]
+        public List<int> patchList
 
         construct(defined float x0, defined float y0, defined float spacing, defined int cols, defined int rows, defined float fill = 0.0) {
             this.x0 = x0
@@ -223,8 +250,81 @@ namespace Raser {
 
         public undefined Set(defined int c, defined int r, defined float h) { this.values[r * this.cols + c] = h$float[32] }
 
-        // Die Höhe an einem Punkt (bilinear, am Rand festgehalten).
+        // Setzt die Schnitte (kachel-lokal wie das Raster); eine leere Liste: keine.
+        public undefined SetPatches(List<GroundPatch> list) {
+            this.patches = undefined
+            this.patchAt = undefined
+            this.patchList = undefined
+            if (list == undefined || list.Count == 0) { return }
+            this.patches = new List<GroundPatch>()
+            foreach (p in list) { this.patches.Add(p.Moved(0.0, 0.0)) }
+            int at[] = new int[257]
+            var items = new List<int>()
+            for (int f = 0; f < 256; f++) {
+                at[f] = items.Count
+                for (int k = 0; k < this.patches.Count; k++) {
+                    var b = this.patches[k].Box()
+                    if (this.FieldX(b.minX) <= f % 16 && this.FieldX(b.maxX) >= f % 16 && this.FieldY(b.minY) <= f / 16 && this.FieldY(b.maxY) >= f / 16) { items.Add(k) }
+                }
+            }
+            at[256] = items.Count
+            this.patchAt = take at
+            this.patchList = take items
+        }
+
+        public defined int FieldX(defined float x) { return Math.Clamp(Math.Floor((x - this.x0) * 16.0 / (this.cols * this.spacing))!int, 0, 15) }
+
+        public defined int FieldY(defined float y) { return Math.Clamp(Math.Floor((y - this.y0) * 16.0 / (this.rows * this.spacing))!int, 0, 15) }
+
+        // h mit den Schnitten an (x, y): erst die Dämme, dann die Einschnitte (Rampen gewinnen).
+        public defined float Patched(defined float x, defined float y, defined float h) {
+            int f = this.FieldX(x) + this.FieldY(y) * 16
+            int from = this.patchAt[f]
+            int to = this.patchAt[f + 1]
+            if (from == to) { return h }
+            for (int pass = 0; pass < 2; pass++) {
+                for (int k = from; k < to; k++) {
+                    var p = this.patches[this.patchList[k]]
+                    if (p.fill == (pass == 0)) { h = p.Apply(x, y, h) }
+                }
+            }
+            return h
+        }
+
+        // Welche Art Schnitt gilt an (x, y): 0 keiner, 1 Damm, 2 Einschnitt? Wo sie wechselt, springt das Gelände.
+        public defined int PatchSide(defined float x, defined float y) {
+            if (this.patches == undefined) { return 0 }
+            int f = this.FieldX(x) + this.FieldY(y) * 16
+            int side = 0
+            for (int k = this.patchAt[f]; k < this.patchAt[f + 1]; k++) {
+                var p = this.patches[this.patchList[k]]
+                if (p.fill) {
+                    if (side == 0 && p.Apply(x, y, -100000.0) > -99999.0) { side = 1 }
+                } else if (p.Apply(x, y, 100000.0) < 99999.0) {
+                    return 2
+                }
+            }
+            return side
+        }
+
+        // Können in diesem Rechteck Schnitte wirken?
+        public defined bool HasPatches(defined float minX, defined float minY, defined float maxX, defined float maxY) {
+            if (this.patches == undefined) { return false }
+            foreach (p in this.patches) {
+                if (p.Box().Overlaps(minX, minY, maxX, maxY)) { return true }
+            }
+            return false
+        }
+
+        // Die Höhe an einem Punkt (bilinear, am Rand festgehalten), mit den Schnitten.
         public defined float At(defined float x, defined float y) {
+            float h = this.Raw(x, y)
+            if (this.patches == undefined) { return h }
+            return this.Patched(x, y, h)
+        }
+
+        // ... ohne die Schnitte.
+        public defined float Raw(defined float x, defined float y) {
             float fx = (x - this.x0) / this.spacing
             float fy = (y - this.y0) / this.spacing
             int c = Math.Floor(fx)!int
@@ -243,6 +343,9 @@ namespace Raser {
             for (int i = 1; i < this.values.length; i++) {
                 if (this.values[i] < m) { m = this.values[i] }
             }
+            if (this.patches != undefined) {
+                foreach (p in this.patches) { m = Math.Min(m, Math.Min(p.za, p.zb)) }
+            }
             return m
         }
 
@@ -250,6 +353,9 @@ namespace Raser {
             float m = this.values[0]
             for (int i = 1; i < this.values.length; i++) {
                 if (this.values[i] > m) { m = this.values[i] }
+            }
+            if (this.patches != undefined) {
+                foreach (p in this.patches) { m = Math.Max(m, Math.Max(p.za, p.zb)) }
             }
             return m
         }

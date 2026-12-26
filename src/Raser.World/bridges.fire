@@ -43,6 +43,7 @@ namespace Raser {
         public defined float roadWidth         // die Breite der Fahrbahn darin
         public defined bool startLinked        // am Anfang bzw. Ende schließt ein anderer Tunnel an
         public defined bool endLinked
+        public List<float> wings               // Tunnel: Flügelmauern neben den Portalen, wo das Gelände dort springt (Raser.Tunnels.Wings): je Stück 10 Zahlen
         public List<float> pillars             // Tiefgarage: die Stützen (Raser.Tunnels.Bays, bei Bedarf)
 
         construct() { this.piers = new List<float>() }

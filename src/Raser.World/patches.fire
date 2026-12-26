@@ -1,0 +1,69 @@
+// Raser.World: Schnitte im Gelände - Rampen, offene Einschnitte und Dämme der Tunnel (Raser.TunnelSolver, aus dem Import).
+//
+// Das Höhenraster hat einen Punkt je Meter: eine senkrechte Stützwand oder ein Portal kann es nicht zeigen (die Kante wird eine Schräge von einem
+// Meter Breite, die mal in die Rampe ragt und mal hinter der Wand einen Graben lässt). Darum stehen solche Kanten nicht im Raster, sondern als
+// Rechtecke entlang der Straße daneben; Raser.HeightRaster.At rechnet sie an jedem Punkt genau dazu. Voxelizer, Netze, Fahrphysik und Verkehr fragen
+// alle dort - sie sehen dasselbe Gelände.
+namespace Raser {
+    // Entlang der Strecke a-b (kachel-lokal; im Import absolut), bis left m links und right m rechts der Linie, die Höhe von za nach zb.
+    // fill: anheben (ein Damm über einer Unterführung), sonst absenken (Rampe, offener Einschnitt).
+    class GroundPatch {
+        public defined float ax
+        public defined float ay
+        public defined float bx
+        public defined float by
+        public defined float za
+        public defined float zb
+        public defined float left
+        public defined float right
+        public defined float before      // so weit gilt sie über a und b hinaus (m; an Knicken der Linie, damit keine Lücke bleibt; negativ: kürzer)
+        public defined float after
+        public defined bool fill
+
+        construct() { }
+
+        public static GroundPatch Make(defined float ax, defined float ay, defined float bx, defined float by, defined float za, defined float zb, defined float left, defined float right, defined float before, defined float after, defined bool fill) {
+            var p = new Raser.GroundPatch()
+            p.ax = ax
+            p.ay = ay
+            p.bx = bx
+            p.by = by
+            p.za = za
+            p.zb = zb
+            p.left = left
+            p.right = right
+            p.before = before
+            p.after = after
+            p.fill = fill
+            return p
+        }
+
+        // Um (dx, dy) verschoben.
+        public GroundPatch Moved(defined float dx, defined float dy) { return Raser.GroundPatch.Make(this.ax + dx, this.ay + dy, this.bx + dx, this.by + dy, this.za, this.zb, this.left, this.right, this.before, this.after, this.fill) }
+
+        // Das Rechteck, in dem sie wirken kann.
+        public Box2 Box() {
+            float reach = Math.Max(this.left, this.right) + Math.Max(0.0, Math.Max(this.before, this.after))
+            return new Raser.Box2(Math.Min(this.ax, this.bx) - reach, Math.Min(this.ay, this.by) - reach, Math.Max(this.ax, this.bx) + reach, Math.Max(this.ay, this.by) + reach)
+        }
+
+        // Die Höhe hier, wenn das Gelände ohne sie h hoch ist.
+        public defined float Apply(defined float x, defined float y, defined float h) {
+            float ex = this.bx - this.ax
+            float ey = this.by - this.ay
+            float len = Math.Sqrt(ex * ex + ey * ey)
+            if (len < 0.0001) { return h }
+            float dx = ex / len
+            float dy = ey / len
+            float px = x - this.ax
+            float py = y - this.ay
+            float along = px * dx + py * dy
+            if (along < -this.before || along > len + this.after) { return h }
+            float across = dx * py - dy * px
+            if (across > this.left || -across > this.right) { return h }
+            float z = this.za + (this.zb - this.za) * Math.Clamp(along / len, 0.0, 1.0)
+            if (this.fill) { return Math.Max(h, z) }
+            return Math.Min(h, z)
+        }
+    }
+}

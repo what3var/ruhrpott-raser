@@ -1,19 +1,21 @@
 // Raser.Import: OpenStreetMap-XML (.osm, wie es die API und Overpass liefern) lesen und in Straßen, Flächen und POIs übersetzen.
 //
 // Mehrere Dateien (z. B. Ausschnitte einer Region) dürfen sich überlappen: Knoten und Wege zählen je ID einmal.
-// Koordinaten werden gleich nach UTM 32 umgerechnet. Relationen: Multipolygone, deren äußere Ringe geschlossene Wege sind, werden zu Flächen.
+// Koordinaten werden gleich nach UTM 32 umgerechnet. Relationen: Multipolygone werden zu Flächen, ihre Ringe auch aus mehreren Wegen, mit ihren Inseln.
 #import "raser.core"
 #import "raser.world"
 
 namespace Raser {
     class OsmWay {
         public defined int id
-        public List<int> nodes
+        public List<int> nodes         // Weg: die Knoten; Relation: die Wege der äußeren Ringe
+        public List<int> inner         // Relation: die Wege der inneren Ringe (Inseln)
         public Dictionary<string, string> tags
 
         construct() {
             this.nodes = new List<int>()
             this.tags = new Dictionary<string, string>()
+            this.inner = new List<int>()
         }
 
         public string Tag(string key) { return this.tags.Get(key, undefined) }
@@ -51,6 +53,10 @@ namespace Raser {
         public float top[]
         public defined float clearance
         public defined float floor
+        public string water            // Gewässer: water=, waterway= bzw. basin=
+        public defined bool dry        // ... nur zeitweise Wasser (intermittent, seasonal)
+        public defined bool edge       // eine Linie, aus der ein Streifen wird (Raser.OsmData.Strip)
+        public defined bool derived    // aus dem DGM abgeleitet, nicht aus OSM (Raser.SinkFinder)
 
         construct() { }
     }
@@ -118,6 +124,7 @@ namespace Raser {
                         way.nodes.Add(reader.Attr("ref").ToInt())
                     } else if (n == "member" && relation != undefined) {
                         if (reader.Attr("type") == "way" && (reader.Attr("role") == "outer" || reader.Attr("role") == "")) { relation.nodes.Add(reader.Attr("ref").ToInt()) }
+                        if (reader.Attr("type") == "way" && reader.Attr("role") == "inner") { relation.inner.Add(reader.Attr("ref").ToInt()) }
                     } else if (n == "tag") {
                         string k = reader.Attr("k")
                         string v = reader.Attr("v")
@@ -202,6 +209,12 @@ namespace Raser {
             if (tags.Get("amenity", "") == "waste_basket") { return "bin" }
             if (tags.Get("highway", "") == "traffic_signals") { return "signal" }
             if (tags.ContainsKey("traffic_sign")) { return "sign" }
+            // Spielgeräte (Raser.Greens.Playground stellt dann keine eigenen)
+            string play = tags.Get("playground", "")
+            if (play == "swing" || play == "baby_swing" || play == "basketswing") { return "swing" }
+            if (play == "slide") { return "slide" }
+            if (play == "sandpit") { return "sandbox" }
+            if (play == "structure" || play == "climbingframe" || play == "climbing" || play == "playhouse") { return "climber" }
             return undefined
         }
 
@@ -233,7 +246,10 @@ namespace Raser {
                 var f = Raser.OsmData.Classify(w.tags)
                 if (f == undefined) { continue }
                 f.source = "osm:way/" + w.id
-                if (f.area) {
+                if (f.edge) {
+                    var top = this.Line(w)
+                    if (top != undefined) { f.points = Raser.OsmData.Strip(top, 4.0) }
+                } else if (f.area) {
                     if (!w.Closed) { continue }
                     f.points = this.Ring(w)
                 } else {
@@ -294,12 +310,131 @@ namespace Raser {
                     if (ring == undefined) { continue }
                     var g = Raser.OsmData.Classify(r.tags)
                     g.source = "osm:relation/" + r.id + "#" + part
-                    g.points = take ring
+                    g.points = this.WithHoles(take ring, r)
+                    result.Add(take g)
+                    part++
+                }
+                // Außenringe aus mehreren Wegen (Seen, Flüsse, große Wälder)
+                var joined = this.Joined(r.nodes)
+                while (joined.Count > 0) {
+                    var g = Raser.OsmData.Classify(r.tags)
+                    g.source = "osm:relation/" + r.id + "#" + part
+                    g.points = this.WithHoles(joined.TakeAt(0), r)
                     result.Add(take g)
                     part++
                 }
             }
             return result
+        }
+
+        // Setzt offene Wege, die sich an ihren Enden treffen, zu geschlossenen Ringen zusammen (ohne den wiederholten Endpunkt). Was sich nicht
+        // schließt (am Rand der Daten fehlen Wege der Relation), fällt weg.
+        public List<float[]> Joined(List<int> wayIds) {
+            var rings = new List<float[]>()
+            var open = new List<int>()
+            foreach (wid in wayIds) {
+                int at = this.wayIndex.Get(wid, -1)
+                if (at >= 0 && !this.ways[at].Closed && this.ways[at].nodes.Count >= 2) { open.Add(at) }
+            }
+            while (open.Count > 0) {
+                var chain = new List<int>()
+                foreach (n in this.ways[open[0]].nodes) { chain.Add(n) }
+                open.RemoveAt(0)
+                bool grown = true
+                while (grown && chain[0] != chain[chain.Count - 1]) {
+                    grown = false
+                    int tail = chain[chain.Count - 1]
+                    for (int i = 0; i < open.Count; i++) {
+                        var ns = this.ways[open[i]].nodes
+                        if (ns[0] == tail) {
+                            for (int k = 1; k < ns.Count; k++) { chain.Add(ns[k]) }
+                        } else if (ns[ns.Count - 1] == tail) {
+                            for (int k = ns.Count - 2; k >= 0; k--) { chain.Add(ns[k]) }
+                        } else {
+                            continue
+                        }
+                        open.RemoveAt(i)
+                        grown = true
+                        break
+                    }
+                }
+                if (chain.Count < 4 || chain[0] != chain[chain.Count - 1]) { continue }
+                float ring[] = new float[(chain.Count - 1) * 2]
+                bool whole = true
+                for (int k = 0; k + 1 < chain.Count; k++) {
+                    int at = this.nodeIndex.Get(chain[k], -1)
+                    if (at < 0) {
+                        whole = false
+                        break
+                    }
+                    ring[k * 2] = this.east[at]
+                    ring[k * 2 + 1] = this.north[at]
+                }
+                if (whole) { rings.Add(take ring) }
+            }
+            return rings
+        }
+
+        // Der Ring mit den Inseln der Relation (innere Ringe): jede hängt mit einem Schnitt - derselben Kante hin und zurück - am Außenring. So bleibt es
+        // ein Ring, und innen und außen stimmt nach der Gerade-Ungerade-Regel (Raser.Geo.Inside).
+        public float[] WithHoles(float outer[], OsmWay relation) {
+            if (relation.inner == undefined || relation.inner.Count == 0) { return outer }
+            var holes = this.Joined(relation.inner)
+            foreach (wid in relation.inner) {
+                int at = this.wayIndex.Get(wid, -1)
+                if (at < 0 || !this.ways[at].Closed) { continue }
+                var ring = this.Ring(this.ways[at])
+                if (ring != undefined) { holes.Add(take ring) }
+            }
+            var pts = new List<float>()
+            foreach (v in outer) { pts.Add(v) }
+            foreach (hole in holes) {
+                if (hole.length < 6 || !Raser.Geo.Inside(outer, hole[0], hole[1])) { continue }
+                // der Punkt des Rings, der dem ersten Punkt der Insel am nächsten liegt
+                int best = 0
+                float bd = 1.0e30
+                for (int k = 0; k + 1 < pts.Count; k = k + 2) {
+                    float d = (pts[k] - hole[0]) * (pts[k] - hole[0]) + (pts[k + 1] - hole[1]) * (pts[k + 1] - hole[1])
+                    if (d < bd) {
+                        bd = d
+                        best = k
+                    }
+                }
+                var next = new List<float>()
+                for (int k = 0; k <= best + 1; k++) { next.Add(pts[k]) }
+                foreach (v in hole) { next.Add(v) }
+                next.Add(hole[0])
+                next.Add(hole[1])
+                next.Add(pts[best])
+                next.Add(pts[best + 1])
+                for (int k = best + 2; k < pts.Count; k++) { next.Add(pts[k]) }
+                pts = take next
+            }
+            float ring[] = new float[pts.Count]
+            for (int k = 0; k < pts.Count; k++) { ring[k] = pts[k] }
+            return ring
+        }
+
+        // Ein Streifen rechts der Linie (1 m links davon bis width m rechts) als Ring.
+        public static float[] Strip(float line[], defined float width) {
+            int n = line.length / 2
+            if (n < 2) { return undefined }
+            float ring[] = new float[n * 4]
+            for (int i = 0; i < n; i++) {
+                int a = Math.Max(0, i - 1)
+                int b = Math.Min(n - 1, i + 1)
+                float dx = line[b * 2] - line[a * 2]
+                float dy = line[b * 2 + 1] - line[a * 2 + 1]
+                float len = Math.Max(0.001, Math.Sqrt(dx * dx + dy * dy))
+                float rx = dy / len
+                float ry = -dx / len
+                ring[i * 2] = line[i * 2] - rx
+                ring[i * 2 + 1] = line[i * 2 + 1] - ry
+                int o = n * 2 - 1 - i
+                ring[o * 2] = line[i * 2] + rx * width
+                ring[o * 2 + 1] = line[i * 2 + 1] + ry * width
+            }
+            return ring
         }
 
         // Breite einer Straße nach ihrer Art (Meter), wenn kein width-Tag da ist.
@@ -405,14 +540,61 @@ namespace Raser {
                 f.color = Raser.Palette.Rail
                 return f
             }
+            // Wasserläufe (Raser.TerrainSolver.Course); verrohrt oder unter der Erde: keiner
+            string waterway = tags.Get("waterway", undefined)
+            if (waterway == "river" || waterway == "canal" || waterway == "stream" || waterway == "ditch" || waterway == "drain") {
+                string pipe = tags.Get("tunnel", "no")
+                if (pipe != "no" || f.layer < 0 || tags.Get("covered", "no") == "yes") { return undefined }
+                f.kind = "waterway=" + waterway
+                f.water = waterway
+                f.width = Raser.TerrainSolver.CourseWidth(waterway)
+                any w = tags.Get("width", "").Replace(",", ".").Replace(" m", "").TryToFloat()
+                if (w != undefined && w >= 0.3 && w < 300.0) { f.width = Math.Max(w, 1.4) }
+                f.dry = tags.Get("intermittent", "no") == "yes" || tags.Get("seasonal", "no") == "yes"
+                return f
+            }
+            // Böschungen und Geländekanten (die Linie ist die Oberkante, rechts davon geht es hinunter): ein Streifen Bewuchs bzw. Fels
+            string edge = tags.Get("natural", "")
+            if (tags.Get("man_made", "") == "embankment" || tags.Get("embankment", "") == "yes" && !tags.ContainsKey("landuse")) { edge = "embankment" }
+            if (edge == "embankment" || edge == "cliff" || edge == "earth_bank") {
+                f.area = true
+                f.edge = true
+                if (edge == "cliff") {
+                    Raser.OsmData.Area(f, "natural=cliff", Raser.Material.Rock, Raser.Palette.Rock, 13)
+                } else {
+                    Raser.OsmData.Area(f, "natural=embankment", Raser.Material.Grass, Raser.Palette.Grass, 13)
+                }
+                return f
+            }
             // Flächen
             f.area = true
             string natural = tags.Get("natural", undefined)
             string landuse = tags.Get("landuse", undefined)
             string leisure = tags.Get("leisure", undefined)
             string amenity = tags.Get("amenity", undefined)
-            if (natural == "water" || landuse == "basin" || landuse == "reservoir" || tags.ContainsKey("water")) {
-                Raser.OsmData.Area(f, "natural=water", Raser.Material.Water, Raser.Palette.Water, 40); return f
+            // Gewässer: der Boden ist Sand (das Bett), das Wasser liegt mit seinem Spiegel darüber (Raser.TerrainSolver.Basin)
+            if (natural == "water" || landuse == "basin" || landuse == "reservoir" || tags.ContainsKey("water") || waterway == "riverbank" || leisure == "swimming_pool") {
+                if (tags.Get("covered", "no") == "yes" || tags.Get("indoor", "no") == "yes" || tags.Get("location", "") == "indoor" || tags.Get("location", "") == "underground") { return undefined }
+                Raser.OsmData.Area(f, "natural=water", Raser.Material.Sand, Raser.Palette.Sand, 40)
+                f.water = tags.Get("water", "")
+                if (landuse == "basin") { f.water = tags.Get("basin", "basin") }
+                if (waterway == "riverbank") { f.water = "river" }
+                if (leisure == "swimming_pool") {
+                    f.water = "pool"
+                    f.surface = Raser.Material.Paving
+                    f.color = Raser.Palette.Sidewalk
+                }
+                f.dry = tags.Get("intermittent", "no") == "yes" || tags.Get("seasonal", "no") == "yes"
+                return f
+            }
+            if (natural == "wetland") {
+                Raser.OsmData.Area(f, "natural=wetland", Raser.Material.Grass, Raser.Palette.Forest, 11); return f
+            }
+            if (natural == "bare_rock" || natural == "scree" || landuse == "quarry") {
+                Raser.OsmData.Area(f, "natural=bare_rock", Raser.Material.Gravel, Raser.Palette.Gravel, 9); return f
+            }
+            if (natural == "sand" || natural == "beach") {
+                Raser.OsmData.Area(f, "natural=sand", Raser.Material.Sand, Raser.Palette.Sand, 11); return f
             }
             if (amenity == "parking" && tags.Get("parking", "") == "underground") {
                 Raser.OsmData.Area(f, "parking=underground", Raser.Material.Concrete, Raser.Palette.Concrete, 0); return f

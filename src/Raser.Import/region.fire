@@ -15,7 +15,8 @@ namespace Raser {
         public List<Box2> featureBoxes
         public List<OsmPoint> pois
         public List<string> sources
-        public List<TerrainEdit> edits         // Tunnel und Rampen: Änderungen am Höhenraster (Raser.TunnelSolver, vor der ersten Kachel)
+        public List<GroundPatch> edits         // Tunnel und Rampen: Schnitte im Gelände (Raser.TunnelSolver, vor der ersten Kachel)
+        public List<RegionWater> waters        // die Gewässer mit Spiegel und Bett (Raser.TerrainSolver)
         public defined bool solved
 
         construct() {
@@ -25,7 +26,8 @@ namespace Raser {
             this.featureBoxes = new List<Box2>()
             this.pois = new List<OsmPoint>()
             this.sources = new List<string>()
-            this.edits = new List<TerrainEdit>()
+            this.edits = new List<GroundPatch>()
+            this.waters = new List<RegionWater>()
         }
 
         public undefined AddDgm(GeoRaster raster, string source) {
@@ -40,15 +42,46 @@ namespace Raser {
 
         public undefined AddOsm(OsmData osm, string source) {
             var list = osm.Features()
-            while (list.Count > 0) {
-                var f = list.TakeAt(0)
-                var box = Raser.Box2.Of(f.points)
-                box.Grow(f.width / 2.0)
-                this.featureBoxes.Add(take box)
-                this.features.Add(take f)
-            }
+            while (list.Count > 0) { this.AddFeature(list.TakeAt(0)) }
             while (osm.points.Count > 0) { this.pois.Add(osm.points.TakeAt(0)) }
             this.sources.Add(source)
+        }
+
+        public undefined AddFeature(OsmFeature f) {
+            var box = Raser.Box2.Of(f.points)
+            box.Grow(f.width / 2.0)
+            this.featureBoxes.Add(take box)
+            this.features.Add(take f)
+        }
+
+        // Was einmal für die ganze Region gerechnet wird, vor der ersten Kachel: Löcher im DGM füllen, Tunnel mit Rampen und Tiefgaragen, Gewässer, und
+        // was das Gelände zeigt, ohne dass OSM es kennt.
+        public undefined Solve() {
+            if (this.solved) { return }
+            this.solved = true
+            Raser.TerrainSolver.Fill(this.dgm)
+            Raser.TunnelSolver.Solve(this, this.edits)
+            Raser.TerrainSolver.Waters(this)
+            Raser.SinkFinder.Find(this)
+        }
+
+        // Die Höhe an einem Punkt, auch wo kein DGM liegt: dann die am nächsten Punkt, den eines abdeckt (0 ganz ohne DGM).
+        public defined float HeightNear(defined float e, defined float n) {
+            any h = this.HeightAt(e, n)
+            if (h != undefined) { return h }
+            float best = 1.0e30
+            float found = 0.0
+            foreach (r in this.dgm) {
+                float qe = Math.Clamp(e, r.east + 0.5 * r.pixel, r.east + (r.width - 0.5) * r.pixel)
+                float qn = Math.Clamp(n, r.north - (r.height - 0.5) * r.pixel, r.north - 0.5 * r.pixel)
+                float d = (qe - e) * (qe - e) + (qn - n) * (qn - n)
+                if (d >= best) { continue }
+                any v = r.At(qe, qn)
+                if (v == undefined) { continue }
+                best = d
+                found = v
+            }
+            return found
         }
 
         // Die Höhe an einem absoluten Punkt aus dem DGM, das ihn abdeckt (undefined ohne).
@@ -88,11 +121,7 @@ namespace Raser {
         }
 
         public Tile Build(TileKey key) {
-            // Tunnel, Rampen und Tiefgaragen: einmal für die ganze Region (Raser.TunnelSolver)
-            if (!this.solved) {
-                this.solved = true
-                Raser.TunnelSolver.Solve(this, this.edits)
-            }
+            this.Solve()
             var tile = new Raser.Tile(new Raser.TileKey(key.x, key.y))
             float e0 = key.East
             float n0 = key.North
@@ -100,22 +129,13 @@ namespace Raser {
 
             // Gelände
             var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258)
-            float last = 0.0
-            bool found = false
             for (int r = 0; r < 258; r++) {
                 for (int c = 0; c < 258; c++) {
-                    any h = this.HeightAt(e0 - 0.5 + c, n0 - 0.5 + r)
-                    if (h == undefined) { h = last } else { found = true }
+                    float h = this.HeightNear(e0 - 0.5 + c, n0 - 0.5 + r)
                     raster.Set(c, r, h)
-                    last = h
                 }
             }
-            if (found) {
-                // erst auffüllen (Dämme über Unterführungen), dann absenken (Rampen gewinnen)
-                foreach (ed in this.edits) { if (ed.fill) { ed.Apply(raster, e0, n0) } }
-                foreach (ed in this.edits) { if (!ed.fill) { ed.Apply(raster, e0, n0) } }
-                tile.heights = take raster
-            }
+            if (this.dgm.Count > 0) { tile.heights = take raster }
 
             float minX = e0 - 1.0
             float minY = n0 - 1.0
@@ -181,6 +201,7 @@ namespace Raser {
                     tile.data.garages.Add(take g)
                     continue
                 }
+                if (f.kind.StartsWith("waterway=")) { continue }          // Läufe: Raser.TerrainSolver.Carve
                 if (f.area) {
                     var a = new Raser.Area()
                     a.source = f.source
@@ -211,6 +232,15 @@ namespace Raser {
                     tile.data.roads.Add(take road)
                 }
             }
+
+            // die Gewässer mit ihrem Bett, die Schnitte der Tunnel (sie bleiben neben dem Raster, Raser.GroundPatch)
+            if (tile.heights != undefined) {
+                Raser.TerrainSolver.Carve(this, tile)
+                foreach (p in this.edits) {
+                    if (p.Box().Overlaps(e0 - 13.0, n0 - 13.0, e0 + 269.0, n0 + 269.0)) { tile.data.patches.Add(p.Moved(-e0, -n0)) }
+                }
+            }
+            tile.Bind()
 
             // POIs
             foreach (p in this.pois) {

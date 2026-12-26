@@ -82,6 +82,14 @@ namespace Raser {
             var rails = Raser.Motorways.Rails(loaded)
             // die Stützwände an den Rampen der Tunnel (Raser.Tunnels.Walls, dieselbe Form)
             foreach (v in Raser.Tunnels.Walls(loaded)) { rails.Add(v) }
+            // ... und die Flügelmauern neben ihren Portalen
+            foreach (d in this.decks[name]) {
+                if (d.wings == undefined) { continue }
+                for (int k = 0; k + 9 < d.wings.Count; k = k + 10) {
+                    for (int c = 0; c < 4; c++) { rails.Add(d.wings[k + c]) }
+                    rails.Add(2.0)
+                }
+            }
             this.rails[name] = rails
             rails.TakeTo(this.rails)
             this.tiles[name] = loaded
