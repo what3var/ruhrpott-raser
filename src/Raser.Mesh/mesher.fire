@@ -513,7 +513,7 @@ namespace Raser {
                                 defined int w = r * per + k
                                 word b = vis[w]
                                 while (b != 0) {
-                                    defined int x = k * wb + Bits.TrailingZeros(b!int)
+                                    defined int x = k * wb + Bits.TrailingZeros(b$int)
                                     b = b & (b - 1)
                                     defined int i = x + (r << 6)
                                     mask[(v << 6) + x] = 1 + cols[i] + (mats[i] << 8)
@@ -521,7 +521,7 @@ namespace Raser {
                                 }
                                 b = slow[w]
                                 while (b != 0) {
-                                    defined int x = k * wb + Bits.TrailingZeros(b!int)
+                                    defined int x = k * wb + Bits.TrailingZeros(b$int)
                                     b = b & (b - 1)
                                     if (this.HiddenAt(x, y, z, dir, mats, cut)) { continue }
                                     defined int i = x + (r << 6)

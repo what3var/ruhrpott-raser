@@ -157,9 +157,9 @@ namespace Raser {
                     case "cellars": b.cellars = v
                     case "function": b.function = v
                     case "name": b.name = v
-                    case "wall": b.wall = Raser.Material.Parse(v)
+                    case "wall": b.wall = Raser.Materials.Parse(v)
                     case "wallColor": b.wallColor = v
-                    case "roof": b.roof = Raser.Material.Parse(v)
+                    case "roof": b.roof = Raser.Materials.Parse(v)
                     case "roofColor": b.roofColor = v
                     case default: Raser.OverrideSet.Unknown(o, k)
                 }
@@ -175,7 +175,7 @@ namespace Raser {
                     case "kind": r.kind = v
                     case "lanes": r.lanes = v
                     case "layer": r.layer = v
-                    case "surface": r.surface = Raser.Material.Parse(v)
+                    case "surface": r.surface = Raser.Materials.Parse(v)
                     case "color": r.color = v
                     case default: Raser.OverrideSet.Unknown(o, k)
                 }
@@ -188,7 +188,7 @@ namespace Raser {
                 any v = o.set.Get(k)
                 switch (k) {
                     case "kind": a.kind = v
-                    case "surface": a.surface = Raser.Material.Parse(v)
+                    case "surface": a.surface = Raser.Materials.Parse(v)
                     case "color": a.color = v
                     case "priority": a.priority = v
                     case default: Raser.OverrideSet.Unknown(o, k)

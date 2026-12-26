@@ -5,7 +5,7 @@
 // --config ordner wie für spiel.json) und nennt ihn auf der Fehlerausgabe. Darin: die Ausnahme (Klasse und Meldung) und wo sie auftrat, die
 // Versionen (Generator, Netz-Cache, Protokoll), das System, die Kommandozeile, die Einstellungen (spiel.json) und die letzten Ereignisse und
 // Zustände des Spiels (CrashLog.Note, je 10 s ein Stand: Ort, Fahrzeug, Bilder je Sekunde, Objekte). Die letzten 20 Berichte bleiben.
-// (fire kennt keinen Stack-Trace: wo genau es knallte, sagen die Meldung und die letzten Einträge.)
+// Wo genau es knallte, sagt der Stacktrace (Funktion, Datei, Zeile; auch im Release - nur ein Build mit -m PERFORMANCE hat keinen).
 #import "filesystem"
 #import "time"
 #import "reflection"
@@ -43,7 +43,9 @@ class CrashLog {
         text = text + "Zeit:        " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\n"
         text = text + "Wo:          " + place + "\n"
         text = text + "Ausnahme:    " + kind + "\n"
-        text = text + "Meldung:     " + e.Message + "\n\n"
+        text = text + "Meldung:     " + e.Message + "\n"
+        if (e.StackTrace != "") { text = text + e.StackTrace + "\n" }
+        text = text + "\n"
         text = text + "Versionen:   Generator " + Raser.Voxelizer.Version + ", Netz-Cache " + Raser.NearBuilder.CacheVersion + ", Protokoll " + Raser.Protocol.Version + "\n"
         text = text + "System:      " + Environment.Platform + "\n"
         string args = ""
@@ -71,6 +73,7 @@ class CrashLog {
         }
         // auf die Fehlerausgabe: die Kurzfassung und wo der Bericht liegt (ohne Datei: alles)
         string head = "Unhandled exception of type '" + kind + "': " + e.Message
+        if (e.StackTrace != "") { head = head + "\n" + e.StackTrace }
         if (path != "") { print(head + "\nAbsturzbericht: " + path) } else { print(head + "\n" + text) }
         return path
     }

@@ -116,7 +116,7 @@ namespace Raser {
         // ab t (8 Werte): in der Materialkachel seiner Farbe, über die Ebene seiner größten Normalen-Richtung (x: y und z, y: x und z, z: x und y);
         // passt es nicht in einen Chunk oder hat die Farbe keine Kachel, aus der Palette. Dachziegel auf flacheren Dächern (Ebene x, y): die Reihen
         // laufen quer zum Gefälle, die Kachel steht mit ihrer Unterkante zur Traufe (gedreht oder gespiegelt nach der Richtung der Fläche).
-        public static undefined QuadUV(float p[], defined int at, defined int color, float uv[], defined int t) {
+        public static undefined QuadUV(defined float p[], defined int at, defined int color, defined float uv[], defined int t) {
             defined int c = color & 255
             bool plain = !Raser.Atlas.HasTile(c)
             float ex = p[at + 3] - p[at]

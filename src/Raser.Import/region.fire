@@ -198,7 +198,7 @@ namespace Raser {
                     road.kind = f.kind
                     road.points = take local
                     road.width = f.width
-                    road.surface = f.surface
+                    road.surface = f.surface ?? Raser.Material.Asphalt
                     road.color = f.color
                     road.lanes = f.lanes
                     road.layer = f.layer

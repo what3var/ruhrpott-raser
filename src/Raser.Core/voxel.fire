@@ -292,6 +292,16 @@ namespace Raser {
 
         public static MaterialInfo Of(Material m) { return Raser.Materials.table[m!int] }
 
+        // Das Material mit diesem Namen ("Brick"), sonst eine Raser.DataException. (Nicht `Raser.Material.Parse`: in einem Programm mit scene3d
+        // verwechselt fire das Enum mit dessen Klasse `Material`, docs/FIRE.md.)
+        public static Material Parse(any name) {
+            for (int i = 0; i <= Raser.Material.Leaves!int; i++) {
+                Raser.Material m = i!Raser.Material
+                if (m.ToString() == name) { return m }
+            }
+            throw new Raser.DataException("Unbekanntes Material: " + name)
+        }
+
         public static defined int Count() { return Raser.Materials.table.Count }
 
         public static defined bool IsSolid(defined int id) { return id > 0 && id < Raser.Materials.table.Count && Raser.Materials.table[id].solid }
