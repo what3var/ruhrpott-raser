@@ -310,7 +310,7 @@ namespace Raser {
                     bool atStart = (o.points[0] - px[at]) * (o.points[0] - px[at]) + (o.points[1] - py[at]) * (o.points[1] - py[at]) < 0.09
                     bool atEnd = (o.points[no * 2 - 2] - px[at]) * (o.points[no * 2 - 2] - px[at]) + (o.points[no * 2 - 1] - py[at]) * (o.points[no * 2 - 1] - py[at]) < 0.09
                     if (!atStart && !atEnd) { continue }
-                    Raser.TunnelSolver.Ramp(region, o, atStart, z[at], rate, half, edits)
+                    Raser.TunnelSolver.Climb(region, j, atStart, z[at], rate, half, edits)
                 }
             }
             // Tiefgaragen ohne Zufahrt (kein Tunnel darin) fallen weg
@@ -323,6 +323,61 @@ namespace Raser {
                     }
                 }
                 if (!used) { feats[g].floor = 0.0 }
+            }
+        }
+
+        // Die Rampe ab der Höhe z0 die Straße road hinauf bis aufs Gelände. Reicht sie mit der Steigung rate nicht bis dahin, läuft sie in die nächste
+        // Straße weiter, solange am Ende genau eine anschließt (keine Kreuzung; bis 60 m). Reicht auch das nicht, wird sie so steil wie nötig - sonst
+        // endete sie als Stufe unter der Straße.
+        public static undefined Climb(Region region, defined int road, defined bool fromStart, defined float z0, defined float rate, defined float half, List<GroundPatch> edits) {
+            var feats = region.features
+            var chain = new List<int>()
+            var forward = new List<bool>()
+            float p[] = new float[4]
+            float before = 0.0
+            float need = 1.0e30          // die kleinste Steigung, mit der die Rampe irgendwo das Gelände erreicht
+            int j = road
+            bool ahead = fromStart
+            while (true) {
+                chain.Add(j)
+                forward.Add(ahead)
+                var o = feats[j]
+                var line = Raser.Tunnels.Line(o.points)
+                int m = Math.Ceiling(line.length / Raser.BridgeDeck.Step)!int
+                for (int k = 1; k <= m; k++) {
+                    float s = Math.Min(k * Raser.BridgeDeck.Step, line.length)
+                    line.PointAt(ahead ? s : line.length - s, p)
+                    any gh = region.HeightAt(p[0], p[1])
+                    if (gh != undefined) { need = Math.Min(need, (gh - z0) / Math.Max(before + s, 0.1)) }
+                }
+                before = before + line.length
+                if (need <= rate || before > 60.0) { break }
+                // die Straßen am Ende: nur, wenn genau eine dort anfängt oder aufhört
+                int n = o.points.length / 2
+                float ex = ahead ? o.points[n * 2 - 2] : o.points[0]
+                float ey = ahead ? o.points[n * 2 - 1] : o.points[1]
+                int next = -1
+                int meet = 0
+                for (int i = 0; i < feats.Count; i++) {
+                    var f = feats[i]
+                    if (i == j || f.area || f.kind == undefined || !f.kind.StartsWith("highway=") || f.points == undefined || f.points.length < 4) { continue }
+                    int hit = Raser.TunnelSolver.VertexAt(f.points, ex, ey)
+                    if (hit < 0) { continue }
+                    meet++
+                    if (f.layer == 0 && !chain.Contains(i) && (hit == 0 || hit == f.points.length / 2 - 1)) {
+                        next = i
+                        ahead = hit == 0
+                    }
+                }
+                if (meet != 1 || next < 0) { break }
+                j = next
+            }
+            float climb = rate
+            if (need < 1.0e29) { climb = Math.Max(rate, need) }
+            float z = z0
+            for (int c = 0; c < chain.Count; c++) {
+                Raser.TunnelSolver.Ramp(region, feats[chain[c]], forward[c], z, climb, half, edits)
+                z = z + climb * Raser.Tunnels.Line(feats[chain[c]].points).length
             }
         }
 

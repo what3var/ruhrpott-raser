@@ -83,7 +83,8 @@ Merkmale, die über den Rand reichen, stehen in jeder Kachel, die ihr Rechteck b
 
 `Raser.TunnelSolver` rechnet einmal für die ganze Region (Straßen mit `layer` < 0, `parking=underground`) die Höhe jeder Röhre, ihrer Rampen und
 Garagenböden aus dem DGM. Zeigt das DGM eine Senke (unter Bahndämmen ist das Bauwerk herausgerechnet), liegt die Fahrbahn darin und der Damm wird
-darüber aufgefüllt; sonst liegt die Röhre unter dem Gelände, und die Straße davor bekommt eine Rampe.
+darüber aufgefüllt; sonst liegt die Röhre unter dem Gelände, und die Straße davor bekommt eine Rampe. Ist sie
+dafür zu kurz, läuft die Rampe in die nächste Straße weiter oder wird steiler (`TunnelSolver.Climb`); sie endet immer auf Straßenhöhe.
 
 Das Raster hat einen Punkt je Meter und kann eine senkrechte Wand nicht zeigen. Rampen, Einschnitte und Dämme stehen deshalb als Schnitte daneben
 (`Raser.GroundPatch`); `HeightRaster.At` rechnet sie genau ein. Voxelizer, Netze, Fahrphysik und Verkehr fragen alle dort. Das glatte Netz teilt die

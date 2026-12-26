@@ -235,12 +235,13 @@ class TunnelTests {
         Testing.Assert.IsTrue(Math.Abs(b.top[50] - 100.0) < 0.01)
         // an den Enden (offen) höchstens 8 % steiler
         Testing.Assert.IsTrue(b.profile[0] < 95.2)
-        // die Rampe davor: von 95,08 die Straße a hinauf (8 %), am anderen Ende noch 4 m tiefer
+        // die Rampe davor: von 95,08 die Straße a hinauf; mit 8 % fehlte an ihrem Anfang noch 1 m, also so steil, dass sie dort oben ist
         var a = TunnelTests.Find(tile, "a")
         Testing.Assert.IsTrue(a.profile != undefined)
         Testing.Assert.IsTrue(Math.Abs(a.profile[a.profile.length - 1] - b.profile[0]) < 0.02)
-        Testing.Assert.IsTrue(Math.Abs(a.profile[0] - (b.profile[0] + 0.08 * 50.0)) < 0.05)
-        Testing.Assert.IsTrue(Math.Abs(a.top[0] - 100.0) < 0.01)
+        Testing.Assert.IsTrue(Math.Abs(a.profile[10] - (b.profile[0] + (100.0 - b.profile[0]) * 0.8)) < 0.05)
+        Testing.Assert.IsTrue(Math.Abs(a.top[10] - 100.0) < 0.01)
+        Testing.Assert.IsTrue(tile.heights.At(10.5, 100.0) > 99.8)
         // das Raster: über dem Tunnel unverändert, auf der Rampe abgesenkt (neben ihr nicht)
         Testing.Assert.IsTrue(Math.Abs(tile.heights.At(110.0, 100.0) - 100.0) < 0.01)
         Testing.Assert.IsTrue(tile.heights.At(55.0, 100.0) < 96.0)
@@ -257,6 +258,34 @@ class TunnelTests {
         // die Stützwände der Rampen (Fahrphysik)
         var walls = Raser.Tunnels.Walls(tile)
         Testing.Assert.IsTrue(walls.Count > 100)
+    }
+
+    [Test "Kurze Rampe: läuft in die nächste Straße weiter, an einer Kreuzung wird sie steiler - nie eine Stufe zur Straße"]
+    public undefined ShortRamp() {
+        // a (45 m) und a0 (60 m) hintereinander: die Rampe steigt mit 8 % über beide (5 m auf gut 60 m)
+        var region = TunnelTests.Region(100.0, false)
+        TunnelTests.Road(region, "a0", "highway=secondary", 0, 15.0, 160.0, 15.0, 100.0)
+        TunnelTests.Road(region, "a", "highway=secondary", 0, 15.0, 100.0, 60.0, 100.0)
+        TunnelTests.Road(region, "b", "highway=secondary", -1, 60.0, 100.0, 160.0, 100.0)
+        TunnelTests.Road(region, "c", "highway=secondary", 0, 160.0, 100.0, 230.0, 100.0)
+        var tile = region.Build(new Raser.TileKey(1500, 22280))
+        float low = TunnelTests.Find(tile, "b").profile[0]
+        Testing.Assert.IsTrue(Math.Abs(TunnelTests.Find(tile, "a").profile[0] - (low + 0.08 * 45.0)) < 0.02)
+        var a0 = TunnelTests.Find(tile, "a0")
+        Testing.Assert.IsTrue(a0.profile != undefined)
+        Testing.Assert.IsTrue(Math.Abs(a0.profile[60] - (low + 0.08 * 45.0)) < 0.02)
+        Testing.Assert.IsTrue(tile.heights.At(15.0, 130.0) > 99.99)
+        // mit einer Querstraße an der Stelle ist dort Schluss: die Rampe ist an der Kreuzung oben
+        var crossed = TunnelTests.Region(100.0, false)
+        TunnelTests.Road(crossed, "a0", "highway=secondary", 0, 15.0, 160.0, 15.0, 100.0)
+        TunnelTests.Road(crossed, "x", "highway=secondary", 0, 15.0, 100.0, 15.0, 20.0)
+        TunnelTests.Road(crossed, "a", "highway=secondary", 0, 15.0, 100.0, 60.0, 100.0)
+        TunnelTests.Road(crossed, "b", "highway=secondary", -1, 60.0, 100.0, 160.0, 100.0)
+        TunnelTests.Road(crossed, "c", "highway=secondary", 0, 160.0, 100.0, 230.0, 100.0)
+        var cut = crossed.Build(new Raser.TileKey(1500, 22280))
+        Testing.Assert.IsTrue(TunnelTests.Find(cut, "a0").profile == undefined)
+        Testing.Assert.IsTrue(cut.heights.At(15.5, 100.0) > 99.8)
+        Testing.Assert.IsTrue(cut.heights.At(37.5, 100.0) < 98.0)
     }
 
     [Test "Unterführung unter einem Damm: Fahrbahn auf dem DGM, der Damm läuft darüber"]
