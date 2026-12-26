@@ -4,7 +4,7 @@
 #import "raser.core"
 
 class Png {
-    static undefined Chunk(Raser.ByteWriter w, string type, byte data[]) {
+    public static undefined Chunk(Raser.ByteWriter w, string type, byte data[]) {
         Png.BigEndian(w, data.length)
         var body = new Raser.ByteWriter(data.length + 4)
         for (int i = 0; i < 4; i++) { body.Byte(type[i].ToInt()) }
@@ -14,7 +14,7 @@ class Png {
         Png.BigEndian(w, Hash.Crc32.Of(bytes))
     }
 
-    static undefined BigEndian(Raser.ByteWriter w, defined int v) {
+    public static undefined BigEndian(Raser.ByteWriter w, defined int v) {
         w.Byte(v >> 24)
         w.Byte(v >> 16)
         w.Byte(v >> 8)
@@ -22,7 +22,7 @@ class Png {
     }
 
     // rgb: width * height Farben 0xRRGGBB, Zeile für Zeile von oben.
-    static byte[] Encode(int rgb[], defined int width, defined int height) {
+    public static byte[] Encode(int rgb[], defined int width, defined int height) {
         var w = new Raser.ByteWriter(width * height + 1024)
         int magic[] = [137, 80, 78, 71, 13, 10, 26, 10]
         foreach (b in magic) { w.Byte(b) }

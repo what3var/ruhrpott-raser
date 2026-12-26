@@ -12,31 +12,31 @@ namespace Raser {
 
     // Eine Dachfläche aus LoD2: ein ebenes Polygon mit x, y, z je Punkt (kachel-lokal).
     class RoofFace {
-        float points[]
+        public float points[]
 
         construct() { }
 
-        defined int Count { get { return this.points.length / 3 } }
+        public defined int Count { get { return this.points.length / 3 } }
     }
 
     class Building {
-        defined int id
-        string source             // "lod2:<gml:id>" oder "osm:way/<id>"
-        float footprint[]         // x0, y0, x1, y1, ... (ein Ring, ohne den Startpunkt am Ende zu wiederholen)
-        defined float ground      // Höhe des Bodens (Unterkante des Erdgeschosses)
-        defined float eaves       // Traufhöhe (absolut)
-        defined float ridge       // Firsthöhe (absolut; = eaves bei Flachdach)
-        RoofType roofType
-        List<RoofFace> roofs      // Dachflächen aus LoD2 (leer: aus roofType bauen)
-        string function           // Nutzung (OSM-Tags wie "amenity=fuel", sonst die LoD2-Funktion)
-        string name
-        defined int levels        // Geschosse (0: aus der Höhe)
-        defined int cellars       // Kellergeschosse unter ground: dort ist das Gelände ausgehoben (harte Kante), die Außenwand läuft hinunter
-        Material wall
-        defined int wallColor
-        Material roof
-        defined int roofColor
-        string tags               // OSM-Tags des Gebäudes, dessen Umriss die Mitte enthält ("building=retail;building:levels=2;..."; undefined: keins)
+        public defined int id
+        public string source             // "lod2:<gml:id>" oder "osm:way/<id>"
+        public float footprint[]         // x0, y0, x1, y1, ... (ein Ring, ohne den Startpunkt am Ende zu wiederholen)
+        public defined float ground      // Höhe des Bodens (Unterkante des Erdgeschosses)
+        public defined float eaves       // Traufhöhe (absolut)
+        public defined float ridge       // Firsthöhe (absolut; = eaves bei Flachdach)
+        public RoofType roofType
+        public List<RoofFace> roofs      // Dachflächen aus LoD2 (leer: aus roofType bauen)
+        public string function           // Nutzung (OSM-Tags wie "amenity=fuel", sonst die LoD2-Funktion)
+        public string name
+        public defined int levels        // Geschosse (0: aus der Höhe)
+        public defined int cellars       // Kellergeschosse unter ground: dort ist das Gelände ausgehoben (harte Kante), die Außenwand läuft hinunter
+        public Material wall
+        public defined int wallColor
+        public Material roof
+        public defined int roofColor
+        public string tags               // OSM-Tags des Gebäudes, dessen Umriss die Mitte enthält ("building=retail;building:levels=2;..."; undefined: keins)
 
         construct() {
             this.roofs = new List<RoofFace>()
@@ -47,10 +47,10 @@ namespace Raser {
             this.roofColor = Raser.Palette.RoofTiles
         }
 
-        defined float Height { get { return this.ridge - this.ground } }
+        public defined float Height { get { return this.ridge - this.ground } }
 
         // Ein OSM-Tag des Gebäudes (Raser.Building.tags), undefined ohne.
-        string Tag(string key) {
+        public string Tag(string key) {
             if (this.tags == undefined) { return undefined }
             foreach (kv in this.tags.Split(";")) {
                 int eq = kv.IndexOf("=")
@@ -62,22 +62,22 @@ namespace Raser {
 
     // Eine Straße oder ein Weg: Mittellinie mit Breite.
     class Road {
-        defined int id
-        string source             // "osm:way/<id>"
-        string kind               // OSM highway=..., railway=...
-        float points[]            // x0, y0, x1, y1, ...
-        defined float width
-        Material surface
-        defined int color
-        defined int lanes
-        defined int layer         // OSM layer (Brücken > 0, Tunnel und Unterführungen < 0: Raser.Tunnels)
-        string sidewalk           // OSM sidewalk: "both", "left", "right", "no", "separate"; undefined: nicht angegeben (dann nach Art)
+        public defined int id
+        public string source             // "osm:way/<id>"
+        public string kind               // OSM highway=..., railway=...
+        public float points[]            // x0, y0, x1, y1, ...
+        public defined float width
+        public Material surface
+        public defined int color
+        public defined int lanes
+        public defined int layer         // OSM layer (Brücken > 0, Tunnel und Unterführungen < 0: Raser.Tunnels)
+        public string sidewalk           // OSM sidewalk: "both", "left", "right", "no", "separate"; undefined: nicht angegeben (dann nach Art)
         // Tunnel (layer < 0) und die Rampen davor (Raser.Tunnels, aus dem Import): je Meter entlang der Linie die Höhe der Fahrbahn (m über NHN;
         // Rampe: Raser.Tunnels.Open, wo sie auf dem Gelände liegt) und die Oberfläche darüber bzw. daneben (Tunnel: Gelände oder Bahndamm über
         // der Decke; Rampe: die Oberkante der Stützwand). undefined: auf dem Gelände.
-        float profile[]
-        float top[]
-        defined float clearance   // Tunnel: die lichte Höhe (m; Straße 4,5, Fußweg 2,5, Tiefgarage 2,5)
+        public float profile[]
+        public float top[]
+        public defined float clearance   // Tunnel: die lichte Höhe (m; Straße 4,5, Fußweg 2,5, Tiefgarage 2,5)
 
         construct() {
             this.surface = Raser.Material.Asphalt
@@ -87,14 +87,14 @@ namespace Raser {
 
     // Eine Fläche (Landnutzung, Wasser, Parkplatz ...): ein Ring.
     class Area {
-        defined int id
-        string source
-        string kind
-        string name               // Gebiete (TileData.zones): der Name ("Altstadt" ...)               // "landuse=grass", "natural=water", "amenity=parking" ...
-        float ring[]
-        Material surface
-        defined int color
-        defined int priority      // bei Überlappung gewinnt die höhere
+        public defined int id
+        public string source
+        public string kind
+        public string name               // Gebiete (TileData.zones): der Name ("Altstadt" ...)               // "landuse=grass", "natural=water", "amenity=parking" ...
+        public float ring[]
+        public Material surface
+        public defined int color
+        public defined int priority      // bei Überlappung gewinnt die höhere
 
         construct() { }
     }
@@ -102,24 +102,24 @@ namespace Raser {
     // Eine Tiefgarage (OSM amenity=parking, parking=underground; Raser.Tunnels): der Grundriss und die Höhe ihres Bodens. Nur mit einer Zufahrt
     // (einem Tunnel, der in ihr liegt).
     class Garage {
-        defined int id
-        string source
-        string name
-        float ring[]
-        defined float floor       // m über NHN (wie die Fahrgassen darin)
-        defined float clearance   // lichte Höhe (m)
+        public defined int id
+        public string source
+        public string name
+        public float ring[]
+        public defined float floor       // m über NHN (wie die Fahrgassen darin)
+        public defined float clearance   // lichte Höhe (m)
 
         construct() { }
     }
 
     // Ein Punkt von Interesse (Ziel für Missionen, Funktion eines Gebäudes ohne Grundriss).
     class Poi {
-        defined int id
-        string source
-        string kind
-        string name
-        defined float x
-        defined float y
+        public defined int id
+        public string source
+        public string kind
+        public string name
+        public defined float x
+        public defined float y
 
         construct() { }
     }
@@ -127,33 +127,33 @@ namespace Raser {
     // Stadtmöbel und Vegetation (Konzept: grobe 3D-Pixelgrafik): ein Baum, eine Laterne, eine Bank ... an einem Punkt. Das Modell entsteht im
     // Voxelizer aus Art, Höhe und Variante (Raser.Props); gestellt wird es auf das Gelände.
     class Prop {
-        defined int id
-        string source             // "osm:node/123" oder "fill:<fläche>/<n>" (bestreut)
-        string kind               // "tree", "lamp", "bench", "bin", "sign", "signal"
-        defined float x
-        defined float y
-        defined float height      // m (0: Standard der Art)
-        defined float angle       // Richtung der Vorderseite (Grad, 0 = Ost, gegen den Uhrzeigersinn)
-        string detail             // Baum: "broadleaved"/"needleleaved"; Schild: das Verkehrszeichen ("DE:206")
+        public defined int id
+        public string source             // "osm:node/123" oder "fill:<fläche>/<n>" (bestreut)
+        public string kind               // "tree", "lamp", "bench", "bin", "sign", "signal"
+        public defined float x
+        public defined float y
+        public defined float height      // m (0: Standard der Art)
+        public defined float angle       // Richtung der Vorderseite (Grad, 0 = Ost, gegen den Uhrzeigersinn)
+        public string detail             // Baum: "broadleaved"/"needleleaved"; Schild: das Verkehrszeichen ("DE:206")
 
         construct() { }
     }
 
     // Die Merkmale einer Kachel (der Teil, der als JSON gespeichert wird; das Höhenraster liegt binär daneben).
     class TileData {
-        defined int x
-        defined int y
-        defined int format
-        string quarter            // Viertel-Typ: "zechensiedlung", "innenstadt", "industrie", "hochhaus" ... (Konzept, Abschnitt 4)
-        string mood
-        List<string> sources      // woher die Daten kommen (Dateinamen, Stände)
-        List<Building> buildings
-        List<Road> roads
-        List<Area> areas
-        List<Poi> pois
-        List<Prop> props
-        List<Area> zones          // Gebiete ohne eigenen Belag (Wohngebiet, Hof, Dorf, Altstadt ...): nur für das Aussehen der Häuser (Raser.HouseStyle)
-        List<Garage> garages      // Tiefgaragen (Raser.Tunnels)
+        public defined int x
+        public defined int y
+        public defined int format
+        public string quarter            // Viertel-Typ: "zechensiedlung", "innenstadt", "industrie", "hochhaus" ... (Konzept, Abschnitt 4)
+        public string mood
+        public List<string> sources      // woher die Daten kommen (Dateinamen, Stände)
+        public List<Building> buildings
+        public List<Road> roads
+        public List<Area> areas
+        public List<Poi> pois
+        public List<Prop> props
+        public List<Area> zones          // Gebiete ohne eigenen Belag (Wohngebiet, Hof, Dorf, Altstadt ...): nur für das Aussehen der Häuser (Raser.HouseStyle)
+        public List<Garage> garages      // Tiefgaragen (Raser.Tunnels)
 
         construct() {
             this.format = 1
@@ -172,10 +172,10 @@ namespace Raser {
 
     // Eine Kachel: Merkmale + Höhenraster.
     class Tile {
-        TileKey key
-        TileData data
-        HeightRaster heights
-        List<Strip> strips          // die Grünstreifen (beim Laden aus den Bäumen, Raser.Strips; nicht gespeichert)
+        public TileKey key
+        public TileData data
+        public HeightRaster heights
+        public List<Strip> strips          // die Grünstreifen (beim Laden aus den Bäumen, Raser.Strips; nicht gespeichert)
 
         construct(TileKey key) {
             this.key = key
@@ -186,7 +186,7 @@ namespace Raser {
         }
 
         // Ein Hash über alles, was die Voxelisierung liest: ändert er sich, sind die Chunks der Kachel veraltet.
-        defined int DataHash() {
+        public defined int DataHash() {
             int h = Raser.Fnv.OfText(Json.Serialize(this.data, new JsonOptions(false)))
             if (this.heights != undefined) { h = Raser.Fnv.AddBytes(h, this.heights.Encode()) }
             return h
@@ -195,12 +195,12 @@ namespace Raser {
 
     // Ein Raster von Höhen (Meter über NHN): cols x rows Punkte im Abstand spacing, der erste Punkt bei (x0, y0) (kachel-lokal).
     class HeightRaster {
-        defined float x0
-        defined float y0
-        defined float spacing
-        defined int cols
-        defined int rows
-        float[32] values[]
+        public defined float x0
+        public defined float y0
+        public defined float spacing
+        public defined int cols
+        public defined int rows
+        public float[32] values[]
 
         construct(defined float x0, defined float y0, defined float spacing, defined int cols, defined int rows, defined float fill = 0.0) {
             this.x0 = x0
@@ -208,11 +208,12 @@ namespace Raser {
             this.spacing = spacing
             this.cols = cols
             this.rows = rows
-            this.values = new float[cols * rows]
-            for (int i = 0; i < cols * rows; i++) { this.values[i] = fill }
+            float[32] fresh[cols * rows]
+            this.values = take fresh
+            for (int i = 0; i < cols * rows; i++) { this.values[i] = fill$float[32] }
         }
 
-        defined float Get(defined int c, defined int r) {
+        public defined float Get(defined int c, defined int r) {
             if (c < 0) { c = 0 }
             if (r < 0) { r = 0 }
             if (c >= this.cols) { c = this.cols - 1 }
@@ -220,10 +221,10 @@ namespace Raser {
             return this.values[r * this.cols + c]
         }
 
-        undefined Set(defined int c, defined int r, defined float h) { this.values[r * this.cols + c] = h }
+        public undefined Set(defined int c, defined int r, defined float h) { this.values[r * this.cols + c] = h$float[32] }
 
         // Die Höhe an einem Punkt (bilinear, am Rand festgehalten).
-        defined float At(defined float x, defined float y) {
+        public defined float At(defined float x, defined float y) {
             float fx = (x - this.x0) / this.spacing
             float fy = (y - this.y0) / this.spacing
             int c = Math.Floor(fx)!int
@@ -237,7 +238,7 @@ namespace Raser {
             return (a * (1.0 - tx) + b * tx) * (1.0 - ty) + (d * (1.0 - tx) + e * tx) * ty
         }
 
-        defined float Min() {
+        public defined float Min() {
             float m = this.values[0]
             for (int i = 1; i < this.values.length; i++) {
                 if (this.values[i] < m) { m = this.values[i] }
@@ -245,7 +246,7 @@ namespace Raser {
             return m
         }
 
-        defined float Max() {
+        public defined float Max() {
             float m = this.values[0]
             for (int i = 1; i < this.values.length; i++) {
                 if (this.values[i] > m) { m = this.values[i] }
@@ -254,7 +255,7 @@ namespace Raser {
         }
 
         // Binär: Kopf, dann die Höhen in Zentimetern als Differenz zum Vorgänger (Varints) - ein Raster von 258 x 258 m braucht so meist unter 100 KB.
-        byte[] Encode() {
+        public byte[] Encode() {
             var w = new Raser.ByteWriter(this.cols * this.rows + 64)
             w.Byte(82)    // "RRH1"
             w.Byte(82)
@@ -274,7 +275,7 @@ namespace Raser {
             return w.ToBytes()
         }
 
-        static HeightRaster Decode(byte data[]) {
+        public static HeightRaster Decode(byte data[]) {
             var r = new Raser.ByteReader(data)
             if (r.Byte() != 82 || r.Byte() != 82 || r.Byte() != 72 || r.Byte() != 49) { throw new Raser.DataException("Not a height raster (RRH1).") }
             float x0 = r.SignedVarint() / 100.0
@@ -286,7 +287,7 @@ namespace Raser {
             int cm = 0
             for (int i = 0; i < cols * rows; i++) {
                 cm = cm + r.SignedVarint()
-                raster.values[i] = cm / 100.0
+                raster.values[i] = (cm / 100.0)$float[32]
             }
             return raster
         }

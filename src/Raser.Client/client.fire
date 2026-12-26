@@ -12,12 +12,12 @@
 #import "raser.sim"
 
 class MemoryWatch {
-    defined float freePercent       // frei in Prozent des ganzen Speichers (-1: unbekannt)
-    defined int totalMb
-    defined int processMb           // was der Viewer belegt (-1: unbekannt)
-    defined float minFree           // darunter wird entladen (Prozent)
-    defined int budgetMb            // mehr belegt der Viewer nicht (0: ohne Grenze)
-    defined int checkedAt
+    public defined float freePercent       // frei in Prozent des ganzen Speichers (-1: unbekannt)
+    public defined int totalMb
+    public defined int processMb           // was der Viewer belegt (-1: unbekannt)
+    public defined float minFree           // darunter wird entladen (Prozent)
+    public defined int budgetMb            // mehr belegt der Viewer nicht (0: ohne Grenze)
+    public defined int checkedAt
 
     construct() {
         this.freePercent = -1.0
@@ -26,7 +26,7 @@ class MemoryWatch {
         this.checkedAt = -100000000
     }
 
-    undefined Check() {
+    public undefined Check() {
         int now = DateTime.Now.Ticks
         if (now - this.checkedAt < 10000000) { return }
         this.checkedAt = now
@@ -41,7 +41,7 @@ class MemoryWatch {
     }
 
     // Zu wenig frei: entladen.
-    defined bool Tight {
+    public defined bool Tight {
         get {
             if (this.freePercent >= 0.0 && this.freePercent < this.minFree) { return true }
             return this.budgetMb > 0 && this.processMb > this.budgetMb
@@ -49,7 +49,7 @@ class MemoryWatch {
     }
 
     // Reichlich frei: vorausladen (mit Abstand zu Tight, damit es nicht hin und her geht).
-    defined bool Roomy {
+    public defined bool Roomy {
         get {
             if (this.freePercent >= 0.0 && this.freePercent < this.minFree + 10.0) { return false }
             if (this.budgetMb > 0 && this.processMb > this.budgetMb * 8 / 10) { return false }
@@ -61,17 +61,17 @@ class MemoryWatch {
 // Die Netze einer Detailstufe eines Blocks. Zu sehen: je Netz ein Objekt in der Szene; im Vorrat nur die Netze (Objekte, auch versteckte,
 // kosten beim Rendern).
 class LodSet {
-    List<Model> models
-    List<float> opacities
-    List<Object> objects
-    defined int triangles
-    defined float spacing           // ferne Stufe: das Geländeraster, mit dem sie gebaut ist
-    defined bool shown
+    public List<Model> models
+    public List<float> opacities
+    public List<Object> objects
+    public defined int triangles
+    public defined float spacing           // ferne Stufe: das Geländeraster, mit dem sie gebaut ist
+    public defined bool shown
     // aus einem Worker (WorldView.Work): der Block und die Zeit im Worker
-    defined int bx
-    defined int by
-    defined bool far
-    defined int ticks
+    public defined int bx
+    public defined int by
+    public defined bool far
+    public defined int ticks
 
     construct() {
         this.models = new List<Model>()
@@ -82,10 +82,10 @@ class LodSet {
 
 // Ein Block von 4 x 4 Chunk-Säulen (51,2 m; 5 x 5 Blöcke sind eine Kachel): seine nahe und seine ferne Stufe, jede gebaut oder nicht.
 class BlockState {
-    defined int bx
-    defined int by
-    LodSet nearSet
-    LodSet farSet
+    public defined int bx
+    public defined int by
+    public LodSet nearSet
+    public LodSet farSet
 
     construct(defined int bx, defined int by) {
         this.bx = bx
@@ -93,7 +93,7 @@ class BlockState {
     }
 
     // Die Stufe, die zu sehen ist (0 nah, 1 fern, -1 keine).
-    defined int lod {
+    public defined int lod {
         get {
             if (this.nearSet != undefined && this.nearSet.shown) { return 0 }
             if (this.farSet != undefined && this.farSet.shown) { return 1 }
@@ -108,8 +108,8 @@ class BlockState {
 // der Speicher knapp wird - das Entfernteste zuerst.
 // Die Höhe des Geländes an einem Punkt der Welt (aus den Höhenrastern der Kacheln, zwischengespeichert) - für die Kamera im Fahrmodus.
 class Ground {
-    Raser.FileTileStore store
-    Dictionary<string, Raser.HeightRaster> rasters
+    public Raser.FileTileStore store
+    public Dictionary<string, Raser.HeightRaster> rasters
 
     construct(string world) {
         this.store = new Raser.FileTileStore(world)
@@ -117,7 +117,7 @@ class Ground {
     }
 
     // undefined: dort gibt es keine Kachel
-    any At(defined float e, defined float n) {
+    public any At(defined float e, defined float n) {
         var key = Raser.TileKey.Of(e, n)
         string name = key + ""
         if (!this.rasters.ContainsKey(name)) {
@@ -135,8 +135,8 @@ class Ground {
 
     // Die Höhe unter einem Fahrzeug oder Spieler: auf einer Brücke (bridge: ihre ID, -1: die höchste dort) das Deck (Raser.Obstacles.DeckHeight),
     // sonst das Gelände. bridges: die Hindernisse des Spiels (kennen die Decks); undefined: nur Gelände.
-    Raser.Obstacles bridges
-    any AtLevel(defined float e, defined float n, defined int bridge) {
+    public Raser.Obstacles bridges
+    public any AtLevel(defined float e, defined float n, defined int bridge) {
         if (bridge != 0 && this.bridges != undefined) {
             any z = this.bridges.DeckHeight(e, n, bridge)
             if (z != undefined) { return z }
@@ -146,8 +146,8 @@ class Ground {
 
     // Der Boden unter einem Rad (Raser.Stance): wie AtLevel, auf dem Gelände dazu der Gehweg hinter dem Bordstein (Raser.StreetField: 15 cm
     // höher, wie gezeichnet). undefined: keine Kachel.
-    Dictionary<int, Raser.StreetField> curbs     // je Zelle (32 m) die Straßen nahe daran (für den Gehweg)
-    any Surface(defined float e, defined float n, defined int bridge) {
+    public Dictionary<int, Raser.StreetField> curbs     // je Zelle (32 m) die Straßen nahe daran (für den Gehweg)
+    public any Surface(defined float e, defined float n, defined int bridge) {
         if (bridge != 0 && this.bridges != undefined) {
             any z = this.bridges.DeckHeight(e, n, bridge)
             if (z != undefined) { return z }
@@ -158,7 +158,7 @@ class Ground {
     }
 
     // Wie hoch der Boden an (e, n) über dem Gelände liegt: auf dem Gehweg der Bordstein (Raser.StreetField.Curb), sonst 0.
-    defined float Curb(defined float e, defined float n) {
+    public defined float Curb(defined float e, defined float n) {
         if (this.bridges == undefined) { return 0.0 }
         if (this.curbs == undefined) { this.curbs = new Dictionary<int, Raser.StreetField>(Owns.Values) }
         int ce = Math.Floor(e / 32.0)!int
@@ -180,7 +180,7 @@ class Ground {
     }
 
     // Lange Fahrten: die Höhenraster der Kacheln weg, die mehr als eine Kachel von (e, n) entfernt sind. Gibt zurück, wie viele.
-    defined int Trim(defined float e, defined float n) {
+    public defined int Trim(defined float e, defined float n) {
         var gone = Obstacles.FarTiles(this.rasters.Keys, e, n)
         foreach (name in gone) { this.rasters.Remove(name) }
         if (gone.Count > 0 && this.curbs != undefined) { this.curbs.Clear() }
@@ -193,30 +193,30 @@ class Ground {
 class Obstacles : Raser.Obstacles {
     construct(string world) : base(world) { }
 
-    static defined int Cell(defined int ce, defined int cn) { return Raser.Obstacles.Cell(ce, cn) }
+    public static defined int Cell(defined int ce, defined int cn) { return Raser.Obstacles.Cell(ce, cn) }
 
-    static List<string> FarTiles(List<string> names, defined float e, defined float n) { return Raser.Obstacles.FarTiles(names, e, n) }
+    public static List<string> FarTiles(List<string> names, defined float e, defined float n) { return Raser.Obstacles.FarTiles(names, e, n) }
 }
 
 // Licht und Wetter (Raser.Weather): Sonne (gerichtet, mit Schatten, wenn sie scheint) oder Mond, der Himmel dahinter (Sky), Umgebungslicht, Dunst
 // bzw. Nebel in der Farbe des Horizonts, Regen als Striche um die Kamera. Nachts leuchten alle Laternen in der Nähe als Punktlichter mit Ende.
 // Gerendert wird mit Render (statt cam.Render): die Welt, dann der Himmel hinter ihr.
 class Atmosphere {
-    Raser.Weather weather
-    Scene scene
-    Camera cam
-    WorldView view
-    Raser.FileTileStore store
-    Light sun
-    Light moon
-    Sky sky
-    defined bool drawSky                    // false: nur die Welt (zum Messen)
-    Dictionary<string, List<Light>> tileLights   // je Kachel die Punktlichter ihrer Laternen
-    defined bool lit                        // die Laternen sind an
-    Emitter rain
-    Dictionary<string, List<float>> lamps   // je Kachel: die Laternenköpfe in der Welt (Ost, Nord, Höhe)
-    defined float lastE
-    defined float lastN
+    public Raser.Weather weather
+    public Scene scene
+    public Camera cam
+    public WorldView view
+    public Raser.FileTileStore store
+    public Light sun
+    public Light moon
+    public Sky sky
+    public defined bool drawSky                    // false: nur die Welt (zum Messen)
+    public Dictionary<string, List<Light>> tileLights   // je Kachel die Punktlichter ihrer Laternen
+    public defined bool lit                        // die Laternen sind an
+    public Emitter rain
+    public Dictionary<string, List<float>> lamps   // je Kachel: die Laternenköpfe in der Welt (Ost, Nord, Höhe)
+    public defined float lastE
+    public defined float lastN
 
     construct(Raser.Weather weather, Scene scene, Camera cam, WorldView view, string world) {
         this.weather = weather
@@ -249,10 +249,10 @@ class Atmosphere {
         this.drawSky = true
     }
 
-    static defined int Rgb(defined int c) { return S3D.Rgb((c >> 16) & 255, (c >> 8) & 255, c & 255) }
+    public static defined int Rgb(defined int c) { return S3D.Rgb((c >> 16) & 255, (c >> 8) & 255, c & 255) }
 
     // Das Wetter auf die Szene legen (nach jeder Änderung des Wetters).
-    undefined Apply() {
+    public undefined Apply() {
         var w = this.weather
         this.scene.AmbientColor = Atmosphere.Rgb(w.ambientColor)
         this.scene.AmbientIntensity = w.ambientIntensity
@@ -299,11 +299,11 @@ class Atmosphere {
     // Unter der Erde (Tunnel, Tiefgarage; Raser.Obstacles.Ceiling: überdeckt): kein Sonnen- und Mondlicht, kein Schatten, ein schwaches warmes
     // Umgebungslicht, die Lampen an der Decke leuchten (Emission wie nachts) und die nächsten werfen Licht (Punktlichter wie die Laternen).
     // Weich über eine halbe Sekunde; dt 0: sofort. Aufzurufen vor Update, mit der Lage und Ebene des Spielers bzw. seines Fahrzeugs.
-    defined float underground                 // 0 im Freien .. 1 unter der Erde
-    List<Light> tubeLights
-    defined float tubeE
-    defined float tubeN
-    undefined Inside(Raser.Obstacles obstacles, defined float e, defined float n, defined int level, defined float dt) {
+    public defined float underground                 // 0 im Freien .. 1 unter der Erde
+    public List<Light> tubeLights
+    public defined float tubeE
+    public defined float tubeN
+    public undefined Inside(Raser.Obstacles obstacles, defined float e, defined float n, defined int level, defined float dt) {
         float target = 0.0
         if (obstacles != undefined && level != 0 && obstacles.Ceiling(e, n, level) != undefined) { target = 1.0 }
         float was = this.underground
@@ -346,7 +346,7 @@ class Atmosphere {
 
     // Je Bild: Regen über der Kamera, die Laternen der Kacheln rundherum (3 x 3) als Punktlichter mit Ende (scene3d Light.Cutoff: jedes Pixel
     // rechnet nur die Lichter, die es erreichen - hunderte sind so bezahlbar). Neu verteilt, wenn die Kamera ein Stück weiter ist.
-    undefined Update(defined float e, defined float n, defined float dt) {
+    public undefined Update(defined float e, defined float n, defined float dt) {
         this.rain.SetPosition(this.cam.X, this.cam.Y + 7m, this.cam.Z)
         this.sky.Advance(dt)
         bool burning = this.weather.lampsOn
@@ -383,7 +383,7 @@ class Atmosphere {
     }
 
     // Ein Bild: der Nebel in der Farbe des Horizonts in Blickrichtung, die Welt, dahinter der Himmel.
-    undefined Render() {
+    public undefined Render() {
         if (this.drawSky) { this.sky.Follow() }
         this.cam.Render()
         if (this.drawSky) { this.sky.Draw() }
@@ -391,14 +391,14 @@ class Atmosphere {
 
     // Ein Bild im Hintergrund (scene3d Camera.RenderAsync): das vorige, inzwischen fertige Bild kommt in den Framebuffer (WaitRender - danach das HUD
     // darüber), das nächste beginnt mit dem Stand von jetzt und wird gezeichnet, während das Spiel schon das übernächste rechnet. Ein Bild Verzug.
-    undefined RenderAsync() {
+    public undefined RenderAsync() {
         this.cam.WaitRender()
         if (this.drawSky) { this.sky.Follow() }
         this.cam.RenderAsync()
     }
 
     // Die Laternenköpfe einer Kachel (Ost, Nord, Höhe in der Welt): wie das Modell (Raser.PropMesher.Lamp), der Kopf LampReach vor dem Mast.
-    List<float> LampsOf(Raser.TileKey key) {
+    public List<float> LampsOf(Raser.TileKey key) {
         string name = key + ""
         if (this.lamps.ContainsKey(name)) { return this.lamps[name] }
         var heads = new List<float>()
@@ -430,63 +430,63 @@ class Atmosphere {
 }
 
 class WorldView {
-    Scene scene
-    Texture palette
-    Raser.NearBuilder local                       // die fernen Blöcke, und ohne Worker auch die nahen
-    Channel<Raser.NearJob> jobs
-    Channel<Raser.NearJob> farJobs          // die fernen Stufen: ein eigener Worker (nur er hält die Kacheln dafür)
-    Channel<LodSet> results                 // fertige Stufen aus den Workern, schon mit ihren Modellen
-    HashSet<string> inWork                  // nahe Blöcke bei den Workern
-    MemoryWatch memory
-    defined int workers
-    Dictionary<string, BlockState> blocks
-    defined float originE
-    defined float originN
-    defined float originZ
-    defined bool night              // Glas und Laternen leuchten (SetNight)
-    Texture nightPalette
-    defined bool wet                // nass (SetWet)
-    defined float wetness
-    Texture emission
-    Texture wetPalette
-    Texture puddlePalette
-    Material wetMaterial
-    Material dryMaterial
-    defined int near                // Radius der Stufe 0 in Blöcken (0: nur der Block des Blickpunkts, -1: keiner)
-    defined int far                 // Radius der fernen Stufe in Blöcken
-    defined int farAhead            // so viele Ringe über `far` hinaus wird die ferne Stufe vorausgeladen
-    defined int nearAhead           // so viele Ringe über `near` hinaus die nahe
-    defined float spacing           // Geländeraster der fernen Stufe (ab dem dritten Ring doppelt so grob)
-    defined float lead              // so weit voraus (m) in Blickrichtung liegt der Punkt, um den geladen wird
-    defined bool opaqueOnly
-    defined int objects             // sichtbar
-    defined int triangles           // sichtbar
-    defined int cachedTriangles     // im Vorrat (versteckt)
-    defined int farBuilt
-    defined int nearBuilt
-    defined int dropped
-    defined int farTicks
-    defined int nearTicks           // Zeit für die nahen Blöcke (in den Workern)
-    defined int nearShowTicks       // Zeit für ihre scene3d-Modelle (im Hauptprogramm)
-    defined int late                // Ergebnisse, deren Block inzwischen entladen war
-    defined int fromCache           // Stufen, die aus dem Vorrat wieder sichtbar wurden
-    defined int lastBx              // der Block des Ladepunkts im letzten Bild, und seit wann er es ist
-    defined int lastBy
-    defined int stillSince
-    defined bool filling            // in Fill: vorausladen auch ohne Stillstand
+    public Scene scene
+    public Texture palette
+    public Raser.NearBuilder local                       // die fernen Blöcke, und ohne Worker auch die nahen
+    public Channel<Raser.NearJob> jobs
+    public Channel<Raser.NearJob> farJobs          // die fernen Stufen: ein eigener Worker (nur er hält die Kacheln dafür)
+    public Channel<LodSet> results                 // fertige Stufen aus den Workern, schon mit ihren Modellen
+    public HashSet<string> inWork                  // nahe Blöcke bei den Workern
+    public MemoryWatch memory
+    public defined int workers
+    public Dictionary<string, BlockState> blocks
+    public defined float originE
+    public defined float originN
+    public defined float originZ
+    public defined bool night              // Glas und Laternen leuchten (SetNight)
+    public Texture nightPalette
+    public defined bool wet                // nass (SetWet)
+    public defined float wetness
+    public Texture emission
+    public Texture wetPalette
+    public Texture puddlePalette
+    public Material wetMaterial
+    public Material dryMaterial
+    public defined int near                // Radius der Stufe 0 in Blöcken (0: nur der Block des Blickpunkts, -1: keiner)
+    public defined int far                 // Radius der fernen Stufe in Blöcken
+    public defined int farAhead            // so viele Ringe über `far` hinaus wird die ferne Stufe vorausgeladen
+    public defined int nearAhead           // so viele Ringe über `near` hinaus die nahe
+    public defined float spacing           // Geländeraster der fernen Stufe (ab dem dritten Ring doppelt so grob)
+    public defined float lead              // so weit voraus (m) in Blickrichtung liegt der Punkt, um den geladen wird
+    public defined bool opaqueOnly
+    public defined int objects             // sichtbar
+    public defined int triangles           // sichtbar
+    public defined int cachedTriangles     // im Vorrat (versteckt)
+    public defined int farBuilt
+    public defined int nearBuilt
+    public defined int dropped
+    public defined int farTicks
+    public defined int nearTicks           // Zeit für die nahen Blöcke (in den Workern)
+    public defined int nearShowTicks       // Zeit für ihre scene3d-Modelle (im Hauptprogramm)
+    public defined int late                // Ergebnisse, deren Block inzwischen entladen war
+    public defined int fromCache           // Stufen, die aus dem Vorrat wieder sichtbar wurden
+    public defined int lastBx              // der Block des Ladepunkts im letzten Bild, und seit wann er es ist
+    public defined int lastBy
+    public defined int stillSince
+    public defined bool filling            // in Fill: vorausladen auch ohne Stillstand
     // Fahrt (SetMotion): die nahe Stufe gilt um das Fahrzeug und entlang seines Wegs voraus, nicht um den Ladepunkt
-    defined bool moving
-    defined float carE
-    defined float carN
-    defined float dirE
-    defined float dirN
-    defined float ahead             // so weit voraus (m) entlang des Wegs die nahe Stufe
-    HashSet<int> wanted             // die Blöcke, die die nahe Stufe zeigen sollen (Schlüssel: WorldView.Key)
-    List<int> wantedList            // dieselben, in der Reihenfolge, in der sie gebraucht werden: bx, by
-    List<int> spent                 // Messung: Zeit je Abschnitt von Update (Summe), dahinter der längste
+    public defined bool moving
+    public defined float carE
+    public defined float carN
+    public defined float dirE
+    public defined float dirN
+    public defined float ahead             // so weit voraus (m) entlang des Wegs die nahe Stufe
+    public HashSet<int> wanted             // die Blöcke, die die nahe Stufe zeigen sollen (Schlüssel: WorldView.Key)
+    public List<int> wantedList            // dieselben, in der Reihenfolge, in der sie gebraucht werden: bx, by
+    public List<int> spent                 // Messung: Zeit je Abschnitt von Update (Summe), dahinter der längste
     // ein Ergebnis der Worker wird über mehrere Bilder zu Modellen (je Bild, solange das Budget reicht)
-    defined int nearOut             // nahe bzw. ferne Stufen bei den Workern
-    defined int farOut
+    public defined int nearOut             // nahe bzw. ferne Stufen bei den Workern
+    public defined int farOut
 
     construct(string root, Scene scene, defined float e, defined float n, defined float z, defined int near, defined int far, defined float spacing, defined bool opaqueOnly, defined int workers, defined bool useCache) {
         this.scene = scene
@@ -542,7 +542,7 @@ class WorldView {
     //   (Raser.Atlas.Emission: die Fenster der fernen Fassaden, Laternenköpfe);
     // - nass: die undurchsichtigen Teile mit der nassen Textur (Beläge dunkler), glänzend und spiegelnd (scene3d Object.Reflectivity: nur
     //   was nach oben zeigt).
-    undefined SetNight(defined bool night) {
+    public undefined SetNight(defined bool night) {
         if (night == this.night) { return }
         this.night = night
         if (night && this.nightPalette == undefined) {
@@ -554,7 +554,7 @@ class WorldView {
         this.LookAll()
     }
 
-    undefined SetWet(defined float wetness) {
+    public undefined SetWet(defined float wetness) {
         bool wet = wetness > 0.15
         if (wet && this.wetPalette == undefined) {
             // nass mit Pfützen (ab Regen; bei Niesel bleibt es bei feuchtem Belag ohne Pfützen - die Textur wechselt mit der Nässe)
@@ -575,19 +575,19 @@ class WorldView {
         if (changed) { this.LookAll() }
     }
 
-    undefined LookAll() {
+    public undefined LookAll() {
         foreach (pair in this.blocks) {
             this.LookSet(pair.Value.nearSet)
             this.LookSet(pair.Value.farSet)
         }
     }
 
-    undefined LookSet(LodSet set) {
+    public undefined LookSet(LodSet set) {
         if (set == undefined || !set.shown) { return }
         for (int i = 0; i < set.objects.Count && i < set.opacities.Count; i++) { this.Look(set.objects[i], set.opacities[i]) }
     }
 
-    undefined Look(Object obj, defined float opacity) {
+    public undefined Look(Object obj, defined float opacity) {
         if (opacity < 1.0) {
             if (this.night) {
                 obj.Texture = this.nightPalette
@@ -613,7 +613,7 @@ class WorldView {
     }
 
     // Was an (e, n) zu sehen ist: 2 die nahe Stufe, 1 die ferne, 0 nichts (zum Messen des Nachladens).
-    defined int StageAt(defined float e, defined float n) {
+    public defined int StageAt(defined float e, defined float n) {
         string key = Raser.Grid.FloorDiv(Raser.Grid.VoxelOf(e), 256) + "_" + Raser.Grid.FloorDiv(Raser.Grid.VoxelOf(n), 256)
         if (!this.blocks.ContainsKey(key)) { return 0 }
         var b = this.blocks[key]
@@ -623,24 +623,24 @@ class WorldView {
     }
 
     // Schließt den Auftragskanal: die Worker enden, wenn sie fertig sind.
-    undefined Close() {
+    public undefined Close() {
         if (this.jobs != undefined) { this.jobs.Close() }
         if (this.farJobs != undefined) { this.farJobs.Close() }
     }
 
-    BlockState BlockAt(defined int bx, defined int by) {
+    public BlockState BlockAt(defined int bx, defined int by) {
         string key = bx + "_" + by
         if (!this.blocks.ContainsKey(key)) { this.blocks[key] = new BlockState(bx, by) }
         return this.blocks[key]
     }
 
     // Das Modell eines Netzes.
-    static Model ModelOf(Raser.MeshBatch batch) {
+    public static Model ModelOf(Raser.MeshBatch batch) {
         return Model.FromArrays(batch.positions, batch.uvs, batch.indices)
     }
 
     // Die Netze einer Stufe (noch nicht in der Szene).
-    LodSet Make(List<Raser.MeshBatch> batches) {
+    public LodSet Make(List<Raser.MeshBatch> batches) {
         var set = new LodSet()
         foreach (batch in batches) {
             var model = WorldView.ModelOf(batch)
@@ -652,7 +652,7 @@ class WorldView {
         return set
     }
 
-    undefined Show(LodSet set, defined bool shown) {
+    public undefined Show(LodSet set, defined bool shown) {
         if (set == undefined || set.shown == shown) { return }
         set.shown = shown
         if (shown) {
@@ -684,7 +684,7 @@ class WorldView {
         }
     }
 
-    undefined Drop(LodSet set) {
+    public undefined Drop(LodSet set) {
         if (set == undefined) { return }
         this.Show(set, false)
         this.cachedTriangles = this.cachedTriangles - set.triangles
@@ -692,7 +692,7 @@ class WorldView {
     }
 
     // Die ferne Stufe eines Blocks (Geländeraster sp), versteckt.
-    undefined BuildFar(BlockState b, defined float sp) {
+    public undefined BuildFar(BlockState b, defined float sp) {
         int t0 = DateTime.Now.Ticks
         var mesh = new Raser.BlockMesh()
         float east = b.bx * 51.2
@@ -714,7 +714,7 @@ class WorldView {
     }
 
     // Was zu sehen ist: nah die nahe Stufe (wenn da, sonst die ferne), bis zum Fernradius die ferne, darüber nichts.
-    undefined Arrange(BlockState b, defined int ring) {
+    public undefined Arrange(BlockState b, defined int ring) {
         bool nearShown = this.wanted.Contains(WorldView.Key(b.bx, b.by)) && b.nearSet != undefined
         bool farShown = !nearShown && ring <= this.far && b.farSet != undefined
         if (nearShown && b.nearSet != undefined && !b.nearSet.shown) { this.fromCache++ }
@@ -722,10 +722,10 @@ class WorldView {
         this.Show(b.farSet, farShown)
     }
 
-    static defined int Key(defined int bx, defined int by) { return bx * 1000003 + by }
+    public static defined int Key(defined int bx, defined int by) { return bx * 1000003 + by }
 
     // (--profile) Dreiecke und Objekte der sichtbaren Stufen je Ring um (e, n): "nah n/Dreiecke, Ring r: n/Dreiecke ..."
-    string Stats(defined float e, defined float n) {
+    public string Stats(defined float e, defined float n) {
         int fbx = Raser.Grid.FloorDiv(Raser.Grid.VoxelOf(e), 256)
         int fby = Raser.Grid.FloorDiv(Raser.Grid.VoxelOf(n), 256)
         int nearTris = 0
@@ -755,7 +755,7 @@ class WorldView {
 
     // In Fahrt: das Fahrzeug bei (east, north) mit heading (Grad, vorwärts ist (-sin, cos)) und speed (m/s). Die nahe Stufe gilt dann um das
     // Fahrzeug (Radius near) und entlang seines Wegs bis Tempo x 4 s voraus (höchstens 250 m), und zwar in dieser Reihenfolge bestellt.
-    undefined SetMotion(defined float east, defined float north, defined float heading, defined float speed) {
+    public undefined SetMotion(defined float east, defined float north, defined float heading, defined float speed) {
         this.moving = true
         this.carE = east
         this.carN = north
@@ -772,7 +772,7 @@ class WorldView {
     // Welche Blöcke die nahe Stufe zeigen sollen (wanted) und in welcher Reihenfolge sie gebraucht werden (wantedList): ohne Fahrt der Radius near
     // um (e, n); in Fahrt der Radius um das Fahrzeug und die Blöcke auf seinem Weg voraus - je näher am Fahrzeug, desto früher; was hinter ihm
     // liegt, zuletzt.
-    undefined Want(defined float e, defined float n) {
+    public undefined Want(defined float e, defined float n) {
         this.wanted.Clear()
         this.wantedList.Clear()
         if (this.near < 0) { return }
@@ -807,7 +807,7 @@ class WorldView {
     }
 
     // Ein Block für die nahe Stufe (einmal): sein Rang ist der Abstand seiner Mitte vom Fahrzeug, hinter dem Fahrzeug 100 m mehr.
-    undefined Candidate(defined int bx, defined int by, defined float ce, defined float cn, List<int> scored, List<int> cells) {
+    public undefined Candidate(defined int bx, defined int by, defined float ce, defined float cn, List<int> scored, List<int> cells) {
         int key = WorldView.Key(bx, by)
         if (this.wanted.Contains(key)) { return }
         this.wanted.Add(key)
@@ -821,7 +821,7 @@ class WorldView {
     }
 
     // Die Blöcke eines Rings um (cx, cy), vom Ring r.
-    static List<int> Ring(defined int cx, defined int cy, defined int r) {
+    public static List<int> Ring(defined int cx, defined int cy, defined int r) {
         var cells = new List<int>()
         for (int dy = -r; dy <= r; dy++) {
             for (int dx = -r; dx <= r; dx++) {
@@ -834,7 +834,7 @@ class WorldView {
     }
 
     // Arbeitet bis zum Zeitbudget (ms). Gibt zurück, wie viele Blöcke noch nicht in der gewünschten Stufe sind.
-    defined int Update(defined float e, defined float n, defined float budgetMs) {
+    public defined int Update(defined float e, defined float n, defined float budgetMs) {
         int deadline = DateTime.Now.Ticks + Math.Round(budgetMs * 10000.0)!int
         int fbx = Raser.Grid.FloorDiv(Raser.Grid.VoxelOf(e), 256)
         int fby = Raser.Grid.FloorDiv(Raser.Grid.VoxelOf(n), 256)
@@ -970,7 +970,7 @@ class WorldView {
     }
 
     // Messung: die Zeit seit since auf den Abschnitt slot (Summe und längster); gibt jetzt zurück.
-    defined int Mark(defined int slot, defined int since) {
+    public defined int Mark(defined int slot, defined int since) {
         int now = DateTime.Now.Ticks
         this.spent[slot] = this.spent[slot] + (now - since)
         this.spent[slot + 6] = Math.Max(this.spent[slot + 6], now - since)
@@ -979,7 +979,7 @@ class WorldView {
 
     // Der Worker-Thread: Aufträge, bis der Kanal zu ist - baut die Stufe (Raser.NearBuilder) und gleich ihre Modelle (scene3d ist thread-sicher, ab
     // fire-scene3d 1.0.2 hält Model.FromArrays hier das Hauptprogramm nicht mehr auf; dem bleibt nur noch das Einsetzen).
-    static undefined Work(Channel<Raser.NearJob> jobs, Channel<LodSet> results, string root, defined float e, defined float n, defined float z, defined bool opaqueOnly, defined bool useCache) {
+    public static undefined Work(Channel<Raser.NearJob> jobs, Channel<LodSet> results, string root, defined float e, defined float n, defined float z, defined bool opaqueOnly, defined bool useCache) {
         var builder = new Raser.NearBuilder(root, e, n, z, opaqueOnly)
         builder.useCache = useCache
         foreach (job in jobs) {
@@ -1005,7 +1005,7 @@ class WorldView {
     }
 
     // Einen nahen Block bei den Workern bestellen (höchstens zwei je Worker unterwegs).
-    undefined Order(BlockState b) {
+    public undefined Order(BlockState b) {
         string key = b.bx + "_" + b.by
         if (this.inWork.Contains(key) || this.nearOut >= this.workers * 2) { return }
         this.inWork.Add(key)
@@ -1014,7 +1014,7 @@ class WorldView {
     }
 
     // Die ferne Stufe eines Blocks bei den Workern bestellen (höchstens sechs unterwegs).
-    undefined OrderFar(BlockState b, defined float sp, defined bool windows) {
+    public undefined OrderFar(BlockState b, defined float sp, defined bool windows) {
         string key = "f" + b.bx + "_" + b.by
         if (this.inWork.Contains(key) || this.farOut >= 6) { return }
         this.inWork.Add(key)
@@ -1027,7 +1027,7 @@ class WorldView {
 
     // Speicher knapp: ein Viertel des Vorrats weg, das Entfernteste zuerst - erst nahe Stufen außerhalb des nahen Radius, dann ganze Blöcke außerhalb
     // des Fernradius. Was zu sehen ist, bleibt.
-    undefined Evict(defined int fbx, defined int fby) {
+    public undefined Evict(defined int fbx, defined int fby) {
         var order = new List<int>()             // Abstand * 2 + Art (0: nahe Stufe, 1: ganzer Block), dahinter der Index
         var keys = new List<string>()
         foreach (pair in this.blocks) {
@@ -1064,7 +1064,7 @@ class WorldView {
     }
 
     // Arbeitet, bis alles im Umkreis in der gewünschten Stufe ist (der Anfang).
-    undefined Fill(defined float e, defined float n) {
+    public undefined Fill(defined float e, defined float n) {
         this.filling = true
         while (this.Update(e, n, 1000.0) > 0) {
             if (this.workers > 0) { Sleep(5ms) }
@@ -1074,7 +1074,7 @@ class WorldView {
 
     // Wohin die Kamera am Boden blickt (Ost, Nord): der Schnitt des Blicks mit der Höhe des Ursprungs, höchstens 150 m vor der Kamera
     // (beim Blick nach oben oder geradeaus: 150 m). Um diesen Punkt wird geladen.
-    float[] WorldOf(Camera cam) {
+    public float[] WorldOf(Camera cam) {
         float yaw = cam.RotationY / 1deg * Math.PI / 180.0
         float pitch = cam.RotationX / 1deg * Math.PI / 180.0
         float height = cam.Y / 1m
@@ -1091,7 +1091,7 @@ class WorldView {
 
 // Die Optionen der Kommandozeile (--name wert).
 class Options {
-    Dictionary<string, string> values
+    public Dictionary<string, string> values
 
     construct(string items[]) {
         this.values = new Dictionary<string, string>()
@@ -1108,7 +1108,7 @@ class Options {
         }
     }
 
-    string Get(string name, string fallback) { return this.values.Get(name, fallback) }
+    public string Get(string name, string fallback) { return this.values.Get(name, fallback) }
 }
 
 // Wie viel Speicher frei ist (Environment.TotalMemory / FreeMemory / ProcessMemory; -1: das System sagt es nicht). Gelesen höchstens einmal je Sekunde.

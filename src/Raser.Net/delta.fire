@@ -12,17 +12,17 @@
 namespace Raser {
     // Eine Entität, wie sie über die Leitung geht: ganze Zahlen (cm, 1/100 Grad, cm/s).
     class EntityQ {
-        defined int id
-        defined int type
-        defined int variant
-        defined int bits
-        defined int e
-        defined int n
-        defined int h
-        defined int v
-        defined int a
-        defined int b
-        defined int mask                // beim Lesen eines geänderten: welche Felder kamen
+        public defined int id
+        public defined int type
+        public defined int variant
+        public defined int bits
+        public defined int e
+        public defined int n
+        public defined int h
+        public defined int v
+        public defined int a
+        public defined int b
+        public defined int mask                // beim Lesen eines geänderten: welche Felder kamen
 
         construct(defined int id, defined int type) {
             this.id = id
@@ -38,7 +38,7 @@ namespace Raser {
             this.mask = 0
         }
 
-        static Raser.EntityQ Of(Raser.Entity x) {
+        public static Raser.EntityQ Of(Raser.Entity x) {
             var q = new Raser.EntityQ(x.id, x.type)
             q.variant = x.variant
             q.bits = x.bits
@@ -51,7 +51,7 @@ namespace Raser {
             return q
         }
 
-        Raser.Entity ToEntity() {
+        public Raser.Entity ToEntity() {
             var x = new Raser.Entity(this.id, this.type)
             x.variant = this.variant
             x.bits = this.bits
@@ -64,7 +64,7 @@ namespace Raser {
             return x
         }
 
-        Raser.EntityQ Clone() {
+        public Raser.EntityQ Clone() {
             var q = new Raser.EntityQ(this.id, this.type)
             q.variant = this.variant
             q.bits = this.bits
@@ -78,7 +78,7 @@ namespace Raser {
         }
 
         // Welche Felder sich gegen base geändert haben (1 Variante, 2 Bits, 4 Ost, 8 Nord, 16 Richtung, 32 Tempo, 64 a, 128 b).
-        defined int Diff(Raser.EntityQ grund) {
+        public defined int Diff(Raser.EntityQ grund) {
             int m = 0
             if (this.variant != grund.variant) { m = m | 1 }
             if (this.bits != grund.bits) { m = m | 2 }
@@ -97,16 +97,16 @@ namespace Raser {
     // also fast nie). Im Fahrzeug stehen die ersten vier nicht auf der Leitung (der Spieler
     // sitzt im Fahrzeug, Tempo 0).
     class SelfState {
-        static readonly defined int Count = 18
-        defined bool present
-        defined bool useHeld
-        defined int vehicle
-        defined int kind                // Raser.Protocol.KindOf (0: zu Fuß)
-        defined bool sliding
-        defined float f[]
-        defined int mask                // beim Lesen: welche Zahlen kamen (alle: kein Delta)
-        defined int walkerBridge        // die Ebene (Brücke) des Spielers bzw. seines Fahrzeugs (Raser.Sim, 0: Gelände)
-        defined int carBridge
+        public static readonly defined int Count = 18
+        public defined bool present
+        public defined bool useHeld
+        public defined int vehicle
+        public defined int kind                // Raser.Protocol.KindOf (0: zu Fuß)
+        public defined bool sliding
+        public defined float f[]
+        public defined int mask                // beim Lesen: welche Zahlen kamen (alle: kein Delta)
+        public defined int walkerBridge        // die Ebene (Brücke) des Spielers bzw. seines Fahrzeugs (Raser.Sim, 0: Gelände)
+        public defined int carBridge
 
         construct() {
             this.present = false
@@ -121,7 +121,7 @@ namespace Raser {
             this.carBridge = 0
         }
 
-        static Raser.SelfState Of(Raser.Pawn pawn, Raser.Vehicle car) {
+        public static Raser.SelfState Of(Raser.Pawn pawn, Raser.Vehicle car) {
             var s = new Raser.SelfState()
             if (pawn == undefined) { return s }
             s.present = true
@@ -145,7 +145,7 @@ namespace Raser {
             return s
         }
 
-        Raser.SelfState Clone() {
+        public Raser.SelfState Clone() {
             var s = new Raser.SelfState()
             s.present = this.present
             s.useHeld = this.useHeld
@@ -159,13 +159,13 @@ namespace Raser {
         }
 
         // Steht Zahl i auf der Leitung?
-        defined bool Sent(defined int i) {
+        public defined bool Sent(defined int i) {
             if (this.kind == 0) { return i < 6 }
             return i >= 4
         }
 
         // Spieler und Fahrzeug daraus (für Raser.Prediction).
-        undefined Fill(Raser.Packet p) {
+        public undefined Fill(Raser.Packet p) {
             if (!this.present) { return }
             var pawn = new Raser.Pawn(0)
             pawn.useHeld = this.useHeld
@@ -207,9 +207,9 @@ namespace Raser {
 
     // Was ein Client zu einem Takt hat (bzw. der Server ihm geschickt hat).
     class SnapState {
-        defined int tick
-        Dictionary<int, Raser.EntityQ> entities
-        Raser.SelfState self
+        public defined int tick
+        public Dictionary<int, Raser.EntityQ> entities
+        public Raser.SelfState self
 
         construct(defined int tick) {
             this.tick = tick
@@ -221,7 +221,7 @@ namespace Raser {
     class Delta {
         // Schreibt den eigenen Zustand: Flags (1 da, 2 E gehalten, 4 im Fahrzeug, 8 rutscht, 16 Delta), Fahrzeug-ID, Art, dann die Zahlen -
         // gegen base nur die geänderten (mit Maske), sonst alle, die auf der Leitung stehen.
-        static undefined WriteSelf(Raser.ByteWriter w, Raser.SelfState s, Raser.SelfState grund) {
+        public static undefined WriteSelf(Raser.ByteWriter w, Raser.SelfState s, Raser.SelfState grund) {
             if (!s.present) {
                 w.Byte(0)
                 return
@@ -248,7 +248,7 @@ namespace Raser {
             for (int i = 0; i < Raser.SelfState.Count; i++) { if ((mask & (1 << i)) != 0) { w.Float64(s.f[i]) } }
         }
 
-        static Raser.SelfState ReadSelf(Raser.ByteReader r) {
+        public static Raser.SelfState ReadSelf(Raser.ByteReader r) {
             var s = new Raser.SelfState()
             int flags = r.Byte()
             if ((flags & 1) == 0) { return s }
@@ -280,7 +280,7 @@ namespace Raser {
         }
 
         // Die Entitäten: neue (ganz), geänderte (Maske und Differenzen), verschwundene - je sortiert nach ID, als Abstand zur vorigen.
-        static undefined WriteEntities(Raser.ByteWriter w, List<Raser.EntityQ> current, Dictionary<int, Raser.EntityQ> grund) {
+        public static undefined WriteEntities(Raser.ByteWriter w, List<Raser.EntityQ> current, Dictionary<int, Raser.EntityQ> grund) {
             var byId = new Dictionary<int, Raser.EntityQ>()
             var ids = new List<int>()
             foreach (q in current) {
@@ -344,14 +344,14 @@ namespace Raser {
         }
 
         // Eine Differenz von 1/100 Grad nach -18000 .. 17999.
-        static defined int Turn(defined int d) {
+        public static defined int Turn(defined int d) {
             int t = d % 36000
             if (t < 0) { t = t + 36000 }
             if (t >= 18000) { t = t - 36000 }
             return t
         }
 
-        static undefined ReadEntities(Raser.ByteReader r, Raser.Packet p) {
+        public static undefined ReadEntities(Raser.ByteReader r, Raser.Packet p) {
             int n = r.Varint()
             if (n > Raser.Protocol.MaxEntities) { throw new Raser.ProtocolException("Zu viele Entitäten im Snapshot (" + n + ").") }
             int id = 0
@@ -403,8 +403,8 @@ namespace Raser {
     // Der Client: die letzten Stände je Takt. Resolve baut aus einem gelesenen Snapshot (Grundlage + Delta) den vollen Stand, legt ihn ab und
     // setzt im Packet self, selfVehicle und entities (alle, die der Client jetzt kennt).
     class SnapshotHistory {
-        Dictionary<int, Raser.SnapState> states
-        defined int latest
+        public Dictionary<int, Raser.SnapState> states
+        public defined int latest
 
         construct() {
             this.states = new Dictionary<int, Raser.SnapState>(Owns.Values)
@@ -412,7 +412,7 @@ namespace Raser {
         }
 
         // false: die Grundlage fehlt (dann ist der Snapshot nicht zu lesen - sollte nicht vorkommen: der Client bestätigt nur, was er hat).
-        defined bool Resolve(Raser.Packet p) {
+        public defined bool Resolve(Raser.Packet p) {
             Raser.SnapState grund = undefined
             if (p.baseTick != 0) {
                 if (!this.states.ContainsKey(p.baseTick)) { return false }

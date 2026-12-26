@@ -7,71 +7,35 @@
 #import "time"
 
 namespace Launcher {
-    // Ein Textfeld für Passwörter: es zeigt nur Sternchen, der echte Text steht in `secret`. Kopieren, Ausschneiden in die Zwischenablage, Ziehen
-    // und Rückgängig gibt es hier nicht (sonst käme das Passwort - oder die Sternchen - woanders hin).
-    class PasswordBox : UI.TextBox {
-        string secret = ""
-
-        construct(defined int width = 160) : base("", 0, 0, width, 26) {
-            this.UndoLimit = 0
-            this.AllowDrop = false
-        }
-
-        static string Stars(defined int n) {
-            string s = ""
-            for (int i = 0; i < n; i++) { s = s + "*" }
-            return s
-        }
-
-        // Jede Änderung des Textes geht hier durch (Tippen, Löschen, Einfügen): das Geheimnis ändert sich mit, gezeigt werden Sternchen.
-        override undefined EditText(defined int start, defined int count, string value, defined int kind) {
-            if (start > this.secret.Length) { start = this.secret.Length }
-            if (start + count > this.secret.Length) { count = this.secret.Length - start }
-            this.secret = this.secret.Substring(0, start) + value + this.secret.Substring(start + count)
-            base.EditText(start, count, Launcher.PasswordBox.Stars(value.Length), kind)
-        }
-
-        override undefined Copy() { }
-
-        override undefined Cut() { if (this.HasSelection()) { this.ReplaceSelection("") } }
-
-        override UI.DragData DragStart(UI.Root root, defined int px, defined int py) { return undefined }
-
-        undefined Clear() {
-            this.secret = ""
-            this.SetText("")
-        }
-    }
-
     // Ein Fortschrittsbalken: Value von 0 bis 1, Text darüber (zum Beispiel "40 % - bin/spiel").
     class ProgressBar : UI.Element {
-        defined float Value = 0.0
-        string Text = ""
+        public defined float Value = 0.0
+        public string Text = ""
 
         construct() : base(0, 0, -1, 24) { }
 
-        override undefined MeasureCore(UI.Root root, defined int aw, defined int ah) {
-            this.cw = 120
-            this.ch = 24
+        public override undefined MeasureCore(UI.Root root, defined int aw, defined int ah) {
+            this.Cw = 120
+            this.Ch = 24
         }
 
-        override undefined Draw(UI.Root root, defined int ax, defined int ay) {
+        public override undefined Draw(UI.Root root, defined int ax, defined int ay) {
             if (!this.NeedsDraw(root, ax, ay)) { return }
-            var theme = root.theme
-            root.Box(ax, ay, this.actualWidth, this.actualHeight, theme.inputBack, theme.border)
+            var theme = root.Theme
+            root.Box(ax, ay, this.ActualWidth, this.ActualHeight, theme.InputBack, theme.Border)
             defined float v = this.Value
             if (v < 0.0) { v = 0.0 }
             if (v > 1.0) { v = 1.0 }
-            int filled = Math.Round((this.actualWidth - 4) * v)!int
-            if (filled > 0) { root.renderer.FillRect(ax + 2, ay + 2, filled, this.actualHeight - 4, theme.accent) }
+            int filled = Math.Round((this.ActualWidth - 4) * v)!int
+            if (filled > 0) { root.Renderer.FillRect(ax + 2, ay + 2, filled, this.ActualHeight - 4, theme.Accent) }
             if (this.Text != "") {
                 string t = this.Text
-                while (t.Length > 3 && this.TextWidth(root, t) > this.actualWidth - 12) { t = t.Substring(0, t.Length - 2) }
-                int tx = ax + (this.actualWidth - this.TextWidth(root, t)) / 2
-                int ty = ay + (this.actualHeight - this.TextHeight(root)) / 2
+                while (t.Length > 3 && this.TextWidth(root, t) > this.ActualWidth - 12) { t = t.Substring(0, t.Length - 2) }
+                int tx = ax + (this.ActualWidth - this.TextWidth(root, t)) / 2
+                int ty = ay + (this.ActualHeight - this.TextHeight(root)) / 2
                 // (der Text über dem Balken in Weiß, sonst in der Textfarbe)
-                Brush brush = theme.text
-                if (filled > this.actualWidth / 2) { brush = theme.selectionText }
+                Brush brush = theme.Text
+                if (filled > this.ActualWidth / 2) { brush = theme.SelectionText }
                 this.DrawString(root, tx, ty, t, brush)
             }
         }
@@ -80,9 +44,9 @@ namespace Launcher {
     // Die Arbeit im Hintergrund: jede Methode läuft in einem eigenen Thread und schickt ihre Ergebnisse als Zeilen in den Kanal.
     class Worker {
         // (Tabs und Zeilenenden trennen die Felder einer Meldung)
-        static string Field(string text) { return text.Replace("\t", " ").Replace("\r", "") }
+        public static string Field(string text) { return text.Replace("\t", " ").Replace("\r", "") }
 
-        static undefined Account(Channel<string> ch, string url, string user, string password, bool register) {
+        public static undefined Account(Channel<string> ch, string url, string user, string password, bool register) {
             try {
                 var api = new Launcher.Api(url)
                 Launcher.Session s = undefined
@@ -91,19 +55,19 @@ namespace Launcher {
                 if (s.admin) { admin = "1" }
                 ch.Send("session\t" + Launcher.Worker.Field(s.token) + "\t" + Launcher.Worker.Field(s.user) + "\t" + admin + "\t" + Launcher.Worker.Field(s.expires))
             } catch (Launcher.ApiException e) {
-                ch.Send("loginerror\t" + Launcher.Worker.Field(e.message))
+                ch.Send("loginerror\t" + Launcher.Worker.Field(e.Message))
             } catch (Exception e) {
-                ch.Send("loginerror\t" + Launcher.Worker.Field(e.message))
+                ch.Send("loginerror\t" + Launcher.Worker.Field(e.Message))
             }
         }
 
         // Status, News und Version holen und die Installation vergleichen.
-        static undefined Refresh(Channel<string> ch, string url, string install) {
+        public static undefined Refresh(Channel<string> ch, string url, string install) {
             var api = new Launcher.Api(url)
             try {
                 ch.Send("status\t" + Launcher.Worker.Field(api.Status().Describe()))
             } catch (Exception e) {
-                ch.Send("statuserror\t" + Launcher.Worker.Field(e.message))
+                ch.Send("statuserror\t" + Launcher.Worker.Field(e.Message))
                 ch.Send("refreshed")
                 return
             }
@@ -116,19 +80,19 @@ namespace Launcher {
                 if (text == "") { text = "Keine News." }
                 ch.Send("news\t" + Launcher.Worker.Field(text))
             } catch (Exception e) {
-                ch.Send("news\tNews nicht geladen: " + Launcher.Worker.Field(e.message))
+                ch.Send("news\tNews nicht geladen: " + Launcher.Worker.Field(e.Message))
             }
             try {
                 var release = api.Version()
                 ch.Send("version\t" + Launcher.Worker.Field(release.version) + "\t" + Launcher.Worker.Field(release.notes))
                 Launcher.Worker.Compare(ch, release, install)
             } catch (Exception e) {
-                ch.Send("plan\t0\tVersion nicht geladen: " + Launcher.Worker.Field(e.message))
+                ch.Send("plan\t0\tVersion nicht geladen: " + Launcher.Worker.Field(e.Message))
             }
             ch.Send("refreshed")
         }
 
-        static undefined Compare(Channel<string> ch, Launcher.Release release, string install) {
+        public static undefined Compare(Channel<string> ch, Launcher.Release release, string install) {
             if (!IO.Directory.Exists(install)) { IO.Directory.CreateDirectory(install) }
             var state = Launcher.LocalState.Load(install)
             var plan = Launcher.Plan.Make(release, install, state)
@@ -143,7 +107,7 @@ namespace Launcher {
         }
 
         // Die Installation auf den Stand des Servers bringen (die Liste wird dafür neu geholt).
-        static undefined Update(Channel<string> ch, string url, string install) {
+        public static undefined Update(Channel<string> ch, string url, string install) {
             try {
                 var release = new Launcher.Api(url).Version()
                 if (!IO.Directory.Exists(install)) { IO.Directory.CreateDirectory(install) }
@@ -168,49 +132,49 @@ namespace Launcher {
                 if (updater.Ok) { ok = "1" }
                 ch.Send("updated\t" + ok + "\t" + updater.installed + " geladen, " + updater.failed + " fehlgeschlagen")
             } catch (Exception e) {
-                ch.Send("updated\t0\tUpdate abgebrochen: " + Launcher.Worker.Field(e.message))
+                ch.Send("updated\t0\tUpdate abgebrochen: " + Launcher.Worker.Field(e.Message))
             }
         }
     }
 
     class App {
-        Framebuffer fb
-        Window win
-        UI.Root ui
-        Channel<string> events
-        string configDir
-        Launcher.Settings settings
-        Launcher.Session session = undefined
-        string gameOwn = ""
+        public Framebuffer fb
+        public Window win
+        public UI.Root ui
+        public Channel<string> events
+        public string configDir
+        public Launcher.Settings settings
+        public Launcher.Session session = undefined
+        public string gameOwn = ""
         // was gerade im Hintergrund läuft ("" nichts, "login", "refresh", "update")
-        string busy = ""
-        bool upToDate = false
-        string version = ""
-        Process game = undefined
+        public string busy = ""
+        public bool upToDate = false
+        public string version = ""
+        public Process game = undefined
         // der Exit-Code des Spiels, sobald es endete (-1: läuft noch); ausgewertet im Takt nach Pump
-        defined int gameExit = -1
-        List<string> gameLines
+        public defined int gameExit = -1
+        public List<string> gameLines
 
-        UI.DockPanel dock
-        UI.Label title
-        UI.Label serverState
-        UI.TextBox serverBox
-        UI.TextBox userBox
-        Launcher.PasswordBox passwordBox
-        UI.Button loginButton
-        UI.Button registerButton
-        UI.Button logoutButton
-        UI.Label loginState
-        UI.Label loginError
-        UI.TextBox installBox
-        UI.CheckBox closeOnStart
-        UI.Label versionLabel
-        UI.TextArea notes
-        UI.TextArea news
-        Launcher.ProgressBar progress
-        UI.Label statusLine
-        UI.Button updateButton
-        UI.Button playButton
+        public UI.DockPanel dock
+        public UI.Label title
+        public UI.Label serverState
+        public UI.TextBox serverBox
+        public UI.TextBox userBox
+        public UI.TextBox passwordBox
+        public UI.Button loginButton
+        public UI.Button registerButton
+        public UI.Button logoutButton
+        public UI.Label loginState
+        public UI.Label loginError
+        public UI.TextBox installBox
+        public UI.CheckBox closeOnStart
+        public UI.Label versionLabel
+        public UI.TextArea notes
+        public UI.TextArea news
+        public Launcher.ProgressBar progress
+        public UI.Label statusLine
+        public UI.Button updateButton
+        public UI.Button playButton
 
         construct(string configDir, Launcher.Settings settings, defined int width = 880, defined int height = 580) {
             this.configDir = configDir
@@ -221,18 +185,18 @@ namespace Launcher {
             this.win = new Window(this.fb, "Ruhrpott-Raser")
             this.ui = new UI.Root(this.fb, this.win)
             // ohne Schrift des Systems (kein Desktop): eine verbreitete TrueType-Schrift statt der Konsolenschrift
-            if (this.ui.theme.font == "") {
+            if (this.ui.Theme.Font == "") {
                 foreach (name in ["Noto Sans", "DejaVu Sans", "Liberation Sans", "FreeSans"]) {
                     if (Fonts.Has(name)) {
-                        this.ui.theme.font = name
-                        this.ui.theme.fontSize = 14
+                        this.ui.Theme.Font = name
+                        this.ui.Theme.FontSize = 14
                         break
                     }
                 }
             }
             this.Build(width, height)
-            this.ui.onTick = func () on this => { this.Tick() }
-            this.ui.onResize = func (int w, int h) on this => {
+            this.ui.OnTick = func () on this => { this.Tick() }
+            this.ui.OnResize = func (int w, int h) on this => {
                 this.dock.Width = w
                 this.dock.Height = h
             }
@@ -240,13 +204,13 @@ namespace Launcher {
 
         // ---- der Aufbau ----
 
-        static UI.Label Caption(string text) {
+        public static UI.Label Caption(string text) {
             var l = new UI.Label(text)
             l.Margin = new UI.Thickness(0, 6, 0, 2)
             return l
         }
 
-        undefined Build(defined int width, defined int height) {
+        public undefined Build(defined int width, defined int height) {
             this.dock = new UI.DockPanel(0, 0, width, height)
 
             // oben: der Name und der Zustand des Servers
@@ -314,7 +278,9 @@ namespace Launcher {
             this.userBox.MaxLength = 64
             left.Add(this.userBox)
             left.Add(Launcher.App.Caption("Passwort"))
-            this.passwordBox = new Launcher.PasswordBox(-1)
+            this.passwordBox = new UI.TextBox("", 0, 0, -1, 26)
+            // (zeigt nur Sternchen; der Text lässt sich nicht kopieren, ausschneiden oder ziehen)
+            this.passwordBox.PasswordChar = "*"
             this.passwordBox.MaxLength = 128
             this.passwordBox.OnEnter = func () on this => { this.Login(false) }
             left.Add(this.passwordBox)
@@ -375,9 +341,9 @@ namespace Launcher {
 
         // ---- was die Knöpfe tun ----
 
-        string Url() { return Launcher.Paths.ServerUrl(this.serverBox.Text) }
+        public string Url() { return Launcher.Paths.ServerUrl(this.serverBox.Text) }
 
-        string Install() {
+        public string Install() {
             string t = this.installBox.Text.Trim()
             if (t == "") {
                 t = Launcher.Paths.DefaultInstall()
@@ -387,7 +353,7 @@ namespace Launcher {
         }
 
         // Die Statuszeile (gekürzt: sie teilt sich die Zeile mit den Knöpfen; der Token erscheint nie).
-        undefined Status(string text) {
+        public undefined Status(string text) {
             string t = text.Replace("\n", " ")
             if (this.session != undefined && this.session.token.Length > 0) { t = t.Replace(this.session.token, "...") }
             if (t.Length > 72) { t = t.Substring(0, 70) + " ..." }
@@ -395,7 +361,7 @@ namespace Launcher {
         }
 
         // Server, Name und Installation merken (nie das Passwort).
-        undefined Remember() {
+        public undefined Remember() {
             this.settings.server = this.serverBox.Text.Trim()
             this.settings.user = this.userBox.Text.Trim()
             this.settings.install = this.installBox.Text.Trim()
@@ -403,11 +369,11 @@ namespace Launcher {
             if (error != "") { this.Status(error) }
         }
 
-        undefined Login(bool register) {
+        public undefined Login(bool register) {
             if (this.busy != "") { return }
             string url = this.Url()
             string user = this.userBox.Text.Trim()
-            string password = this.passwordBox.secret
+            string password = this.passwordBox.Text
             this.loginError.Text = ""
             if (url == undefined) { this.loginError.Text = "Bitte eine Serveradresse eingeben."; return }
             if (user == "" || password == "") { this.loginError.Text = "Bitte Name und Passwort eingeben."; return }
@@ -420,14 +386,14 @@ namespace Launcher {
             }
         }
 
-        undefined Logout() {
+        public undefined Logout() {
             this.session = undefined
             this.loginState.Text = "Nicht angemeldet."
-            this.passwordBox.Clear()
+            this.passwordBox.SetText("")
             this.Buttons()
         }
 
-        undefined Refresh() {
+        public undefined Refresh() {
             if (this.busy != "") { return }
             string url = this.Url()
             if (url == undefined) {
@@ -445,7 +411,7 @@ namespace Launcher {
             }
         }
 
-        undefined Update() {
+        public undefined Update() {
             if (this.busy != "") { return }
             string url = this.Url()
             if (url == undefined) { return }
@@ -462,7 +428,7 @@ namespace Launcher {
             }
         }
 
-        undefined Play() {
+        public undefined Play() {
             if (this.session == undefined || !this.upToDate || this.game != undefined) { return }
             string install = this.Install()
             string program = Launcher.Game.Find(install, this.gameOwn)
@@ -476,7 +442,7 @@ namespace Launcher {
                 this.game = Launcher.Game.Start(program, args, install)
             } catch (Exception e) {
                 this.game = undefined
-                this.Status("Spiel startet nicht: " + e.message)
+                this.Status("Spiel startet nicht: " + e.Message)
                 return
             }
             this.game.OnOutput = func (string line) on this => { this.GameLine(line) }
@@ -492,12 +458,12 @@ namespace Launcher {
             }
         }
 
-        undefined GameLine(string line) {
+        public undefined GameLine(string line) {
             this.gameLines.Add(line)
             if (this.gameLines.Count > 20) { this.gameLines.RemoveAt(0) }
         }
 
-        undefined GameExited(defined int code) {
+        public undefined GameExited(defined int code) {
             if (code == 0) {
                 this.Status("Spiel beendet.")
             } else {
@@ -511,7 +477,7 @@ namespace Launcher {
         }
 
         // Die Knöpfe passend zum Zustand: Spielen nur angemeldet, aktuell und wenn nichts läuft.
-        undefined Buttons() {
+        public undefined Buttons() {
             bool idle = this.busy == ""
             bool loggedIn = this.session != undefined
             this.loginButton.Enabled = idle
@@ -528,7 +494,7 @@ namespace Launcher {
 
         // ---- der Takt: Meldungen der Threads abholen, das Spiel beobachten ----
 
-        undefined Tick() {
+        public undefined Tick() {
             this.Poll()
             if (this.game != undefined) {
                 this.game.Pump()
@@ -536,7 +502,7 @@ namespace Launcher {
             }
         }
 
-        undefined Poll() {
+        public undefined Poll() {
             for (int n = 0; n < 200; n++) {
                 any m = this.events.TryReceive()
                 if (m == undefined) { return }
@@ -544,7 +510,7 @@ namespace Launcher {
             }
         }
 
-        undefined Handle(string message) {
+        public undefined Handle(string message) {
             var f = message.Split("\t")
             string kind = f[0]
             if (kind == "session") {
@@ -554,7 +520,7 @@ namespace Launcher {
                 if (this.session.admin) { role = " (Admin)" }
                 this.loginState.Text = "Angemeldet als " + this.session.user + role
                 this.loginError.Text = ""
-                this.passwordBox.Clear()
+                this.passwordBox.SetText("")
                 this.Remember()
                 this.Status("Angemeldet.")
                 this.Buttons()
@@ -606,24 +572,23 @@ namespace Launcher {
 
         // ---- laufen lassen ----
 
-        undefined Start(string password) {
+        public undefined Start(string password) {
             if (password != undefined && password != "") {
                 // (nur für --shot und Tests: anmelden, ohne zu tippen)
-                this.passwordBox.secret = password
-                this.passwordBox.SetText(Launcher.PasswordBox.Stars(password.Length))
+                this.passwordBox.SetText(password)
             }
             this.Buttons()
             this.Refresh()
         }
 
-        undefined Run() {
+        public undefined Run() {
             this.Start(undefined)
             this.ui.Run()
             this.Remember()
         }
 
         // Ohne Bildschirm: `seconds` lang die Meldungen der Threads verarbeiten (auf Wunsch anmelden, aktualisieren, spielen), dann das Fenster als PNG schreiben.
-        undefined Shot(string file, defined float seconds, bool login, bool update, bool play) {
+        public undefined Shot(string file, defined float seconds, bool login, bool update, bool play) {
             defined int end = DateTime.Now.Ticks + (seconds * 10000000.0)!int
             bool asked = !login
             bool updating = !update

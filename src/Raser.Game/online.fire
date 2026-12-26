@@ -13,15 +13,15 @@
 
 // Eine Entität in der Szene: ein Spieler zu Fuß (Figur) oder ein Fahrzeug (mit der Figur obenauf, wenn ein Zweirad einen Fahrer hat).
 class Avatar {
-    defined int id
-    defined int type                // Raser.EntityType
-    defined int kind                // Fahrzeug: Raser.Protocol.KindOf
-    CarModel car
-    PersonModel person
-    defined float stride
-    defined float lastE
-    defined float lastN
-    defined bool fresh
+    public defined int id
+    public defined int type                // Raser.EntityType
+    public defined int kind                // Fahrzeug: Raser.Protocol.KindOf
+    public CarModel car
+    public PersonModel person
+    public defined float stride
+    public defined float lastE
+    public defined float lastN
+    public defined bool fresh
 
     construct(Scene scene, defined int id, defined int type, defined int kind) {
         this.id = id
@@ -40,7 +40,7 @@ class Avatar {
     }
 
     // Nimmt die Teile aus der Szene.
-    undefined Remove(Scene scene) {
+    public undefined Remove(Scene scene) {
         foreach (o in this.person.parts) { scene.Remove(o) }
         if (this.car != undefined) {
             foreach (o in this.car.parts) { scene.Remove(o) }
@@ -49,7 +49,7 @@ class Avatar {
     }
 
     // In die Szene an (e, n), Richtung h (Grad), Schräglage lean; rider: ein Fahrer sitzt darauf (Zweirad).
-    undefined Show(defined float e, defined float n, defined float h, defined float lean, defined bool rider, Ground terrain, WorldView view, defined bool lamps, defined int bridge = 0, defined float dt = 0.0) {
+    public undefined Show(defined float e, defined float n, defined float h, defined float lean, defined bool rider, Ground terrain, WorldView view, defined bool lamps, defined int bridge = 0, defined float dt = 0.0) {
         if (!this.fresh) { this.stride = this.stride + Math.Sqrt((e - this.lastE) * (e - this.lastE) + (n - this.lastN) * (n - this.lastN)) }
         this.fresh = false
         this.lastE = e
@@ -79,20 +79,20 @@ class Avatar {
 }
 
 class Online {
-    NetSession session              // undefined: offline
-    ChatOverlay overlay
-    List<Avatar> avatars
-    defined float weatherCheck
-    string appliedPreset
-    Gear gear                       // das Inventar des Spiels (an die Sitzung gehängt)
-    defined int seenInv
-    defined int lastOpened
-    defined bool hooked
-    List<Raser.NpcState> npcPool    // die NPCs aus den Snapshots als Zustände (für TrafficView.Remote)
-    List<Raser.NpcState> npcs
-    Dictionary<int, float> npcStride    // je Fußgänger der gezählte Weg (m) und die letzte Lage
-    Dictionary<int, float> npcLastE
-    Dictionary<int, float> npcLastN
+    public NetSession session              // undefined: offline
+    public ChatOverlay overlay
+    public List<Avatar> avatars
+    public defined float weatherCheck
+    public string appliedPreset
+    public Gear gear                       // das Inventar des Spiels (an die Sitzung gehängt)
+    public defined int seenInv
+    public defined int lastOpened
+    public defined bool hooked
+    public List<Raser.NpcState> npcPool    // die NPCs aus den Snapshots als Zustände (für TrafficView.Remote)
+    public List<Raser.NpcState> npcs
+    public Dictionary<int, float> npcStride    // je Fußgänger der gezählte Weg (m) und die letzte Lage
+    public Dictionary<int, float> npcLastE
+    public Dictionary<int, float> npcLastN
 
     construct() {
         this.session = undefined
@@ -113,7 +113,7 @@ class Online {
 
     // Die NPCs des Servers (Entitäten 3 und 4) als Zustände, interpoliert zur Zeit des Bildes wie die anderen Entitäten (Raser.Interpolator);
     // den Schritt der Fußgänger zählt der Client aus der Bewegung. Die Zustände gehören Online und gelten bis zum nächsten Aufruf.
-    List<Raser.NpcState> NpcStates() {
+    public List<Raser.NpcState> NpcStates() {
         this.npcs.Clear()
         var s = this.session
         if (s == undefined) { return this.npcs }
@@ -153,7 +153,7 @@ class Online {
     }
 
     // Verbindet, wenn --server gegeben ist (sonst offline wie bisher): mit dem Fahrzeug von --vehicle (oder --on-foot 1) am Startpunkt --at.
-    static Online Start(Options options) {
+    public static Online Start(Options options) {
         var online = new Online()
         string server = options.Get("server", "")
         if (server == "") { return online }
@@ -168,10 +168,10 @@ class Online {
     }
 
     // Rechnet der Server (verbunden)? Dann fährt und geht das Spiel nur über Control.
-    defined bool Authoritative { get { return this.session != undefined && this.session.Online } }
+    public defined bool Authoritative { get { return this.session != undefined && this.session.Online } }
 
     // Nach dem Verbinden: die eigenen Fahrzeuge des Spiels verstecken (die Fahrzeuge kommen vom Server) und das Inventar an die Sitzung hängen.
-    undefined Attach(Gear gear, List<CarModel> models) {
+    public undefined Attach(Gear gear, List<CarModel> models) {
         if (!this.Authoritative) { return }
         foreach (m in models) {
             foreach (o in m.parts) { o.Visible = false }
@@ -181,7 +181,7 @@ class Online {
     }
 
     // Das Inventar des Spiels auf das der Sitzung umstellen, sobald der Server es geschickt hat.
-    undefined Hook() {
+    public undefined Hook() {
         var s = this.session
         if (this.gear == undefined || this.hooked || !s.hasInventory) { return }
         var gear = this.gear
@@ -195,11 +195,11 @@ class Online {
     }
 
     // Ein Ereignis für Chat oder Konsole? (true: verbraucht)
-    defined bool Handle(any ev) { return this.overlay.Handle(ev, this.session) }
+    public defined bool Handle(any ev) { return this.overlay.Handle(ev, this.session) }
 
     // Ein Bild mit dem Server: die Tasten in Takte (vorhergesagt, an den Server), dann die Lage der Vorhersage in car bzw. walker (die zeigt das
     // Spiel, die Kamera folgt). use: E gedrückt. Gibt zurück, ob der Spieler zu Fuß ist.
-    defined bool Control(defined float dt, defined bool gas, defined bool brake, defined bool left, defined bool right, defined bool handbrake, defined bool sprint, defined bool use, Raser.Vehicle car, Raser.Walker walker) {
+    public defined bool Control(defined float dt, defined bool gas, defined bool brake, defined bool left, defined bool right, defined bool handbrake, defined bool sprint, defined bool use, Raser.Vehicle car, Raser.Walker walker) {
         var s = this.session
         s.Control(dt, gas, brake, left, right, handbrake, sprint, use)
         this.Sync()
@@ -224,7 +224,7 @@ class Online {
     }
 
     // Das Inventar mit dem Server abgleichen: was das Fenster getan hat, geht an den Server; ein geöffneter Rucksack am Boden auch.
-    undefined Sync() {
+    public undefined Sync() {
         var s = this.session
         this.Hook()
         if (!this.hooked || !s.Online) { return }
@@ -241,7 +241,7 @@ class Online {
     }
 
     // Ein Bild: die anderen setzen (interpoliert), das eigene Fahrzeug an die vorhergesagte Lage, Uhr und Wetter übernehmen.
-    undefined Drive(defined float dt, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, Scene scene, Ground terrain, WorldView view, Raser.Weather weather, Atmosphere atmosphere) {
+    public undefined Drive(defined float dt, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, Scene scene, Ground terrain, WorldView view, Raser.Weather weather, Atmosphere atmosphere) {
         var s = this.session
         if (s == undefined) { return }
         if (!s.Online) { s.Poll() }
@@ -292,14 +292,14 @@ class Online {
         this.Weather(dt, weather, atmosphere)
     }
 
-    Avatar AvatarOf(Scene scene, defined int id, defined int type, defined int kind) {
+    public Avatar AvatarOf(Scene scene, defined int id, defined int type, defined int kind) {
         foreach (b in this.avatars) { if (b.id == id) { return b } }
         this.avatars.Add(new Avatar(scene, id, type, kind))
         return this.avatars[this.avatars.Count - 1]
     }
 
     // Uhr und Wetter des Servers (je s geprüft; neu gesetzt bei anderem Wetter oder 3 min Abstand).
-    undefined Weather(defined float dt, Raser.Weather weather, Atmosphere atmosphere) {
+    public undefined Weather(defined float dt, Raser.Weather weather, Atmosphere atmosphere) {
         var s = this.session
         this.weatherCheck = this.weatherCheck + dt
         if (s.hasWeather && (this.weatherCheck > 1.0 || this.appliedPreset != s.weatherPreset)) {
@@ -321,12 +321,12 @@ class Online {
     }
 
     // Chat und Konsole über das Bild (nach der Anzeige).
-    undefined Draw(Renderer hud, defined int width, defined int height) {
+    public undefined Draw(Renderer hud, defined int width, defined int height) {
         if (this.session == undefined && !this.overlay.Active) { return }
         this.overlay.Draw(hud, width, height, this.session)
     }
 
-    undefined Close() {
+    public undefined Close() {
         if (this.session != undefined) { this.session.Close() }
     }
 }
@@ -346,7 +346,7 @@ class Online {
 //   --plan schummeln doppelt so viele Eingaben wie erlaubt mit Vollgas, dann eine Lage wie in v1 (der Server wirft hinaus)
 class NetBot {
     // Lage (cm, nach dem Server), Fahrzeug und Inventar (Bargeld, Lampe, je Behälter seine Stapel) als eine Zeile.
-    static string Stand(NetSession s) {
+    public static string Stand(NetSession s) {
         string what = "Lage " + Math.Round(s.selfEast * 100.0)!int + "," + Math.Round(s.selfNorth * 100.0)!int
         var car = s.pred.Car()
         if (car != undefined) { what = what + " im " + car.name + " (Zustand " + Math.Round(car.health * 1000.0)!int + ", Tank " + Math.Round(car.fuel * 1000.0)!int + ")" }
@@ -374,7 +374,7 @@ class NetBot {
         return what
     }
 
-    static defined int Run(Options options) {
+    public static defined int Run(Options options) {
         float seconds = options.Get("bot", "10").ToFloat()
         string user = options.Get("user", "bot")
         string plan = options.Get("plan", "kreis")

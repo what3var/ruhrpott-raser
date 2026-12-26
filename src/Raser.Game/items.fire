@@ -17,13 +17,13 @@
 // Ein Passant zum Ausprobieren: steht am Straßenrand vor dem Start, hat ein Inventar und Bargeld; wer ihn anfährt (ab 2 m/s), haut ihn um
 // (Raser.Knockdown) - seine Sachen liegen dann auf der Straße. Er bleibt 6 s liegen und steht wieder auf.
 class Passant {
-    PersonModel person
-    Raser.Inventory inv
-    defined float east
-    defined float north
-    defined float heading
-    defined float down              // so lange liegt er noch (s)
-    defined int knocks
+    public PersonModel person
+    public Raser.Inventory inv
+    public defined float east
+    public defined float north
+    public defined float heading
+    public defined float down              // so lange liegt er noch (s)
+    public defined int knocks
 
     construct(Scene scene, Raser.ContainerStore store, Raser.ItemDrops drops, defined float east, defined float north, defined float heading) {
         this.person = new PersonModel(scene)
@@ -49,7 +49,7 @@ class Passant {
     }
 
     // Je Bild: angefahren? Dann umhauen (der Samen aus der Uhr - online entscheidet das später der Server). Gibt das Ergebnis oder undefined.
-    Raser.KnockResult Hit(Raser.Vehicle car, defined bool driving, defined float dt) {
+    public Raser.KnockResult Hit(Raser.Vehicle car, defined bool driving, defined float dt) {
         this.down = Math.Max(0.0, this.down - dt)
         if (!driving || this.down > 0.0 || Math.Abs(car.speed) < 2.0) { return undefined }
         float h = car.heading * Math.PI / 180.0
@@ -62,7 +62,7 @@ class Passant {
         return undefined
     }
 
-    Raser.KnockResult Knock(defined int seed, defined float impact) {
+    public Raser.KnockResult Knock(defined int seed, defined float impact) {
         this.down = 6.0
         this.knocks++
         this.inv.east = this.east
@@ -70,7 +70,7 @@ class Passant {
         return Raser.Knockdown.Apply(this.inv, seed, impact)
     }
 
-    undefined Place(Ground terrain, WorldView view) {
+    public undefined Place(Ground terrain, WorldView view) {
         float y = 0.0
         any g = terrain.At(this.east, this.north)
         if (g != undefined) { y = g - view.originZ }
@@ -82,35 +82,35 @@ class Passant {
 }
 
 class Gear {
-    Raser.ContainerStore store
-    Raser.ItemDrops drops
-    Raser.Inventory inv
-    Raser.Body body
-    InventoryScreen screen
-    Minimap map
-    Speedometer tacho
-    ItemModels models
-    Scene scene
-    List<Object> dropObjects        // je Gegenstand am Boden ein Objekt (dropIds: zu welchem)
-    List<int> dropIds
-    List<int> dropItems
-    defined int seen                // drops.changes beim letzten Abgleich
-    Object bag                      // der Rucksack auf dem Rücken (bagItem: welcher)
-    defined int bagItem
-    Object held                     // das Ding in der Hand (heldItem: welches)
-    defined int heldItem
-    Light lamp
-    Emitter smoke
-    Object cigarette
-    Passant passant
-    string hint                     // was F gerade täte ("": nichts)
-    defined bool sprinting
-    defined int frames
+    public Raser.ContainerStore store
+    public Raser.ItemDrops drops
+    public Raser.Inventory inv
+    public Raser.Body body
+    public InventoryScreen screen
+    public Minimap map
+    public Speedometer tacho
+    public ItemModels models
+    public Scene scene
+    public List<Object> dropObjects        // je Gegenstand am Boden ein Objekt (dropIds: zu welchem)
+    public List<int> dropIds
+    public List<int> dropItems
+    public defined int seen                // drops.changes beim letzten Abgleich
+    public Object bag                      // der Rucksack auf dem Rücken (bagItem: welcher)
+    public defined int bagItem
+    public Object held                     // das Ding in der Hand (heldItem: welches)
+    public defined int heldItem
+    public Light lamp
+    public Emitter smoke
+    public Object cigarette
+    public Passant passant
+    public string hint                     // was F gerade täte ("": nichts)
+    public defined bool sprinting
+    public defined int frames
 
-    defined float knockAt           // --knock v: im ersten Bild zu Fuß den Spieler mit v m/s umhauen (0: nicht)
-    defined int selectArg           // --select 3: im ersten Bild diesen Platz der Leiste wählen (1 Tasche, 2 Handy, 3-6 Hände, 7-11 Taschen)
-    defined bool useArg             // --use 1: ... und ihn benutzen
-    defined float hitPassant        // --hit-passant v: im ersten Bild den Passanten mit v m/s umfahren (wie angefahren, Samen 11)
+    public defined float knockAt           // --knock v: im ersten Bild zu Fuß den Spieler mit v m/s umhauen (0: nicht)
+    public defined int selectArg           // --select 3: im ersten Bild diesen Platz der Leiste wählen (1 Tasche, 2 Handy, 3-6 Hände, 7-11 Taschen)
+    public defined bool useArg             // --use 1: ... und ihn benutzen
+    public defined float hitPassant        // --hit-passant v: im ersten Bild den Passanten mit v m/s umfahren (wie angefahren, Samen 11)
 
     construct(Scene scene, Obstacles obstacles, Raser.Vehicle car, Options options) {
         this.knockAt = options.Get("knock", "0").ToFloat()
@@ -173,7 +173,7 @@ class Gear {
     }
 
     // Was der Spieler am Anfang dabeihat: Handy, Schlüssel, 23,50 € Bargeld, Brötchen, Zigaretten - und einen Rucksack mit Wasser, Lampe, Werkzeug.
-    undefined Starter() {
+    public undefined Starter() {
         var inv = this.inv
         inv.Give(Raser.Items.Handy, 1)
         inv.Give(Raser.Items.Schluessel, 1)
@@ -188,7 +188,7 @@ class Gear {
 
     // Zum Ausprobieren liegen links neben dem Wagen ein Turnbeutel (mit Pommes, Wasser, Zigaretten), ein leerer Trekkingrucksack, ein Kanister,
     // 12,50 € Kleingeld, Brötchen und Pommes - je 2 bis 10 m vom Startpunkt, nicht in Gebäuden.
-    undefined Scatter(Obstacles obstacles, Raser.Vehicle car) {
+    public undefined Scatter(Obstacles obstacles, Raser.Vehicle car) {
         int kinds[] = [Raser.Items.Turnbeutel, Raser.Items.Trekkingrucksack, Raser.Items.Kanister, Raser.Items.Geld, Raser.Items.Broetchen, Raser.Items.Pommes]
         int counts[] = [1, 1, 1, 1250, 4, 1]
         float along[] = [1.0, 4.0, -2.0, 6.5, -4.5, 9.0]
@@ -216,10 +216,10 @@ class Gear {
         }
     }
 
-    defined bool Busy { get { return this.screen.open } }
+    public defined bool Busy { get { return this.screen.open } }
 
     // Ein Ereignis des Fensters (nach Chat und Konsole); true: verbraucht.
-    defined bool Handle(any ev, defined bool onFoot, Raser.Walker walker) {
+    public defined bool Handle(any ev, defined bool onFoot, Raser.Walker walker) {
         if (this.screen.Handle(ev)) { return true }
         if (ev[0] != EventType.KeyDown) { return false }
         int key = ev[1]
@@ -238,13 +238,13 @@ class Gear {
     }
 
     // Rennen nur mit Puste (main.fire fragt je Bild): gibt, ob er rennen darf.
-    defined bool Sprint(defined bool want, defined float forward) {
+    public defined bool Sprint(defined bool want, defined float forward) {
         this.sprinting = want && forward > 0.0 && this.body.CanSprint
         return this.sprinting
     }
 
     // F: den nächsten Gegenstand aufheben - ein Rucksack kommt auf den Rücken, wenn der frei ist; sonst wird er geöffnet. Geld wird Bargeld.
-    undefined Interact() {
+    public undefined Interact() {
         var d = this.drops.Nearest(this.inv.east, this.inv.north, this.inv.reach)
         if (d == undefined) { return }
         var t = Raser.Items.Get(d.item)
@@ -262,7 +262,7 @@ class Gear {
     }
 
     // Das nächste Fahrzeug bis reach m (für Kanister und Werkzeug); undefined: keins.
-    static Raser.Vehicle NearestVehicle(List<Raser.Vehicle> vehicles, defined float e, defined float n, defined float reach) {
+    public static Raser.Vehicle NearestVehicle(List<Raser.Vehicle> vehicles, defined float e, defined float n, defined float reach) {
         Raser.Vehicle found = undefined
         float best = reach * reach
         foreach (v in vehicles) {
@@ -277,7 +277,7 @@ class Gear {
 
     // Je Bild (vor dem Rendern): Körper, Lage fürs Inventar, Tempo aus der Last, das Fahrzeug für Kanister und Werkzeug, die Modelle am Boden, auf
     // dem Rücken und in der Hand, Lampe und Rauch, der Passant, der Hinweis für F.
-    undefined Update(defined float dt, Raser.Walker walker, defined bool onFoot, Raser.Vehicle car, PersonModel person, Ground terrain, WorldView view, Raser.Weather weather, List<Raser.Vehicle> vehicles) {
+    public undefined Update(defined float dt, Raser.Walker walker, defined bool onFoot, Raser.Vehicle car, PersonModel person, Ground terrain, WorldView view, Raser.Weather weather, List<Raser.Vehicle> vehicles) {
         this.frames++
         this.body.Step(dt, onFoot && this.sprinting)
         if (onFoot) {
@@ -359,7 +359,7 @@ class Gear {
 
     // Die Objekte der Gegenstände am Boden: je Gegenstand eins (das Modell seiner Art), auf das Gelände gestellt, etwas gedreht. Objekte, deren
     // Gegenstand weg ist, werden versteckt und für dieselbe Art wieder benutzt.
-    undefined Sync(Ground terrain, WorldView view) {
+    public undefined Sync(Ground terrain, WorldView view) {
         // erst alle frei
         var used = new List<bool>()
         for (int i = 0; i < this.dropObjects.Count; i++) { used.Add(false) }
@@ -400,7 +400,7 @@ class Gear {
     }
 
     // Der Rucksack auf dem Rücken: sein Modell mit Riemen, oben an den Schultern (1,42 m), am Rücken (0,12 m hinter der Mitte).
-    undefined PlaceBag(Raser.Walker walker, defined bool visible, defined float y, WorldView view) {
+    public undefined PlaceBag(Raser.Walker walker, defined bool visible, defined float y, WorldView view) {
         int item = this.inv.BackpackItem()
         if (item != this.bagItem) {
             if (this.bag != undefined) { this.bag.Visible = false }
@@ -427,7 +427,7 @@ class Gear {
     }
 
     // Das Ding in der Hand: der ausgewählte Gegenstand der Leiste, an der rechten Hand.
-    undefined PlaceHeld(Raser.Walker walker, defined bool visible, defined float y, WorldView view) {
+    public undefined PlaceHeld(Raser.Walker walker, defined bool visible, defined float y, WorldView view) {
         int item = this.screen.HeldItem()
         if (item != this.heldItem) {
             if (this.held != undefined) { this.held.Visible = false }
@@ -456,7 +456,7 @@ class Gear {
     }
 
     // Nach der Anzeige: Karte, Tacho (nur im Fahrzeug), der Hinweis für F, Leiste bzw. Fenster.
-    undefined Draw(Renderer hud, defined int width, defined int height, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, List<Raser.Vehicle> vehicles) {
+    public undefined Draw(Renderer hud, defined int width, defined int height, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, List<Raser.Vehicle> vehicles) {
         float e = car.east
         float n = car.north
         float h = car.heading
@@ -480,7 +480,7 @@ class Gear {
     }
 
     // --inventory-test 1: eine Probe mit künstlichen Ereignissen wie vom Fenster (Tasten, Maus) - druckt, was geschah.
-    undefined Rehearse(Raser.Walker walker, defined int width, defined int height) {
+    public undefined Rehearse(Raser.Walker walker, defined int width, defined int height) {
         var scratch = new Framebuffer(width, height)
         var sr = new Renderer(scratch)
         this.inv.east = walker.east
@@ -549,7 +549,7 @@ class Gear {
 
     // Ohne Fenster (--shot): mit --minimap 1 Karte und Schnellleiste ins Bild (--minimap north: genordet, --map-zoom 0|1|2); --inventory-shot bild.png: dazu ein zweites Bild mit offenem
     // Inventar - neben dem Turnbeutel am Boden (geöffnet), drei Brötchen an der Maus über dem Rucksack.
-    undefined Shot(Options options, Renderer hud, Framebuffer fb, defined int width, defined int height, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, List<Raser.Vehicle> vehicles) {
+    public undefined Shot(Options options, Renderer hud, Framebuffer fb, defined int width, defined int height, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, List<Raser.Vehicle> vehicles) {
         string path = options.Get("inventory-shot", "")
         if (options.Get("minimap", "") == "" && path == "") { return }
 

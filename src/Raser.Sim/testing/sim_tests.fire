@@ -5,7 +5,7 @@
 #import "raser.sim"
 
 class BridgeWorld {
-    static Raser.Road Road(defined int id, string kind, float pts[], defined float width, defined int layer) {
+    public static Raser.Road Road(defined int id, string kind, float pts[], defined float width, defined int layer) {
         var r = new Raser.Road()
         r.id = id
         r.kind = kind
@@ -17,7 +17,7 @@ class BridgeWorld {
 
     // Kachel 0_0: Gelände 50 m, darin ein Einschnitt (44 m) von Ost nach West bei y = 100 mit einer Straße darin; darüber eine Brücke (layer 1)
     // von Süd nach Nord (x = 100, y = 50 .. 150), an beiden Enden geht es auf dem Gelände weiter.
-    static Raser.Obstacles Make() {
+    public static Raser.Obstacles Make() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))
         var raster = new Raser.HeightRaster(0.0, 0.0, 1.0, 257, 257, 50.0)
         for (int r = 0; r < 257; r++) {
@@ -46,7 +46,7 @@ class BridgeWorld {
 // Kachel 0_0: Gelände 50 m; ein Tunnel (layer -1) von Süd nach Nord (x = 100, y = 60 .. 140) auf 44 m, davor und dahinter Rampen (das
 // Raster auf 25 m abgesenkt, wie der Import es tut); quer darüber eine Straße auf dem Gelände.
 class TunnelWorld {
-    static Raser.Obstacles Make() {
+    public static Raser.Obstacles Make() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))
         var raster = new Raser.HeightRaster(0.0, 0.0, 1.0, 257, 257, 50.0)
         for (int r = 0; r < 257; r++) {
@@ -85,7 +85,7 @@ class TunnelWorld {
 
 class TunnelTests {
     [Test "Tunnel: durch das Portal hinein, unter der Straße durch, am anderen Ende hinaus; oben fährt man darüber"]
-    undefined Drive() {
+    public undefined Drive() {
         var o = TunnelWorld.Make()
         var decks = o.decks["0_0"]
         Testing.Assert.AreEqual(1, decks.Count)
@@ -130,7 +130,7 @@ class TunnelTests {
     }
 
     [Test "Tunnel: die Wände halten auf, zu Fuß bleibt man drin"]
-    undefined Walls() {
+    public undefined Walls() {
         var o = TunnelWorld.Make()
         var all = new List<Raser.Vehicle>()
         var car = Raser.Vehicle.Of("auto")
@@ -159,7 +159,7 @@ class TunnelTests {
 
 class BridgeTests {
     [Test "Deck: über dem Einschnitt auf Höhe der Enden, Rampen am Gelände, kein Pfeiler auf der Straße darunter"]
-    undefined Deck() {
+    public undefined Deck() {
         var o = BridgeWorld.Make()
         var decks = o.decks["0_0"]
         Testing.Assert.AreEqual(1, decks.Count)
@@ -179,7 +179,7 @@ class BridgeTests {
     }
 
     [Test "Fahrphysik: über die Rampe auf das Deck und wieder herunter, unten fährt man durch"]
-    undefined Drive() {
+    public undefined Drive() {
         var o = BridgeWorld.Make()
         var all = new List<Raser.Vehicle>()
         // oben: von Süden nach Norden (Richtung 0)
@@ -225,7 +225,7 @@ class BridgeTests {
     }
 
     [Test "Brüstung: wer auf dem Deck zur Seite lenkt, bleibt auf der Brücke"]
-    undefined Parapet() {
+    public undefined Parapet() {
         var o = BridgeWorld.Make()
         var all = new List<Raser.Vehicle>()
         var car = Raser.Vehicle.Of("auto")
@@ -247,7 +247,7 @@ class BridgeTests {
 
 class RailTests {
     [Test "Leitplanke: wer nach rechts von der Autobahn will, bleibt an ihr hängen"]
-    undefined Guardrail() {
+    public undefined Guardrail() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))
         tile.heights = new Raser.HeightRaster(0.0, 0.0, 1.0, 257, 257, 50.0)
         tile.data.roads.Add(BridgeWorld.Road(1, "highway=motorway", [0.0, 100.0, 256.0, 100.0], 10.5, 0))
@@ -285,7 +285,7 @@ class RailTests {
 
 class CrashWorld {
     // Kachel 0_0 ohne Gelände und Straßen, darin ein Haus von x = 109 bis 130 (y = 80 .. 120): seine Westwand steht quer zur Fahrt nach Osten.
-    static Raser.Obstacles Make() {
+    public static Raser.Obstacles Make() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))
         var b = new Raser.Building()
         b.id = 1
@@ -298,7 +298,7 @@ class CrashWorld {
 
     // A fährt mit 15 m/s nach Osten auf B (quer, nach Norden versetzt: A trifft es hinten), B steht vor C, C vor der Wand. Gibt je Fahrzeug
     // Ost, Nord, Richtung, Drehen nach steps Takten; dazu in seen: das größte Drehen von B, der weiteste Weg von C nach Osten.
-    static List<float> Run(defined int steps, List<float> seen) {
+    public static List<float> Run(defined int steps, List<float> seen) {
         var world = new Raser.SimWorld(CrashWorld.Make())
         var a = world.Add(1, "auto", 98.0, 100.0, -90.0)
         a.body.speed = 15.0
@@ -331,7 +331,7 @@ class CrashWorld {
 
 class CrashTests {
     [Test "Kette: das angestoßene Fahrzeug dreht sich, stößt ein drittes an, das prallt an der Wand ab; zweimal gerechnet dasselbe"]
-    undefined Chain() {
+    public undefined Chain() {
         var seen = new List<float>()
         var end = CrashWorld.Run(150, seen)
         // B dreht sich (A traf es hinten, außerhalb der Mitte)
@@ -352,7 +352,7 @@ class CrashTests {
     }
 
     [Test "Unfallwagen des Verkehrs: stoßen abgestellte Fahrzeuge und andere Autos an und prallen an Wänden ab"]
-    undefined Wrecks() {
+    public undefined Wrecks() {
         var o = CrashWorld.Make()
         // ein Unfallwagen rutscht mit 8 m/s nach Osten, vor ihm ein fahrendes Auto des Verkehrs (steht still), daneben ein abgestellter Wagen
         var wreck = Raser.Vehicle.Of("auto")
@@ -403,7 +403,7 @@ class CrashTests {
 // demselben Radius je Art - gleich in welchem Winkel das Modell gedreht ist.
 class PostTests {
     [Test "Pfosten: Laterne, Ampel, Baum halten an ihrem Fuß auf, in jedem Winkel; der Ausleger nicht, Bank und Schild auch nicht"]
-    undefined Posts() {
+    public undefined Posts() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))
         var raster = new Raser.HeightRaster(0.0, 0.0, 1.0, 257, 257, 50.0)
         tile.heights = take raster

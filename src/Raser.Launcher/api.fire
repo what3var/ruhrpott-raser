@@ -6,7 +6,7 @@
 namespace Launcher {
     // Ein Fehler beim Gespräch mit dem Server: `status` ist der HTTP-Status (0: keine Verbindung oder keine lesbare Antwort), `message` ist für den Spieler.
     class ApiException : Exception {
-        defined int status
+        public defined int status
 
         construct(string message, defined int status = 0) {
             this.message = message
@@ -16,10 +16,10 @@ namespace Launcher {
 
     // Die Anmeldung: der Token bleibt nur im Speicher (er wird nie gespeichert) und geht beim Start an das Spiel.
     class Session {
-        string token
-        string user
-        bool admin
-        string expires
+        public string token
+        public string user
+        public bool admin
+        public string expires
 
         construct(string token, string user, bool admin, string expires) {
             this.token = token
@@ -31,9 +31,9 @@ namespace Launcher {
 
     // Eine Datei des Release: Pfad relativ zur Installation (mit `/`), Größe in Bytes, SHA-256 in kleinen Hex-Ziffern.
     class ReleaseFile {
-        string path
-        defined int size
-        string sha256
+        public string path
+        public defined int size
+        public string sha256
 
         construct(string path, defined int size, string sha256) {
             this.path = path
@@ -44,9 +44,9 @@ namespace Launcher {
 
     // Was der Server als aktuelle Version anbietet.
     class Release {
-        string version
-        string notes
-        List<Launcher.ReleaseFile> files
+        public string version
+        public string notes
+        public List<Launcher.ReleaseFile> files
 
         construct(string version, string notes) {
             this.version = version
@@ -54,7 +54,7 @@ namespace Launcher {
             this.files = new List<Launcher.ReleaseFile>()
         }
 
-        defined int TotalBytes() {
+        public defined int TotalBytes() {
             int sum = 0
             foreach (f in this.files) { sum = sum + f.size }
             return sum
@@ -62,9 +62,9 @@ namespace Launcher {
     }
 
     class NewsItem {
-        string date
-        string title
-        string text
+        public string date
+        public string title
+        public string text
 
         construct(string date, string title, string text) {
             this.date = date
@@ -74,9 +74,9 @@ namespace Launcher {
     }
 
     class ServerStatus {
-        defined int players
-        string region
-        defined int uptime
+        public defined int players
+        public string region
+        public defined int uptime
 
         construct(defined int players, string region, defined int uptime) {
             this.players = players
@@ -85,7 +85,7 @@ namespace Launcher {
         }
 
         // "Server erreichbar, 3 Spieler" (mit der Region, wenn der Server eine nennt).
-        string Describe() {
+        public string Describe() {
             string s = "Server erreichbar, " + this.players + " Spieler"
             if (this.region != "") { s = s + " (" + this.region + ")" }
             return s
@@ -93,58 +93,58 @@ namespace Launcher {
     }
 
     class Api {
-        string url
-        Http.Client client
+        public string url
+        public Http.Client client
 
         // `url`: die Basis-URL des Servers ("http://host:7480", siehe Launcher.Paths.ServerUrl).
         construct(string url) {
             this.url = url
             this.client = new Http.Client()
-            this.client.timeout = 15000
-            this.client.userAgent = "raser-launcher/0.1"
+            this.client.Timeout = 15000
+            this.client.UserAgent = "raser-launcher/0.1"
         }
 
-        Launcher.Session Login(string user, string password) { return this.Account("/api/login", user, password) }
+        public Launcher.Session Login(string user, string password) { return this.Account("/api/login", user, password) }
 
-        Launcher.Session Register(string user, string password) { return this.Account("/api/register", user, password) }
+        public Launcher.Session Register(string user, string password) { return this.Account("/api/register", user, password) }
 
-        Launcher.Session Account(string path, string user, string password) {
+        public Launcher.Session Account(string path, string user, string password) {
             var response = this.Send("POST", path, Launcher.Api.AccountBody(user, password))
-            if (response.status != 200) { throw new Launcher.ApiException(Launcher.Api.ErrorOf(response.status, response.Text(), path), response.status) }
+            if (response.Status != 200) { throw new Launcher.ApiException(Launcher.Api.ErrorOf(response.Status, response.Text(), path), response.Status) }
             return Launcher.Api.ParseSession(response.Text())
         }
 
-        Launcher.Release Version() { return Launcher.Api.ParseRelease(this.GetText("/api/version")) }
+        public Launcher.Release Version() { return Launcher.Api.ParseRelease(this.GetText("/api/version")) }
 
-        List<Launcher.NewsItem> News() { return Launcher.Api.ParseNews(this.GetText("/api/news")) }
+        public List<Launcher.NewsItem> News() { return Launcher.Api.ParseNews(this.GetText("/api/news")) }
 
-        Launcher.ServerStatus Status() { return Launcher.Api.ParseStatus(this.GetText("/api/status")) }
+        public Launcher.ServerStatus Status() { return Launcher.Api.ParseStatus(this.GetText("/api/status")) }
 
         // Der Text einer GET-Antwort mit Status 200 (sonst eine ApiException).
-        string GetText(string path) {
+        public string GetText(string path) {
             var response = this.Send("GET", path, undefined)
-            if (response.status != 200) { throw new Launcher.ApiException(Launcher.Api.ErrorOf(response.status, response.Text(), path), response.status) }
+            if (response.Status != 200) { throw new Launcher.ApiException(Launcher.Api.ErrorOf(response.Status, response.Text(), path), response.Status) }
             return response.Text()
         }
 
-        Http.Response Send(string method, string path, string body) {
+        public Http.Response Send(string method, string path, string body) {
             try {
                 if (method == "POST") { return this.client.Post(this.url + path, body, "application/json; charset=utf-8") }
                 return this.client.Get(this.url + path)
             } catch (Http.HttpException e) {
-                throw new Launcher.ApiException("Keine Antwort vom Server (" + e.message + ")", 0)
+                throw new Launcher.ApiException("Keine Antwort vom Server (" + e.Message + ")", 0)
             } catch (Exception e) {
-                throw new Launcher.ApiException("Server nicht erreichbar: " + e.message, 0)
+                throw new Launcher.ApiException("Server nicht erreichbar: " + e.Message, 0)
             }
         }
 
         // {"user": "...", "password": "..."} - Json.Serialize eines Textes setzt ihn in Anführungszeichen und maskiert, was nötig ist.
-        static string AccountBody(string user, string password) {
+        public static string AccountBody(string user, string password) {
             return "{\"user\": " + Json.Serialize(user) + ", \"password\": " + Json.Serialize(password) + "}"
         }
 
         // Die Fehlermeldung für den Spieler: das "error" der Antwort, sonst eine nach dem Status.
-        static string ErrorOf(defined int status, string text, string path) {
+        public static string ErrorOf(defined int status, string text, string path) {
             string error = undefined
             try {
                 any parsed = Json.Parse(text)
@@ -163,21 +163,21 @@ namespace Launcher {
 
         // ---- die Antworten lesen (eine ApiException, wenn die Antwort nicht dem Vertrag entspricht) ----
 
-        static JsonObject ObjectOf(string text, string what) {
+        public static JsonObject ObjectOf(string text, string what) {
             any parsed = undefined
             try { parsed = Json.Parse(text) } catch (Exception e) { throw new Launcher.ApiException("Unlesbare Antwort des Servers (" + what + ")") }
             if (!(parsed is of JsonObject)) { throw new Launcher.ApiException("Unerwartete Antwort des Servers (" + what + ")") }
             return parsed
         }
 
-        static string Text(JsonObject o, string key, string fallback = undefined) {
+        public static string Text(JsonObject o, string key, string fallback = undefined) {
             any v = o.Get(key)
             if (v is of string) { return v }
             if (fallback != undefined) { return fallback }
             throw new Launcher.ApiException("Antwort des Servers ohne \"" + key + "\"")
         }
 
-        static defined int Number(JsonObject o, string key, defined int fallback = -1) {
+        public static defined int Number(JsonObject o, string key, defined int fallback = -1) {
             any v = o.Get(key)
             if (v is of int) { return v }
             if (v is of float) { return Math.Floor(v)!int }
@@ -185,7 +185,7 @@ namespace Launcher {
             throw new Launcher.ApiException("Antwort des Servers ohne Zahl \"" + key + "\"")
         }
 
-        static Launcher.Session ParseSession(string text) {
+        public static Launcher.Session ParseSession(string text) {
             var o = Launcher.Api.ObjectOf(text, "Anmeldung")
             string token = Launcher.Api.Text(o, "token")
             if (token == "") { throw new Launcher.ApiException("Der Server gab keinen Token") }
@@ -193,7 +193,7 @@ namespace Launcher {
             return new Launcher.Session(token, Launcher.Api.Text(o, "user"), admin is of bool && admin, Launcher.Api.Text(o, "expires", ""))
         }
 
-        static Launcher.Release ParseRelease(string text) {
+        public static Launcher.Release ParseRelease(string text) {
             var o = Launcher.Api.ObjectOf(text, "Version")
             var release = new Launcher.Release(Launcher.Api.Text(o, "version"), Launcher.Api.Text(o, "notes", ""))
             any files = o.Get("files")
@@ -208,7 +208,7 @@ namespace Launcher {
             return release
         }
 
-        static List<Launcher.NewsItem> ParseNews(string text) {
+        public static List<Launcher.NewsItem> ParseNews(string text) {
             any parsed = undefined
             try { parsed = Json.Parse(text) } catch (Exception e) { throw new Launcher.ApiException("Unlesbare Antwort des Servers (News)") }
             if (parsed == undefined || parsed is of JsonObject || parsed is of string) { throw new Launcher.ApiException("Unerwartete Antwort des Servers (News)") }
@@ -222,13 +222,13 @@ namespace Launcher {
             return news
         }
 
-        static Launcher.ServerStatus ParseStatus(string text) {
+        public static Launcher.ServerStatus ParseStatus(string text) {
             var o = Launcher.Api.ObjectOf(text, "Status")
             return new Launcher.ServerStatus(Launcher.Api.Number(o, "players", 0), Launcher.Api.Text(o, "region", ""), Launcher.Api.Number(o, "uptime", 0))
         }
 
         // Ist das ein SHA-256 in Hex (64 Ziffern)?
-        static bool IsSha256(string hex) {
+        public static bool IsSha256(string hex) {
             if (hex.Length != 64) { return false }
             for (int i = 0; i < 64; i++) {
                 var c = hex[i]

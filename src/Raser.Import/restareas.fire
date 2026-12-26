@@ -7,9 +7,9 @@
 
 namespace Raser {
     class RestAreas {
-        static defined bool IsRestArea(string kind) { return kind == "highway=rest_area" || kind == "highway=services" }
+        public static defined bool IsRestArea(string kind) { return kind == "highway=rest_area" || kind == "highway=services" }
 
-        static undefined Furnish(Tile tile) {
+        public static undefined Furnish(Tile tile) {
             if (tile == undefined || tile.data == undefined) { return }
             var areas = new List<Area>()
             foreach (a in tile.data.areas) { if (Raser.RestAreas.IsRestArea(a.kind) && a.ring != undefined && a.ring.length >= 6) { areas.Add(a) } }
@@ -64,7 +64,7 @@ namespace Raser {
         }
 
         // Eine freie Stelle in der Fläche nahe (cx, cy) für ein Quadrat mit halber Seite half; undefined: keine.
-        static float[] Free(Tile tile, Area a, defined float cx, defined float cy, defined float half) {
+        public static float[] Free(Tile tile, Area a, defined float cx, defined float cy, defined float half) {
             for (float r = 0.0; r < 60.0; r = r + 3.0) {
                 int steps = Math.Max(1, Math.Round(r * 2.0)!int)
                 for (int k = 0; k < steps; k++) {
@@ -88,7 +88,7 @@ namespace Raser {
         }
 
         // Steht dort etwas (Gebäude, Straße mit margin m Abstand, Parkplatz, Tankstelle)?
-        static defined bool Busy(Tile tile, defined float x, defined float y, defined float margin) {
+        public static defined bool Busy(Tile tile, defined float x, defined float y, defined float margin) {
             foreach (b in tile.data.buildings) {
                 if (b.footprint != undefined && Raser.Geo.Inside(b.footprint, x, y)) { return true }
             }

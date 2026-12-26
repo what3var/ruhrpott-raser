@@ -7,14 +7,14 @@
 namespace Raser {
     class Utm {
         // GRS80
-        static readonly defined float A = 6378137.0
-        static readonly defined float F = 0.0033528106811823188    // 1 / 298.257222101
-        static readonly defined float K0 = 0.9996
-        static readonly defined float Lon0 = 9.0                    // Zone 32
-        static readonly defined float FalseEast = 500000.0
+        public static readonly defined float A = 6378137.0
+        public static readonly defined float F = 0.0033528106811823188    // 1 / 298.257222101
+        public static readonly defined float K0 = 0.9996
+        public static readonly defined float Lon0 = 9.0                    // Zone 32
+        public static readonly defined float FalseEast = 500000.0
 
         // Ost und Nord in Metern als [east, north].
-        static float[] FromLatLon(defined float lat, defined float lon) {
+        public static float[] FromLatLon(defined float lat, defined float lon) {
             float a = Raser.Utm.A
             float f = Raser.Utm.F
             float n = f / (2.0 - f)
@@ -38,10 +38,10 @@ namespace Raser {
             return result
         }
 
-        static defined float Sinh(defined float x) { return (Math.Exp(x) - Math.Exp(-x)) / 2.0 }
+        public static defined float Sinh(defined float x) { return (Math.Exp(x) - Math.Exp(-x)) / 2.0 }
 
-        static defined float Cosh(defined float x) { return (Math.Exp(x) + Math.Exp(-x)) / 2.0 }
+        public static defined float Cosh(defined float x) { return (Math.Exp(x) + Math.Exp(-x)) / 2.0 }
 
-        static defined float Atanh(defined float x) { return 0.5 * Math.Log((1.0 + x) / (1.0 - x)) }
+        public static defined float Atanh(defined float x) { return 0.5 * Math.Log((1.0 + x) / (1.0 - x)) }
     }
 }

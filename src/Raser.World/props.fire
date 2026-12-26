@@ -6,13 +6,13 @@
 
 namespace Raser {
     class VoxelModel {
-        defined int sx
-        defined int sy
-        defined int sz
-        defined int ox
-        defined int oy
-        byte materials[]
-        byte colors[]
+        public defined int sx
+        public defined int sy
+        public defined int sz
+        public defined int ox
+        public defined int oy
+        public byte materials[]
+        public byte colors[]
 
         construct(defined int sx, defined int sy, defined int sz) {
             this.sx = sx
@@ -24,23 +24,23 @@ namespace Raser {
             this.colors = new byte[sx * sy * sz]
         }
 
-        defined bool Inside(defined int x, defined int y, defined int z) { return x >= 0 && y >= 0 && z >= 0 && x < this.sx && y < this.sy && z < this.sz }
+        public defined bool Inside(defined int x, defined int y, defined int z) { return x >= 0 && y >= 0 && z >= 0 && x < this.sx && y < this.sy && z < this.sz }
 
         // Setzt einen Voxel relativ zum Fußpunkt.
-        undefined Set(defined int dx, defined int dy, defined int z, defined int material, defined int color) {
+        public undefined Set(defined int dx, defined int dy, defined int z, defined int material, defined int color) {
             int x = this.ox + dx
             int y = this.oy + dy
             if (!this.Inside(x, y, z)) { return }
             int i = x + y * this.sx + z * this.sx * this.sy
-            this.materials[i] = material
-            this.colors[i] = color
+            this.materials[i] = material$byte
+            this.colors[i] = color$byte
         }
 
-        defined int MaterialAt(defined int x, defined int y, defined int z) { return this.materials[x + y * this.sx + z * this.sx * this.sy] }
-        defined int ColorAt(defined int x, defined int y, defined int z) { return this.colors[x + y * this.sx + z * this.sx * this.sy] }
+        public defined int MaterialAt(defined int x, defined int y, defined int z) { return this.materials[x + y * this.sx + z * this.sx * this.sy] }
+        public defined int ColorAt(defined int x, defined int y, defined int z) { return this.colors[x + y * this.sx + z * this.sx * this.sy] }
 
         // Eine Vierteldrehung (gegen den Uhrzeigersinn um den Fußpunkt) quarters Mal; ohne Drehung das Modell selbst.
-        VoxelModel Turned(defined int quarters) {
+        public VoxelModel Turned(defined int quarters) {
             int q = ((quarters % 4) + 4) % 4
             if (q == 0) { return this }
             var cur = this.TurnedOnce()
@@ -49,7 +49,7 @@ namespace Raser {
         }
 
         // (x, y) -> (sy - 1 - y, x)
-        VoxelModel TurnedOnce() {
+        public VoxelModel TurnedOnce() {
             var r = new Raser.VoxelModel(this.sy, this.sx, this.sz)
             r.ox = this.sy - 1 - this.oy
             r.oy = this.ox
@@ -59,8 +59,8 @@ namespace Raser {
                         int mat = this.MaterialAt(x, y, z)
                         if (mat == 0) { continue }
                         int i = (this.sy - 1 - y) + x * r.sx + z * r.sx * r.sy
-                        r.materials[i] = mat
-                        r.colors[i] = this.ColorAt(x, y, z)
+                        r.materials[i] = mat$byte
+                        r.colors[i] = this.ColorAt(x, y, z)$byte
                     }
                 }
             }
@@ -69,10 +69,10 @@ namespace Raser {
     }
 
     class Props {
-        static readonly defined float TreePit = 0.7       // halbe Kantenlänge der Baumscheibe (m): grün um den Stamm, mindestens 30 cm neben dem dicksten Stamm
+        public static readonly defined float TreePit = 0.7       // halbe Kantenlänge der Baumscheibe (m): grün um den Stamm, mindestens 30 cm neben dem dicksten Stamm
 
         // Fährt eine Straße für Autos hier? (keine Fuß- und Radwege, Bahnen, Brücken)
-        static defined bool IsCarRoad(Road r) {
+        public static defined bool IsCarRoad(Road r) {
             if (r.kind == undefined || r.layer != 0 || !r.kind.StartsWith("highway=")) { return false }
             string k = r.kind.Substring(8)
             return !(k == "footway" || k == "path" || k == "cycleway" || k == "steps" || k == "pedestrian" || k == "track" || k == "bridleway" || k == "corridor" || k == "platform")
@@ -80,7 +80,7 @@ namespace Raser {
 
         // Nach dem Laden einer Kachel: jeder Baum steht in seiner Baumscheibe, und die reicht nicht in die Fahrbahn - zu nahe Bäume rücken von der
         // Straße weg (nicht in ein Gebäude; dann bleiben sie). Wiederholt anwendbar (ein gerückter Baum steht schon richtig).
-        static undefined Settle(Tile tile) {
+        public static undefined Settle(Tile tile) {
             if (tile == undefined || tile.data == undefined || tile.data.props == undefined || tile.data.roads == undefined) { return }
             foreach (p in tile.data.props) {
                 if (p.kind != "tree") { continue }
@@ -150,21 +150,21 @@ namespace Raser {
         // Stadtmöbel, Spielgeräte und Pflanzen im öffentlichen Raum sind keine Voxel mehr, sondern Modelle im Netz der nahen Stufe
         // (Raser.PropMesher in Raser.Mesh): in jedem Winkel gedreht, wenige Flächen. Voxel bleiben nur Sandkasten, Laube, Grab - und alles in
         // Kleingärten (Grundstücke: dort bleibt es im Raster, wie gewünscht).
-        static defined bool AsModel(string kind, string source) {
+        public static defined bool AsModel(string kind, string source) {
             if (kind == undefined) { return false }
             if (source != undefined && source.Contains("landuse=allotments")) { return false }
             return kind == "tree" || kind == "bush" || kind == "fern" || kind == "reed" || kind == "hedge" || kind == "lamp" || kind == "bench" || kind == "bin" || kind == "sign" || kind == "signal" || kind == "swing" || kind == "slide" || kind == "climber" || kind == "goal" || kind == "hoop"
         }
 
         // Der Kopf einer Laterne (Raser.PropMesher): so weit vor dem Mast (m, in Richtung angle) und so hoch über dem Fuß.
-        static readonly defined float LampReach = 1.1
-        static readonly defined float LampHead = 4.85
+        public static readonly defined float LampReach = 1.1
+        public static readonly defined float LampHead = 4.85
 
         // Ist der Baum ein Nadelbaum mit Kegel (Fichte, OSM needleleaved)?
-        static defined bool Conical(string detail) { return detail == "needleleaved" || detail == "fichte" }
+        public static defined bool Conical(string detail) { return detail == "needleleaved" || detail == "fichte" }
 
         // Die Höhe eines Baums (m): aus den Daten, sonst aus der ID (Laubbaum 8 .. 16 m, Nadelbaum 10 .. 20 m) - nah und fern dieselbe.
-        static defined float TreeHeight(Prop p) {
+        public static defined float TreeHeight(Prop p) {
             if (p.height > 0.0) { return Math.Clamp(p.height, 3.0, 35.0) }
             if (Raser.Props.Conical(p.detail)) { return 10.0 + Raser.Props.Rand(p.id, 1, 0) * 10.0 }
             return 8.0 + Raser.Props.Rand(p.id, 1, 0) * 8.0
@@ -172,7 +172,7 @@ namespace Raser {
 
         // Nach dem Laden: Verkehrszeichen zeigen zum Verkehr, der auf sie zufährt (Rechtsverkehr: rechts der Fahrtrichtung, die Vorderseite
         // gegen sie), Bäume stehen in einer Drehung aus ihrer ID (die Modelle sind nicht rund). Wiederholt anwendbar.
-        static undefined Face(Tile tile) {
+        public static undefined Face(Tile tile) {
             if (tile == undefined || tile.data == undefined || tile.data.props == undefined || tile.data.roads == undefined) { return }
             foreach (p in tile.data.props) {
                 if (p.kind == "tree" || p.kind == "bush" || p.kind == "fern" || p.kind == "reed") {
@@ -213,13 +213,13 @@ namespace Raser {
         }
 
         // Ein Wert in [0, 1) aus Variante und Zahlen.
-        static defined float Rand(defined int seed, defined int a, defined int b) {
+        public static defined float Rand(defined int seed, defined int a, defined int b) {
             int h = Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.Start(), seed), a), b)
             return ((h >> 20) & 65535) / 65536.0
         }
 
         // Das Modell eines Props: Art, Höhe (m, 0: Standard), Variante (aus der ID), Richtung (Grad), Detail.
-        static VoxelModel Make(string kind, defined float height, defined int variant, defined float angle, string detail) {
+        public static VoxelModel Make(string kind, defined float height, defined int variant, defined float angle, string detail) {
             int quarters = Math.Round(angle / 90.0)!int
             if (kind == "tree") {
                 if (detail == "needleleaved" || detail == "fichte") { return Raser.Props.Conifer(height, variant) }
@@ -247,7 +247,7 @@ namespace Raser {
         }
 
         // Ein niedriger Strauch im Beet (0,4 .. 0,6 m): ein löchriger Hügel aus Blättern, bei manchen ein paar Blüten (rosa, gelb oder weiß).
-        static VoxelModel Bush(defined int v, defined bool flowers = false) {
+        public static VoxelModel Bush(defined int v, defined bool flowers = false) {
             int r = 2 + Math.Floor(Raser.Props.Rand(v, 40, 0) * 2.0)!int          // Radius 2 .. 3 Voxel
             int h = 2 + Math.Floor(Raser.Props.Rand(v, 41, 0) * 2.0)!int          // Höhe 2 .. 3 Voxel
             int size = r * 2 + 1
@@ -284,7 +284,7 @@ namespace Raser {
         // Ein Laubbaum: Stamm, schräg aufsteigende Äste, an ihren Enden und oben löchrige Blattbüschel (oben heller, unten dunkler).
         // species (Raser.Greens): buche (dichte, tief ansetzende Krone), eiche (breit, knorrig, dunkel), birke (schlank, weißer Stamm, hell),
         // ahorn (rund), kiefer (hoher rötlicher Stamm, flache Krone oben); sonst ein Laubbaum wie bisher.
-        static VoxelModel Tree(defined float height, defined int v, string species = undefined) {
+        public static VoxelModel Tree(defined float height, defined int v, string species = undefined) {
             float h = height
             if (h <= 0.0) { h = 8.0 + Raser.Props.Rand(v, 1, 0) * 8.0 }
             h = Math.Clamp(h, 4.0, 30.0)
@@ -352,7 +352,7 @@ namespace Raser {
 
         // Ein Blattbüschel: ein Ellipsoid mit Löchern und ausgefranstem Rand; die Farbe nach Höhe und Zufall.
         // tone: 0 gemischt, 1 hell (Birke), 2 dunkel (Eiche, Kiefer).
-        static undefined Blob(VoxelModel m, defined float cx, defined float cy, defined float cz, defined float r, defined float rz, defined int seed, defined int top, defined int tone = 0) {
+        public static undefined Blob(VoxelModel m, defined float cx, defined float cy, defined float cz, defined float r, defined float rz, defined int seed, defined int top, defined int tone = 0) {
             int ri = Math.Ceiling(r)!int + 1
             int rzi = Math.Ceiling(rz)!int + 1
             int leaves = Raser.Material.Leaves!int
@@ -386,7 +386,7 @@ namespace Raser {
         }
 
         // Ein Nadelbaum: ein Kegel aus Ringen, unten breit, dunkel.
-        static VoxelModel Conifer(defined float height, defined int v) {
+        public static VoxelModel Conifer(defined float height, defined int v) {
             float h = height
             if (h <= 0.0) { h = 10.0 + Raser.Props.Rand(v, 1, 0) * 10.0 }
             h = Math.Clamp(h, 4.0, 35.0)
@@ -415,7 +415,7 @@ namespace Raser {
         }
 
         // Kiefer: hoher, rötlicher Stamm (bis 70 %), oben eine flache, dunkle Krone aus zwei, drei Schirmen.
-        static VoxelModel Pine(defined int hv, defined int v) {
+        public static VoxelModel Pine(defined int hv, defined int v) {
             int crown = Math.Round(hv * 0.2)!int
             int size = crown * 2 + 7
             var m = new Raser.VoxelModel(size, size, hv + 6)
@@ -434,7 +434,7 @@ namespace Raser {
         }
 
         // Farn: ein paar Wedel flach über dem Boden (40 cm).
-        static VoxelModel Fern(defined int v) {
+        public static VoxelModel Fern(defined int v) {
             var m = new Raser.VoxelModel(7, 7, 3)
             int leaves = Raser.Material.Leaves!int
             for (int k = 0; k < 5; k++) {
@@ -452,7 +452,7 @@ namespace Raser {
         }
 
         // Schilf: dünne Halme (bis 1,6 m), oben bräunlich.
-        static VoxelModel Reed(defined int v) {
+        public static VoxelModel Reed(defined int v) {
             var m = new Raser.VoxelModel(5, 5, 9)
             int leaves = Raser.Material.Leaves!int
             for (int k = 0; k < 6; k++) {
@@ -469,7 +469,7 @@ namespace Raser {
         }
 
         // Hecke: ein Stück von 2 m (entlang x), 80 cm breit, 1,2 m hoch, dicht geschnitten.
-        static VoxelModel Hedge(defined int v) {
+        public static VoxelModel Hedge(defined int v) {
             var m = new Raser.VoxelModel(11, 4, 6)
             m.ox = 5
             m.oy = 2
@@ -489,7 +489,7 @@ namespace Raser {
         }
 
         // Sandkasten: Holzrand 3 x 3 m (30 cm hoch), innen Sand.
-        static VoxelModel Sandbox() {
+        public static VoxelModel Sandbox() {
             var m = new Raser.VoxelModel(15, 15, 2)
             int wood = Raser.Material.Wood!int
             for (int y = -7; y <= 7; y++) {
@@ -505,7 +505,7 @@ namespace Raser {
         }
 
         // Schaukel: zwei A-Gestelle (2,4 m) mit Querbalken (3 m entlang x), zwei Sitze an Ketten.
-        static VoxelModel Swing() {
+        public static VoxelModel Swing() {
             var m = new Raser.VoxelModel(17, 9, 13)
             m.ox = 8
             m.oy = 4
@@ -529,7 +529,7 @@ namespace Raser {
         }
 
         // Rutsche: Leiter hinten, Plattform (1,4 m), die Bahn nach vorn (+x) bis zum Boden.
-        static VoxelModel Slide() {
+        public static VoxelModel Slide() {
             var m = new Raser.VoxelModel(18, 5, 9)
             m.ox = 3
             m.oy = 2
@@ -554,7 +554,7 @@ namespace Raser {
         }
 
         // Klettergerüst: ein Würfel aus Stangen (2 m), Sprossen alle 40 cm.
-        static VoxelModel Climber() {
+        public static VoxelModel Climber() {
             var m = new Raser.VoxelModel(11, 11, 11)
             int metal = Raser.Material.Metal!int
             for (int z = 0; z <= 10; z++) {
@@ -577,7 +577,7 @@ namespace Raser {
         }
 
         // Fußballtor: 5 m breit (entlang y), 2 m hoch, weiß, das Netz nach hinten (-x) angedeutet.
-        static VoxelModel Goal() {
+        public static VoxelModel Goal() {
             var m = new Raser.VoxelModel(6, 27, 11)
             m.ox = 5
             m.oy = 13
@@ -600,7 +600,7 @@ namespace Raser {
         }
 
         // Basketballkorb: Mast (3 m), Brett und Ring nach vorn (+x).
-        static VoxelModel Hoop() {
+        public static VoxelModel Hoop() {
             var m = new Raser.VoxelModel(8, 7, 18)
             m.ox = 1
             m.oy = 3
@@ -620,7 +620,7 @@ namespace Raser {
         }
 
         // Gartenlaube: 2,4 x 2 m aus Holz (grün, braun oder rot gestrichen), Satteldach, Tür vorn.
-        static VoxelModel Shed(defined int v) {
+        public static VoxelModel Shed(defined int v) {
             var m = new Raser.VoxelModel(13, 11, 14)
             int wood = Raser.Material.Wood!int
             int colors[] = [Raser.Palette.Wood, Raser.Palette.DoorGreen, Raser.Palette.Wood + 32, Raser.Palette.DoorRed, Raser.Palette.Wood, Raser.Palette.DoorBlue]
@@ -647,7 +647,7 @@ namespace Raser {
         }
 
         // Grab: Stein (60 x 20 cm, 80 cm hoch; grau, Sandstein oder dunkel) am Kopfende, davor das bepflanzte Beet.
-        static VoxelModel Grave(defined int v) {
+        public static VoxelModel Grave(defined int v) {
             var m = new Raser.VoxelModel(5, 10, 5)
             m.ox = 2
             m.oy = 8
@@ -668,7 +668,7 @@ namespace Raser {
         }
 
         // Eine Laterne: Mast (5 m), oben ein Ausleger nach vorn (+x), daran die Leuchte.
-        static VoxelModel Lamp() {
+        public static VoxelModel Lamp() {
             var m = new Raser.VoxelModel(9, 3, 27)
             int metal = Raser.Material.Metal!int
             for (int z = 0; z < 25; z++) { m.Set(0, 0, z, metal, Raser.Palette.Metal) }
@@ -680,7 +680,7 @@ namespace Raser {
         }
 
         // Eine Bank: 1,8 m lang (entlang y), Sitz aus Holz in 40 cm Höhe, Lehne hinten (-x), Füße aus Metall; die Vorderseite zeigt nach +x.
-        static VoxelModel Bench() {
+        public static VoxelModel Bench() {
             var m = new Raser.VoxelModel(3, 9, 5)
             m.ox = 1
             m.oy = 4
@@ -702,7 +702,7 @@ namespace Raser {
         }
 
         // Ein Papierkorb: 20 x 20 cm, 80 cm hoch, oben offen (dunkel).
-        static VoxelModel Bin() {
+        public static VoxelModel Bin() {
             var m = new Raser.VoxelModel(1, 1, 4)
             for (int z = 0; z < 4; z++) { m.Set(0, 0, z, Raser.Material.Metal!int, Raser.Palette.Metal) }
             m.Set(0, 0, 3, Raser.Material.Metal!int, Raser.Palette.Asphalt)
@@ -711,7 +711,7 @@ namespace Raser {
 
         // Ein Verkehrszeichen: Mast 2,2 m, oben ein Schild 3 x 3 Voxel (60 cm) als Pixelbild, die Vorderseite nach +x.
         // detail: OSM traffic_sign ("DE:206" Stop, "DE:205" Vorfahrt achten, "DE:274..." Tempo, "DE:306" Vorfahrtstraße), sonst ein blaues Hinweisschild.
-        static VoxelModel Sign(string detail) {
+        public static VoxelModel Sign(string detail) {
             var m = new Raser.VoxelModel(2, 3, 14)
             m.ox = 0
             m.oy = 1
@@ -757,7 +757,7 @@ namespace Raser {
         }
 
         // Eine Ampel: Mast 3 m, oben ein dunkler Kasten mit Rot, Gelb, Grün nach vorn (+x).
-        static VoxelModel Signal() {
+        public static VoxelModel Signal() {
             var m = new Raser.VoxelModel(2, 1, 18)
             m.ox = 0
             m.oy = 0

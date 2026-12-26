@@ -8,10 +8,10 @@
 
 // Ein Eimer für Raten: füllt sich mit rate je s bis burst; jede Nachricht nimmt eins.
 class Bucket {
-    defined float tokens
-    defined float rate
-    defined float burst
-    defined int last
+    public defined float tokens
+    public defined float rate
+    public defined float burst
+    public defined int last
 
     construct(defined float rate, defined float burst) {
         this.rate = rate
@@ -20,7 +20,7 @@ class Bucket {
         this.last = DateTime.UtcNow.Ticks
     }
 
-    defined bool Take(defined int now) {
+    public defined bool Take(defined int now) {
         this.tokens = Math.Min(this.burst, this.tokens + (now - this.last) / 10000000.0 * this.rate)
         this.last = now
         if (this.tokens < 1.0) { return false }
@@ -31,48 +31,48 @@ class Bucket {
 
 // Ein Spieler im Spiel: Konto, Verbindung, Lage.
 class Player {
-    defined int id                  // global (Raser.IdAllocator)
-    defined int account
-    string name
-    defined bool admin
-    Raser.Link link
-    defined int region
-    defined bool placed             // hat schon eine Lage geschickt
-    defined int tileX
-    defined int tileY
-    defined float east
-    defined float north
-    defined float heading
-    defined float speed
-    defined int kind
-    defined int seq
-    defined int movedAt             // Ticks der letzten übernommenen Lage
-    defined int heardAt             // Ticks der letzten Nachricht
-    defined int correctedAt         // Ticks des letzten Teleports zurück
-    defined int windowAt            // Beginn der laufenden Sekunde (Zählung der Eingaben)
-    defined int windowCount
-    Bucket talk
+    public defined int id                  // global (Raser.IdAllocator)
+    public defined int account
+    public string name
+    public defined bool admin
+    public Raser.Link link
+    public defined int region
+    public defined bool placed             // hat schon eine Lage geschickt
+    public defined int tileX
+    public defined int tileY
+    public defined float east
+    public defined float north
+    public defined float heading
+    public defined float speed
+    public defined int kind
+    public defined int seq
+    public defined int movedAt             // Ticks der letzten übernommenen Lage
+    public defined int heardAt             // Ticks der letzten Nachricht
+    public defined int correctedAt         // Ticks des letzten Teleports zurück
+    public defined int windowAt            // Beginn der laufenden Sekunde (Zählung der Eingaben)
+    public defined int windowCount
+    public Bucket talk
     // Protokoll v2: der Spieler in der Welt des Servers, seine Eingaben, sein Inventar, was sein Client schon weiß
-    Raser.Pawn pawn                 // undefined bis zum Eintritt in die Region
-    List<Raser.Controls> inputs     // angekommen, noch nicht gerechnet
-    defined int lastSeq             // die letzte angekommene Eingabe
-    defined float credit            // so viele Eingaben darf der Server jetzt rechnen (je Takt eine dazu, höchstens RegionServer.Burst)
-    defined int dropped             // verworfene Eingaben (zu viele auf einmal)
-    defined int wantKind            // aus dem Hello: Fahrzeugart für einen neuen Spieler (0 zu Fuß); den Startpunkt wählt der Server
-    byte saved[]                    // der gespeicherte Stand (PlayerSave; undefined: neu)
-    SavedPlace spawn                // ... daraus die Lage (undefined: ein Spawn-Punkt der Region)
-    defined int spawnAt             // in diesem Takt kommt er in die Welt (wenn die Kacheln um ihn da sind)
-    Raser.Inventory inv             // undefined bis zum Eintritt; die Behälter stehen im Speicher der Region
-    Bucket ops
-    List<Raser.Packet> waitingOps   // Operationen, deren Eingabe davor noch nicht gerechnet ist
-    defined int opSeq               // die zuletzt geprüfte Operation am Inventar
-    Dictionary<int, Raser.SnapState> sent  // was sein Client zu welchem Takt bekam (die Grundlagen der Deltas)
-    defined int snapAck             // der zuletzt bestätigte Snapshot (Takt)
-    defined int sentBytes           // Bytes der Snapshots (zum Messen)
-    defined int lyingUntil          // umgehauen: liegt bis zu diesem Takt
-    defined bool replaced           // ein neuer Login desselben Kontos hat übernommen (sein Stand ist gespeichert; nicht noch einmal)
-    defined int storedCash          // das Bargeld in der Datenbank (-1: neu)
-    Raser.Body body                 // Essen, Trinken (Inventory.Use)
+    public Raser.Pawn pawn                 // undefined bis zum Eintritt in die Region
+    public List<Raser.Controls> inputs     // angekommen, noch nicht gerechnet
+    public defined int lastSeq             // die letzte angekommene Eingabe
+    public defined float credit            // so viele Eingaben darf der Server jetzt rechnen (je Takt eine dazu, höchstens RegionServer.Burst)
+    public defined int dropped             // verworfene Eingaben (zu viele auf einmal)
+    public defined int wantKind            // aus dem Hello: Fahrzeugart für einen neuen Spieler (0 zu Fuß); den Startpunkt wählt der Server
+    public byte saved[]                    // der gespeicherte Stand (PlayerSave; undefined: neu)
+    public SavedPlace spawn                // ... daraus die Lage (undefined: ein Spawn-Punkt der Region)
+    public defined int spawnAt             // in diesem Takt kommt er in die Welt (wenn die Kacheln um ihn da sind)
+    public Raser.Inventory inv             // undefined bis zum Eintritt; die Behälter stehen im Speicher der Region
+    public Bucket ops
+    public List<Raser.Packet> waitingOps   // Operationen, deren Eingabe davor noch nicht gerechnet ist
+    public defined int opSeq               // die zuletzt geprüfte Operation am Inventar
+    public Dictionary<int, Raser.SnapState> sent  // was sein Client zu welchem Takt bekam (die Grundlagen der Deltas)
+    public defined int snapAck             // der zuletzt bestätigte Snapshot (Takt)
+    public defined int sentBytes           // Bytes der Snapshots (zum Messen)
+    public defined int lyingUntil          // umgehauen: liegt bis zu diesem Takt
+    public defined bool replaced           // ein neuer Login desselben Kontos hat übernommen (sein Stand ist gespeichert; nicht noch einmal)
+    public defined int storedCash          // das Bargeld in der Datenbank (-1: neu)
+    public Raser.Body body                 // Essen, Trinken (Inventory.Use)
 
     construct(Raser.Link link) {
         this.link = try take link
@@ -119,22 +119,22 @@ class Player {
         this.body = new Raser.Body()
     }
 
-    defined bool Welcomed { get { return this.id != 0 } }
+    public defined bool Welcomed { get { return this.id != 0 } }
 }
 
 class Gateway {
-    static readonly defined int HelloSeconds = 5
-    static readonly defined int IdleSeconds = 30
-    static readonly defined int KickInputs = 150            // Eingaben je s, darüber Kick (erwartet: 30)
+    public static readonly defined int HelloSeconds = 5
+    public static readonly defined int IdleSeconds = 30
+    public static readonly defined int KickInputs = 150            // Eingaben je s, darüber Kick (erwartet: 30)
 
-    Net.TcpListener listener
-    Accounts accounts
-    Coordinator coordinator
-    RegionServer regionServer
-    WorldClock clock
-    Raser.IdAllocator ids
-    List<Player> players            // alle Verbindungen (auch die vor dem Hello); gehören dem Gateway
-    defined int startedTicks
+    public Net.TcpListener listener
+    public Accounts accounts
+    public Coordinator coordinator
+    public RegionServer regionServer
+    public WorldClock clock
+    public Raser.IdAllocator ids
+    public List<Player> players            // alle Verbindungen (auch die vor dem Hello); gehören dem Gateway
+    public defined int startedTicks
 
     construct(string host, defined int port, Accounts accounts, Coordinator coordinator, RegionServer regionServer, WorldClock clock) {
         this.listener = new Net.TcpListener(host, port, 64)
@@ -147,22 +147,22 @@ class Gateway {
         this.startedTicks = DateTime.UtcNow.Ticks
     }
 
-    static defined int Millis() { return (DateTime.UtcNow.Ticks - TimeSpan.UnixEpoch) / 10000 }
+    public static defined int Millis() { return (DateTime.UtcNow.Ticks - TimeSpan.UnixEpoch) / 10000 }
 
-    static undefined Log(string text) { print(DateTime.Now.ToString("HH:mm:ss") + " " + text) }
+    public static undefined Log(string text) { print(DateTime.Now.ToString("HH:mm:ss") + " " + text) }
 
-    defined int Online() {
+    public defined int Online() {
         int n = 0
         foreach (p in this.players) { if (p.Welcomed) { n++ } }
         return n
     }
 
     // Ein Takt: neue Verbindungen, alle Nachrichten, Zeitüberschreitungen; tote Verbindungen raus.
-    undefined Tick() {
+    public undefined Tick() {
         int now = DateTime.UtcNow.Ticks
         for (int k = 0; k < 16; k++) {
             Net.TcpClient tcp = undefined
-            try { tcp = this.listener.TryAccept(0) } catch (Net.NetException e) { Gateway.Log("accept: " + e.message) }
+            try { tcp = this.listener.TryAccept(0) } catch (Net.NetException e) { Gateway.Log("accept: " + e.Message) }
             if (tcp == undefined) { break }
             var link = new Raser.Link(take tcp, Raser.Protocol.MaxClientFrame)
             Gateway.Log("Verbindung von " + link.Peer)
@@ -193,13 +193,13 @@ class Gateway {
     }
 
     // Was p geschickt hat (höchstens 64 Nachrichten je Takt).
-    undefined Read(Player p, defined int now) {
+    public undefined Read(Player p, defined int now) {
         for (int n = 0; n < 64 && p.link.IsOpen; n++) {
             Raser.Packet m = undefined
             try {
                 m = p.link.Receive()
             } catch (Raser.ProtocolException e) {
-                this.Kick(p, "Unsinn: " + e.message, !p.Welcomed)
+                this.Kick(p, "Unsinn: " + e.Message, !p.Welcomed)
                 return
             }
             if (m == undefined) { return }
@@ -220,7 +220,7 @@ class Gateway {
     }
 
     // Die Anmeldung: Version, Token, Name.
-    undefined Hello(Player p, Raser.Packet m) {
+    public undefined Hello(Player p, Raser.Packet m) {
         if (m.type != Raser.Protocol.Hello) {
             this.Kick(p, "Erst anmelden (Hello).", true)
             return
@@ -282,7 +282,7 @@ class Gateway {
         p.link.Send(Raser.Packet.Said("Server", "Glück auf, " + p.name + "! " + this.Online() + " Spieler online. /help zeigt die Befehle.", Raser.Protocol.FromSystem))
     }
 
-    static Raser.Packet JoinOf(Player p) {
+    public static Raser.Packet JoinOf(Player p) {
         var j = new Raser.Packet(Raser.Protocol.Join)
         j.id = p.id
         j.admin = p.admin
@@ -292,7 +292,7 @@ class Gateway {
 
     // Eingaben (v2): Rate prüfen, dann in die Warteschlange des Spielers (der Regionsserver rechnet sie im Takt). Werte außerhalb der Grenzen
     // hat schon Raser.Wire abgelehnt (Kick).
-    undefined Input(Player p, Raser.Packet m, defined int now) {
+    public undefined Input(Player p, Raser.Packet m, defined int now) {
         if (now - p.windowAt >= 10000000) {
             p.windowAt = now
             p.windowCount = 0
@@ -307,7 +307,7 @@ class Gateway {
         this.regionServer.Queue(p, m)
     }
 
-    static Raser.Packet TeleportTo(defined float east, defined float north, defined float heading) {
+    public static Raser.Packet TeleportTo(defined float east, defined float north, defined float heading) {
         var t = new Raser.Packet(Raser.Protocol.Teleport)
         t.east = east
         t.north = north
@@ -316,7 +316,7 @@ class Gateway {
     }
 
     // Chat und Befehle: Rate, Länge, Steuerzeichen.
-    undefined Talk(Player p, Raser.Packet m, defined int now) {
+    public undefined Talk(Player p, Raser.Packet m, defined int now) {
         if (!p.talk.Take(now)) {
             p.link.Send(Raser.Packet.Said("Server", "Langsam - höchstens eine Nachricht je Sekunde.", Raser.Protocol.Error))
             return
@@ -337,7 +337,7 @@ class Gateway {
     }
 
     // An alle Angemeldeten (außer skip).
-    undefined Broadcast(Raser.Packet m, Player skip) {
+    public undefined Broadcast(Raser.Packet m, Player skip) {
         byte frame[] = Raser.Wire.Frame(m)
         foreach (p in this.players) {
             if (p == skip || !p.Welcomed) { continue }
@@ -345,14 +345,14 @@ class Gateway {
         }
     }
 
-    undefined Reject(Player p, string reason) {
+    public undefined Reject(Player p, string reason) {
         Gateway.Log("abgelehnt (" + p.link.Peer + "): " + reason)
         p.link.Send(Raser.Packet.Line(Raser.Protocol.Reject, reason))
         p.link.Fail(reason)
     }
 
     // Wirft p hinaus (bad: vor dem Hello - dann ein Reject statt eines Kicks).
-    undefined Kick(Player p, string reason, defined bool beforeHello) {
+    public undefined Kick(Player p, string reason, defined bool beforeHello) {
         if (!p.link.IsOpen) { return }
         if (beforeHello) {
             this.Reject(p, reason)
@@ -364,7 +364,7 @@ class Gateway {
     }
 
     // Eine Verbindung ist zu: aus der Region, den anderen Bescheid sagen.
-    undefined Drop(Player p) {
+    public undefined Drop(Player p) {
         if (!p.Welcomed) { return }
         this.Save(p)
         this.regionServer.Leave(p)
@@ -378,25 +378,25 @@ class Gateway {
     }
 
     // Den Stand von p in die Datenbank (wenn er schon in der Welt ist).
-    undefined Save(Player p) {
+    public undefined Save(Player p) {
         if (p.replaced) { return }
         byte data[] = this.regionServer.SaveOf(p)
         if (data != undefined) { this.accounts.StoreSave(p.account, data) }
     }
 
     // Alle Stände (alle 10 s): ein Neustart des Servers verliert höchstens so viel.
-    undefined SaveAll() {
+    public undefined SaveAll() {
         foreach (p in this.players) { if (p.Welcomed) { this.Save(p) } }
     }
 
-    Player Find(string name) {
+    public Player Find(string name) {
         foreach (p in this.players) {
             if (p.Welcomed && p.link.IsOpen && p.name.ToLower() == name.ToLower()) { return p }
         }
         return undefined
     }
 
-    undefined Close() {
+    public undefined Close() {
         foreach (p in this.players) { p.link.Close() }
         this.listener.Close()
     }
@@ -404,15 +404,15 @@ class Gateway {
 
 // Führt einen geprüften Befehl aus (Rechte: Raser.Commands.Parse; geprüft wird hier, auf dem Server).
 class CommandRunner {
-    Gateway gateway
+    public Gateway gateway
 
     construct(Gateway gateway) { this.gateway = gateway }
 
-    undefined Answer(Player p, string text) { p.link.Send(Raser.Packet.Said("Server", text, Raser.Protocol.Answer)) }
+    public undefined Answer(Player p, string text) { p.link.Send(Raser.Packet.Said("Server", text, Raser.Protocol.Answer)) }
 
-    undefined Error(Player p, string text) { p.link.Send(Raser.Packet.Said("Server", text, Raser.Protocol.Error)) }
+    public undefined Error(Player p, string text) { p.link.Send(Raser.Packet.Said("Server", text, Raser.Protocol.Error)) }
 
-    undefined Run(Player p, string line) {
+    public undefined Run(Player p, string line) {
         var c = Raser.Commands.Parse(line, p.admin)
         if (!c.Ok) {
             this.Error(p, c.error)

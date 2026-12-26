@@ -11,36 +11,36 @@
 namespace Raser {
     // Ein Baustein der Einrichtung: Mitte (x, y), Ausdehnung entlang u (w) und quer (d), Höhe; was man dort tun kann.
     class InteriorPiece {
-        defined int kind
-        defined float x
-        defined float y
-        defined float ux            // die Richtung von w (Einheitsvektor)
-        defined float uy
-        defined float w
-        defined float d
-        defined float h
-        defined int use             // Raser.InteriorPiece.Buy ...
-        defined int variant
+        public defined int kind
+        public defined float x
+        public defined float y
+        public defined float ux            // die Richtung von w (Einheitsvektor)
+        public defined float uy
+        public defined float w
+        public defined float d
+        public defined float h
+        public defined int use             // Raser.InteriorPiece.Buy ...
+        public defined int variant
 
-        static readonly defined int Shelf = 1          // Regal mit Waren
-        static readonly defined int Counter = 2        // Theke mit Kasse
-        static readonly defined int Fridge = 3         // Kühlschrank (Getränke)
-        static readonly defined int NewsStand = 4      // Zeitungsständer
-        static readonly defined int Workbench = 5
-        static readonly defined int Lift = 6           // Hebebühne
-        static readonly defined int Cabinet = 7        // Werkzeugschrank
-        static readonly defined int Tyres = 8          // Reifenstapel
-        static readonly defined int Mailboxes = 9
-        static readonly defined int Stairs = 10        // Treppe nach oben (bis zur Decke)
-        static readonly defined int Door = 11          // eine Tür (Wohnung, Lager)
-        static readonly defined int Coffee = 12        // Kaffeeautomat
-        static readonly defined int Pallet = 13        // Palette mit Kartons (Lager)
-        static readonly defined int Snacks = 14        // niedriges Regal mit Süßem und Chips
+        public static readonly defined int Shelf = 1          // Regal mit Waren
+        public static readonly defined int Counter = 2        // Theke mit Kasse
+        public static readonly defined int Fridge = 3         // Kühlschrank (Getränke)
+        public static readonly defined int NewsStand = 4      // Zeitungsständer
+        public static readonly defined int Workbench = 5
+        public static readonly defined int Lift = 6           // Hebebühne
+        public static readonly defined int Cabinet = 7        // Werkzeugschrank
+        public static readonly defined int Tyres = 8          // Reifenstapel
+        public static readonly defined int Mailboxes = 9
+        public static readonly defined int Stairs = 10        // Treppe nach oben (bis zur Decke)
+        public static readonly defined int Door = 11          // eine Tür (Wohnung, Lager)
+        public static readonly defined int Coffee = 12        // Kaffeeautomat
+        public static readonly defined int Pallet = 13        // Palette mit Kartons (Lager)
+        public static readonly defined int Snacks = 14        // niedriges Regal mit Süßem und Chips
 
         // was man dort tun kann
-        static readonly defined int None = 0
-        static readonly defined int Buy = 1            // kaufen (der Laden des Gebäudes)
-        static readonly defined int Exit = 2           // hinaus
+        public static readonly defined int None = 0
+        public static readonly defined int Buy = 1            // kaufen (der Laden des Gebäudes)
+        public static readonly defined int Exit = 2           // hinaus
 
         construct(defined int kind, defined float x, defined float y, defined float ux, defined float uy, defined float w, defined float d, defined float h, defined int use) {
             this.kind = kind
@@ -56,7 +56,7 @@ namespace Raser {
         }
 
         // Liegt (x, y) im Grundriss des Bausteins (mit margin m Rand)?
-        defined bool Covers(defined float px, defined float py, defined float margin) {
+        public defined bool Covers(defined float px, defined float py, defined float margin) {
             float rx = px - this.x
             float ry = py - this.y
             float a = rx * this.ux + ry * this.uy
@@ -67,22 +67,22 @@ namespace Raser {
 
     // Ein Eingang: die Tür auf der Wand (x, y), die Normale nach außen, das Gebäude und was drin ist.
     class Entrance {
-        defined float x
-        defined float y
-        defined float nx
-        defined float ny
-        defined float half          // die halbe Breite der Tür
-        defined int model           // das Gebäude (Index in Raser.InteriorSite.models)
-        defined int shop            // Raser.ShopKind (0: kein Laden - ein Treppenhaus)
+        public defined float x
+        public defined float y
+        public defined float nx
+        public defined float ny
+        public defined float half          // die halbe Breite der Tür
+        public defined int model           // das Gebäude (Index in Raser.InteriorSite.models)
+        public defined int shop            // Raser.ShopKind (0: kein Laden - ein Treppenhaus)
 
         construct() { }
     }
 
     // Die Eingänge einer Kachel und ihre Gebäude (geplant wie im Voxelizer).
     class InteriorSite {
-        Tile tile
-        List<RoofModel> models
-        List<Entrance> entrances
+        public Tile tile
+        public List<RoofModel> models
+        public List<Entrance> entrances
 
         construct(Tile tile, defined int seed) {
             this.tile = tile
@@ -130,7 +130,7 @@ namespace Raser {
         }
 
         // Der nächste Eingang bis reach m vor (x, y) (der Spieler steht vor der Tür, nicht drin); undefined: keiner.
-        Entrance Near(defined float x, defined float y, defined float reach) {
+        public Entrance Near(defined float x, defined float y, defined float reach) {
             Entrance best = undefined
             float bd = reach
             foreach (e in this.entrances) {
@@ -151,7 +151,7 @@ namespace Raser {
 
     class Interiors {
         // Der Laden eines Gebäudes (Raser.ShopKind; 0: keiner).
-        static defined int ShopOf(RoofModel m) {
+        public static defined int ShopOf(RoofModel m) {
             if (m.kind == Raser.BuildingKinds.Fuel) { return Raser.ShopKind.Fuel }
             if (m.kind == Raser.BuildingKinds.Market) { return Raser.ShopKind.Market }
             if (m.kind == Raser.BuildingKinds.Kiosk) { return Raser.ShopKind.Kiosk }
@@ -162,25 +162,25 @@ namespace Raser {
 
     // Ein Innenraum: Boden (Ringe), Wände (Strecken), Fenster, Lampen, Einrichtung - fest je Gebäude (aus seiner ID).
     class InteriorPlan {
-        defined int shop                // Raser.ShopKind (0: Treppenhaus)
-        defined int building            // die ID des Gebäudes (der Laden)
-        defined float height            // lichte Höhe (m)
-        float floor[]                   // der Boden: ein Ring (kachel-lokal, m)
-        List<float> walls               // je Wand ax, ay, bx, by (die Innenseite; der Boden liegt links bei einem Ring gegen den Uhrzeigersinn)
-        List<float> windows             // je Fenster ax, ay, bx, by, z0, z1 (über dem Boden)
-        List<float> lamps               // je Lampe x, y
-        List<InteriorPiece> pieces
-        defined float doorX             // die Eingangstür (auf der Innenwand) und die Richtung hinein
-        defined float doorY
-        defined float inX
-        defined float inY
-        defined float startX            // wo der Spieler drin steht
-        defined float startY
-        defined int floorColor          // 0xRRGGBB
-        defined int floorColor2         // Fliesen im Wechsel (gleich: einfarbig)
-        defined int wallColor
-        defined int lowerColor          // der untere Teil der Wand (Ölsockel im Treppenhaus; gleich: einfarbig)
-        defined float tile              // Fliesen (m)
+        public defined int shop                // Raser.ShopKind (0: Treppenhaus)
+        public defined int building            // die ID des Gebäudes (der Laden)
+        public defined float height            // lichte Höhe (m)
+        public float floor[]                   // der Boden: ein Ring (kachel-lokal, m)
+        public List<float> walls               // je Wand ax, ay, bx, by (die Innenseite; der Boden liegt links bei einem Ring gegen den Uhrzeigersinn)
+        public List<float> windows             // je Fenster ax, ay, bx, by, z0, z1 (über dem Boden)
+        public List<float> lamps               // je Lampe x, y
+        public List<InteriorPiece> pieces
+        public defined float doorX             // die Eingangstür (auf der Innenwand) und die Richtung hinein
+        public defined float doorY
+        public defined float inX
+        public defined float inY
+        public defined float startX            // wo der Spieler drin steht
+        public defined float startY
+        public defined int floorColor          // 0xRRGGBB
+        public defined int floorColor2         // Fliesen im Wechsel (gleich: einfarbig)
+        public defined int wallColor
+        public defined int lowerColor          // der untere Teil der Wand (Ölsockel im Treppenhaus; gleich: einfarbig)
+        public defined float tile              // Fliesen (m)
 
         construct() {
             this.walls = new List<float>()
@@ -190,13 +190,13 @@ namespace Raser {
         }
 
         // Ein Wert in [0, 1) aus der ID und einem Salz.
-        defined float Rand(defined int salt) {
+        public defined float Rand(defined int salt) {
             int h = Raser.Fnv.Mix(Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.Start(), this.building), salt))
             return ((h >> 20) & 65535) / 65536.0
         }
 
         // Liegt (x, y) im Boden und frei von Einrichtung (Radius r)?
-        defined bool Free(defined float x, defined float y, defined float r) {
+        public defined bool Free(defined float x, defined float y, defined float r) {
             if (!Raser.Geo.Inside(this.floor, x, y)) { return false }
             for (int k = 0; k + 3 < this.walls.Count; k = k + 4) {
                 if (Raser.Geo.DistanceToSegment(x, y, this.walls[k], this.walls[k + 1], this.walls[k + 2], this.walls[k + 3]) < r) { return false }
@@ -208,7 +208,7 @@ namespace Raser {
         }
 
         // Der Baustein bis reach m von (x, y), an dem man etwas tun kann (use != None); undefined: keiner.
-        InteriorPiece Usable(defined float x, defined float y, defined float reach) {
+        public InteriorPiece Usable(defined float x, defined float y, defined float reach) {
             InteriorPiece best = undefined
             float bd = 1.0e30
             foreach (p in this.pieces) {
@@ -223,7 +223,7 @@ namespace Raser {
         }
 
         // Plant den Innenraum hinter dem Eingang e (des Gebäudes m) - fest aus der ID des Gebäudes.
-        static InteriorPlan Make(RoofModel m, Entrance e) {
+        public static InteriorPlan Make(RoofModel m, Entrance e) {
             var p = new Raser.InteriorPlan()
             p.shop = e.shop
             p.building = m.building.id
@@ -298,7 +298,7 @@ namespace Raser {
         }
 
         // Ein Rechteck im Rahmen der Tür (s von a bis b, t von 0 bis depth) als Ring gegen den Uhrzeigersinn.
-        static float[] Rect(InteriorPlan p, defined float ux, defined float uy, defined float a, defined float b, defined float t0, defined float t1) {
+        public static float[] Rect(InteriorPlan p, defined float ux, defined float uy, defined float a, defined float b, defined float t0, defined float t1) {
             float r[] = new float[8]
             float ss[] = [a, b, b, a]
             float ts[] = [t0, t0, t1, t1]
@@ -318,7 +318,7 @@ namespace Raser {
         }
 
         // Die Fenster des Erdgeschosses aus der Fassade, wo sie an eine Wand des Innenraums stoßen.
-        static undefined Windows(InteriorPlan p, RoofModel m) {
+        public static undefined Windows(InteriorPlan p, RoofModel m) {
             var panes = new List<float>()
             m.facade.Panes(m.building, m.groundVoxel, panes)
             float g = m.groundVoxel * 0.2
@@ -343,7 +343,7 @@ namespace Raser {
         }
 
         // Einen Baustein in den Raum stellen (s, t im Rahmen der Tür; along: w entlang der Tür-Wand, sonst quer) - nur, wenn er ganz im Boden steht.
-        static defined bool Put(InteriorPlan p, defined float ux, defined float uy, defined int kind, defined float s, defined float t, defined float w, defined float d, defined float h, defined bool along, defined int use) {
+        public static defined bool Put(InteriorPlan p, defined float ux, defined float uy, defined int kind, defined float s, defined float t, defined float w, defined float d, defined float h, defined bool along, defined int use) {
             float x = p.doorX + ux * s + p.inX * t
             float y = p.doorY + uy * s + p.inY * t
             float ax = ux
@@ -373,7 +373,7 @@ namespace Raser {
         }
 
         // Supermarkt: helle Fliesen, Kasse rechts der Tür, Regalreihen quer (alle 2,4 m, 1 m tief, 1,8 m hoch), hinten Kühlregale entlang der Wand.
-        static undefined Market(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
+        public static undefined Market(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
             p.floorColor = 0xDCDAD2
             p.floorColor2 = 0xC8C6BE
             p.tile = 0.6
@@ -388,7 +388,7 @@ namespace Raser {
         }
 
         // Tankstellen-Shop: Theke mit Kasse und Kaffeeautomat gegenüber der Tür, Snackregale davor, Kühlschränke an der Seite.
-        static undefined FuelShop(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
+        public static undefined FuelShop(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
             p.floorColor = 0xC4C0B6
             p.floorColor2 = 0xB2AEA4
             p.tile = 0.5
@@ -403,7 +403,7 @@ namespace Raser {
         }
 
         // Trinkhalle: Linoleum, die Theke quer durch den Raum (der Verkäufer dahinter), Regale an der Rückwand, Kühlschrank, Zeitungsständer an der Tür.
-        static undefined Kiosk(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
+        public static undefined Kiosk(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
             p.floorColor = 0x8C6E52
             p.floorColor2 = 0x8C6E52
             p.tile = 1.0
@@ -418,7 +418,7 @@ namespace Raser {
         }
 
         // Werkstatt: Beton mit Ölflecken, Hebebühne in der Mitte, Werkbank und Schrank an der Seite, Reifen in der Ecke, Theke an der Tür.
-        static undefined Workshop(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
+        public static undefined Workshop(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
             p.floorColor = 0x8E8C86
             p.floorColor2 = 0x84827C
             p.tile = 2.0
@@ -435,7 +435,7 @@ namespace Raser {
 
         // Treppenhaus: Terrazzo, unten Ölsockel (grün, gelb oder grau) und oben weiß, Briefkästen neben der Tür, hinten die Treppe nach oben und
         // an der Seite die Wohnungstür.
-        static undefined Staircase(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
+        public static undefined Staircase(InteriorPlan p, defined float ux, defined float uy, defined float s0, defined float s1, defined float t1) {
             p.floorColor = 0xB8B0A2
             p.floorColor2 = 0xA8A092
             p.tile = 0.4

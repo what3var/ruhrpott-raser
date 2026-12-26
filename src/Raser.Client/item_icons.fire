@@ -4,9 +4,9 @@
 #import "raser.core"
 
 class ItemIcons {
-    List<Framebuffer> images            // je Nummer das Bild (16 x 16, RGBA); Nummer 0: undefined
-    List<Framebuffer> ghosts            // dasselbe blass und grau (das Symbol im leeren Platz für Rucksack und Handy)
-    Framebuffer unknown
+    public List<Framebuffer> images            // je Nummer das Bild (16 x 16, RGBA); Nummer 0: undefined
+    public List<Framebuffer> ghosts            // dasselbe blass und grau (das Symbol im leeren Platz für Rucksack und Handy)
+    public Framebuffer unknown
 
     construct() {
         this.images = new List<Framebuffer>()
@@ -21,19 +21,19 @@ class ItemIcons {
     }
 
     // Das Bild zur Nummer (16 x 16).
-    Framebuffer Of(defined int icon) {
+    public Framebuffer Of(defined int icon) {
         if (icon > 0 && icon < this.images.Count) { return this.images[icon] }
         return this.unknown
     }
 
-    Framebuffer Ghost(defined int icon) {
+    public Framebuffer Ghost(defined int icon) {
         if (icon > 0 && icon < this.ghosts.Count) { return this.ghosts[icon] }
         return this.unknown
     }
 
     // Die Zeilen und die Palette eines Symbols als Bild.
     // ghost: alle Farben als blasses Grau.
-    static Framebuffer Paint(string rows[], string keys, defined int colors[], defined bool ghost) {
+    public static Framebuffer Paint(string rows[], string keys, defined int colors[], defined bool ghost) {
         byte px[] = new byte[16 * 16 * 4]
         px.Fill(0)
         for (int y = 0; y < 16 && y < rows.length; y++) {
@@ -58,7 +58,7 @@ class ItemIcons {
         return Framebuffer.FromPixels(16, 16, px)
     }
 
-    static Framebuffer Make(defined int icon, defined bool ghost) {
+    public static Framebuffer Make(defined int icon, defined bool ghost) {
         // Handy
         if (icon == 1) {
             string rows[] = ["................", "....kkkkkkkk....", "...kddddddddk...", "...kdkkkkkkdk...", "...kdkcbbbkdk...", "...kdkbcbbkdk...", "...kdkbbbbkdk...", "...kdkbbbbkdk...", "...kdkbbbbkdk...", "...kdkbbbbkdk...", "...kdkkkkkkdk...", "...kddddddddk...", "...kdddggdddk...", "...kddddddddk...", "....kkkkkkkk....", "................"]

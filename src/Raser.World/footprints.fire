@@ -9,10 +9,10 @@
 // Ziel ist, dass es stimmig aussieht, nicht die Außenmaße auf den Zentimeter.
 namespace Raser {
     class Footprints {
-        static readonly defined float Snap = 0.15          // so nah rasten Punkte ein (m)
-        static readonly defined float Kink = 0.05          // so wenig Knick fällt weg (m)
+        public static readonly defined float Snap = 0.15          // so nah rasten Punkte ein (m)
+        public static readonly defined float Kink = 0.05          // so wenig Knick fällt weg (m)
 
-        static undefined Clean(Tile tile) {
+        public static undefined Clean(Tile tile) {
             if (tile == undefined || tile.data == undefined || tile.data.buildings == undefined) { return }
             // die Gebäude mit Grundriss (geschrieben wird direkt in ihre Ringe)
             var bs = tile.data.buildings
@@ -124,10 +124,10 @@ namespace Raser {
             }
         }
 
-        static defined int Cell(defined int gx, defined int gy) { return gx * 73856093 + gy * 19349663 }
+        public static defined int Cell(defined int gx, defined int gy) { return gx * 73856093 + gy * 19349663 }
 
         // Doppelte Punkte und Knicke unter Kink weg (nie unter drei Punkte, nie geteilte Ecken); flags ab first: geteilt. undefined: nichts weg.
-        static float[] Simplify(float ring[], defined bool flags[], defined int first) {
+        public static float[] Simplify(float ring[], defined bool flags[], defined int first) {
             int n = ring.length / 2
             defined bool keep[n]
             for (int k = 0; k < n; k++) { keep[k] = true }

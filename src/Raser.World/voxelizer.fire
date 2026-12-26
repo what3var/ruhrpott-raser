@@ -12,44 +12,44 @@
 namespace Raser {
     // Was die Voxelisierung über ein Gebäude vorab berechnet.
     class RoofModel {
-        Building building
-        Box2 box
-        Facade facade           // Fenster und Türen (Raser.Facade, im Voxelizer geplant)
-        defined float dx        // Firstrichtung
-        defined float dy
-        defined float midAlong
-        defined float midAcross
-        defined float halfAlong
-        defined float halfAcross
-        defined int groundVoxel
-        defined bool pitched
-        defined int wallColor
-        defined int roofColor
+        public Building building
+        public Box2 box
+        public Facade facade           // Fenster und Türen (Raser.Facade, im Voxelizer geplant)
+        public defined float dx        // Firstrichtung
+        public defined float dy
+        public defined float midAlong
+        public defined float midAcross
+        public defined float halfAlong
+        public defined float halfAcross
+        public defined int groundVoxel
+        public defined bool pitched
+        public defined int wallColor
+        public defined int roofColor
         // das Aussehen (Raser.HouseStyle.Assign: aus Bautyp, Viertel und ID, also stabil)
-        defined int houseType       // Raser.HouseStyle.Small ...
-        defined int wallMaterial
-        defined int plinthColor     // Sockel (0: keiner)
-        defined int plinthVoxels    // seine Höhe über dem Boden-Voxel (Voxel)
-        defined int groundColor     // das Erdgeschoss in eigener Farbe (0: wie die Wand)
-        defined int trimColor       // Gesims über dem Erdgeschoss (0: keins)
-        defined int gableColor      // der Giebel über der Traufe verkleidet (0: wie die Wand)
-        defined int timberColor     // Fachwerk (0: keins)
-        defined int frameColor      // Fensterrahmen
-        defined int sillColor       // Fensterbänke (0: keine)
-        defined int doorColor       // Haustüren
-        defined int shutterColor    // Fensterläden (0: keine)
-        defined int balconyColor    // Brüstung der Balkone (0: keine Balkone)
-        defined bool dormers        // Gauben auf dem Steildach (nur im Netz, Raser.FarMesher.Dormers)
-        defined int setting         // der Ort (Raser.HouseStyle.Town, OldTown, Rural, Industrial ...)
-        defined int kind            // besondere Gebäude (Raser.BuildingKinds: Tankstelle, Markt, Parkhaus, Halle ...; 0: keins)
-        defined int facadeStyle     // Stil der Fassade, den die Art vorgibt (-1: nach der Nutzung)
-        defined int bandColor       // Werbeband, Blende des Tankstellendachs, Markise (0: keins)
-        defined bool canopy         // ein Dach auf Stützen (Überdachung, Tankstelle): nur Platte und Stützen in den Voxeln
-        defined bool sheds          // Sheddach auf der flachen Halle (nur im Netz)
-        float eaveRing[]        // Steildach: der Grundriss um den Dachüberstand nach außen versetzt (undefined: kein Überstand)
-        List<float> passages    // Durchfahrten (Torbögen): je Stück ax, ay, bx, by, halbe Breite, lichte Höhe, Stich des Bogens
-        float planes[]          // je Dachfläche: a, b, c (z = a x + b y + c), gültig (1) oder senkrecht (0)
-        float faceBoxes[]       // je Dachfläche: minX, minY, maxX, maxY
+        public defined int houseType       // Raser.HouseStyle.Small ...
+        public defined int wallMaterial
+        public defined int plinthColor     // Sockel (0: keiner)
+        public defined int plinthVoxels    // seine Höhe über dem Boden-Voxel (Voxel)
+        public defined int groundColor     // das Erdgeschoss in eigener Farbe (0: wie die Wand)
+        public defined int trimColor       // Gesims über dem Erdgeschoss (0: keins)
+        public defined int gableColor      // der Giebel über der Traufe verkleidet (0: wie die Wand)
+        public defined int timberColor     // Fachwerk (0: keins)
+        public defined int frameColor      // Fensterrahmen
+        public defined int sillColor       // Fensterbänke (0: keine)
+        public defined int doorColor       // Haustüren
+        public defined int shutterColor    // Fensterläden (0: keine)
+        public defined int balconyColor    // Brüstung der Balkone (0: keine Balkone)
+        public defined bool dormers        // Gauben auf dem Steildach (nur im Netz, Raser.FarMesher.Dormers)
+        public defined int setting         // der Ort (Raser.HouseStyle.Town, OldTown, Rural, Industrial ...)
+        public defined int kind            // besondere Gebäude (Raser.BuildingKinds: Tankstelle, Markt, Parkhaus, Halle ...; 0: keins)
+        public defined int facadeStyle     // Stil der Fassade, den die Art vorgibt (-1: nach der Nutzung)
+        public defined int bandColor       // Werbeband, Blende des Tankstellendachs, Markise (0: keins)
+        public defined bool canopy         // ein Dach auf Stützen (Überdachung, Tankstelle): nur Platte und Stützen in den Voxeln
+        public defined bool sheds          // Sheddach auf der flachen Halle (nur im Netz)
+        public float eaveRing[]        // Steildach: der Grundriss um den Dachüberstand nach außen versetzt (undefined: kein Überstand)
+        public List<float> passages    // Durchfahrten (Torbögen): je Stück ax, ay, bx, by, halbe Breite, lichte Höhe, Stich des Bogens
+        public float planes[]          // je Dachfläche: a, b, c (z = a x + b y + c), gültig (1) oder senkrecht (0)
+        public float faceBoxes[]       // je Dachfläche: minX, minY, maxX, maxY
 
         construct(Building b, defined int seed) {
             this.building = b
@@ -106,7 +106,7 @@ namespace Raser {
         }
 
         // Wie schmutzig: 0 sauber (35 %), 1 (35 %), 2 (20 %), 3 stark (10 %).
-        static defined int DirtLevel(defined int h) {
+        public static defined int DirtLevel(defined int h) {
             int p = (h & 1023) % 100
             if (p < 35) { return 0 }
             if (p < 70) { return 1 }
@@ -115,7 +115,7 @@ namespace Raser {
         }
 
         // Ziegel und Putz in leichten Varianten (aus ID und Seed, also stabil).
-        static defined int Variant(defined int color, defined int h) {
+        public static defined int Variant(defined int color, defined int h) {
             int pick = (h >> 33) & 3
             if (color == Raser.Palette.Brick) {
                 int options[] = [Raser.Palette.Brick, Raser.Palette.BrickDark, Raser.Palette.BrickLight, Raser.Palette.Brick]
@@ -128,24 +128,24 @@ namespace Raser {
             return color
         }
 
-        defined bool Contains(defined float x, defined float y) {
+        public defined bool Contains(defined float x, defined float y) {
             if (!this.box.Contains(x, y)) { return false }
             return Raser.Geo.Inside(this.building.footprint, x, y)
         }
 
-        static readonly defined float Overhang = 0.4    // Dachüberstand von Steildächern an Traufe und Ortgang (m)
+        public static readonly defined float Overhang = 0.4    // Dachüberstand von Steildächern an Traufe und Ortgang (m)
 
         // Die Höhe der Dachfläche an (x, y).
-        defined float RoofAt(defined float x, defined float y) {
+        public defined float RoofAt(defined float x, defined float y) {
             return this.RoofSurface(x, y, false)
         }
 
         // Die Dachfläche über den Grundriss hinaus fortgesetzt (für den Überstand: an der Traufe fällt sie weiter, am Ortgang läuft sie weiter).
-        defined float RoofOut(defined float x, defined float y) {
+        public defined float RoofOut(defined float x, defined float y) {
             return this.RoofSurface(x, y, true)
         }
 
-        defined float RoofSurface(defined float x, defined float y, defined bool outside) {
+        public defined float RoofSurface(defined float x, defined float y, defined bool outside) {
             Building b = this.building
             if (b.roofs.Count > 0) { return this.FacesAt(x, y) }
             if (!this.pitched) { return b.eaves }
@@ -175,7 +175,7 @@ namespace Raser {
         }
 
         // Aus LoD2-Dachflächen: die höchste Ebene, in deren Polygon der Punkt liegt; sonst die Ebene der nächsten Fläche, auf Traufe..First begrenzt.
-        defined float FacesAt(defined float x, defined float y) {
+        public defined float FacesAt(defined float x, defined float y) {
             Building b = this.building
             float best = -1.0e30
             bool found = false
@@ -203,7 +203,7 @@ namespace Raser {
             return Math.Clamp(nearHeight, b.ground, top)
         }
 
-        static defined float DistanceToRing(float poly[], defined float x, defined float y) {
+        public static defined float DistanceToRing(float poly[], defined float x, defined float y) {
             int n = poly.length / 3
             float best = 1.0e30
             int j = n - 1
@@ -257,20 +257,20 @@ namespace Raser {
         //     nahen Stufe (Raser.PropMesher), in jedem Winkel; Sträucher der Grünstreifen ebenso (Raser.Strips.Bushes)
         // 35: Tunnel (layer < 0) nicht als Belag auf dem Gelände (Raser.Tunnels: im Netz), Möbel nicht an Wegen im Tunnel; Durchfahrten aus
         //     tunnel=building_passage (der Import nimmt sie jetzt auf)
-        static readonly defined int Version = 35
-        static readonly defined float StoreyHeight = 2.8
+        public static readonly defined int Version = 35
+        public static readonly defined float StoreyHeight = 2.8
 
-        Tile tile
-        defined int seed
-        defined int overridesHash
-        defined int dataHash
-        List<RoofModel> models
-        List<Box2> roadBoxes
-        List<Box2> areaBoxes
+        public Tile tile
+        public defined int seed
+        public defined int overridesHash
+        public defined int dataHash
+        public List<RoofModel> models
+        public List<Box2> roadBoxes
+        public List<Box2> areaBoxes
         // die Props als gestempelte Modelle: das Modell (geteilt) und der Fußpunkt in Voxeln der Welt
-        List<VoxelModel> propModels
-        List<int> propAt                  // je Prop: x, y, z (Voxel der Welt) und der Index des Modells
-        defined float propTop             // die höchste Spitze (m)
+        public List<VoxelModel> propModels
+        public List<int> propAt                  // je Prop: x, y, z (Voxel der Welt) und der Index des Modells
+        public defined float propTop             // die höchste Spitze (m)
 
         // Wendet die Overrides auf die Kachel an (an Ort und Stelle) und bereitet die Merkmale vor.
         construct(Tile tile, OverrideSet overrides, defined int seed) {
@@ -306,12 +306,12 @@ namespace Raser {
             this.AddProps(this.tile, 0.0, 0.0)
         }
 
-        Dictionary<string, int> propIndex
+        public Dictionary<string, int> propIndex
 
         // Die Modelle der Props einer Kachel (gleiche Art, Höhe, Variante, Richtung: ein Modell) und ihre Fußpunkte: auf dem obersten Gelände-Voxel
         // ihrer Säule. (ox, oy): wo die Kachel `t` liegt, von dieser aus (m) - für die Nachbarn, deren Bäume über die Grenze ragen; von ihnen nur
         // die Props bis 12 m an dieser Kachel.
-        undefined AddProps(Tile t, defined float ox, defined float oy) {
+        public undefined AddProps(Tile t, defined float ox, defined float oy) {
             foreach (p in t.data.props) {
                 // Möbel, Spielgeräte und Pflanzen im öffentlichen Raum sind Modelle im Netz (Raser.Props.AsModel), keine Voxel
                 if (Raser.Props.AsModel(p.kind, p.source)) { continue }
@@ -320,7 +320,7 @@ namespace Raser {
         }
 
         // Ein Prop an (px, py) (kachel-lokal hier); t, ox, oy: die Kachel, aus deren Höhenraster der Fußpunkt kommt, und wo sie liegt.
-        undefined AddProp(Tile t, defined float ox, defined float oy, string kind, defined float pheight, defined int id, defined float angle, string detail, defined float px, defined float py) {
+        public undefined AddProp(Tile t, defined float ox, defined float oy, string kind, defined float pheight, defined int id, defined float angle, string detail, defined float px, defined float py) {
             int vx0 = this.tile.key.x * 1280
             int vy0 = this.tile.key.y * 1280
             if (px < -12.0 || py < -12.0 || px > 268.0 || py > 268.0) { return }
@@ -360,7 +360,7 @@ namespace Raser {
         }
 
         // Stempelt die Props in einen Chunk: nur in Luft (Gebäude und Gelände bleiben).
-        undefined StampProps(Chunk chunk) {
+        public undefined StampProps(Chunk chunk) {
             int kx = chunk.key.VoxelX
             int ky = chunk.key.VoxelY
             int kz = chunk.key.VoxelZ
@@ -391,7 +391,7 @@ namespace Raser {
                             if (mat == 0) { continue }
                             int dst = (x - kx) + ((y - ky) << 6) + ((below - kz) << 12)
                             if (mats[dst] > 8) { continue }          // Bauwerke bleiben
-                            mats[dst] = mat
+                            mats[dst] = mat$byte
                             cols[dst] = mc[src]
                             chunk.shapes.Remove(dst)
                         }
@@ -407,7 +407,7 @@ namespace Raser {
                             if (mat == 0) { continue }
                             int dst = (x - kx) + ((y - ky) << 6) + ((z - kz) << 12)
                             if (mats[dst] != 0) { continue }
-                            mats[dst] = mat
+                            mats[dst] = mat$byte
                             cols[dst] = mc[src]
                         }
                     }
@@ -416,13 +416,13 @@ namespace Raser {
         }
 
         // Die Höhe des Geländes an einem kachel-lokalen Punkt.
-        defined float TerrainAt(defined float x, defined float y) {
+        public defined float TerrainAt(defined float x, defined float y) {
             if (this.tile.heights == undefined) { return 0.0 }
             return this.tile.heights.At(x, y)
         }
 
         // Die Chunk-Ebenen (z), die die Kachel braucht: [unterste, oberste].
-        int[] ChunkLayers() {
+        public int[] ChunkLayers() {
             float low = 0.0
             float high = 0.0
             if (this.tile.heights != undefined) {
@@ -441,7 +441,7 @@ namespace Raser {
         }
 
         // Alle Chunk-Schlüssel der Kachel (20 x 20 Säulen x die Ebenen aus ChunkLayers).
-        List<ChunkKey> ChunkKeys() {
+        public List<ChunkKey> ChunkKeys() {
             var layers = this.ChunkLayers()
             var keys = new List<ChunkKey>()
             int cx0 = this.tile.key.x * 20
@@ -455,7 +455,7 @@ namespace Raser {
         }
 
         // Die Höhe einer Ecke über der Unterkante des Voxels k in Dritteln (0..3, Raser.Shape).
-        static defined int Quarter(defined float h, defined int k) {
+        public static defined int Quarter(defined float h, defined int k) {
             int q = Math.Round((h - k * 0.2) / 0.2 * 3.0)!int
             if (q < 0) { return 0 }
             if (q > 3) { return 3 }
@@ -463,17 +463,17 @@ namespace Raser {
         }
 
         // Das Voxel, in dem die höchste der vier Ecken liegt.
-        static defined int TopVoxel(defined float a, defined float b, defined float c, defined float d) {
+        public static defined int TopVoxel(defined float a, defined float b, defined float c, defined float d) {
             float m = Math.Max(Math.Max(a, b), Math.Max(c, d))
             return Math.Floor(m * 5.0 - 0.0001)!int
         }
 
         // Der Plan der Säulen der letzten Chunk-Säule (die Chunks einer Säule kommen nacheinander, siehe ChunkKeys).
-        ColumnPlan plan
-        defined int planX
-        defined int planY
+        public ColumnPlan plan
+        public defined int planX
+        public defined int planY
 
-        Chunk Generate(ChunkKey key) {
+        public Chunk Generate(ChunkKey key) {
             if (this.plan == undefined || this.planX != key.x || this.planY != key.y) {
                 this.plan = this.Plan(key.x, key.y)
                 this.planX = key.x
@@ -494,7 +494,7 @@ namespace Raser {
         // Kanten): eine Gerade, wenn sie höchstens 0,15 Voxel abweichen, sonst die Ecke am weitesten weg. Läuft der Grundriss mehrmals durch dieselbe
         // Säule (spitze Ecken, schmale Stellen), bleibt sie, wie das Raster sie sieht.
         // eaves: statt der Grundrisse die Ringe der Dachüberstände (RoofModel.eaveRing).
-        static undefined FitCuts(List<RoofModel> models, int owner[], defined int planOf[], defined int lx0, defined int ly0, defined bool eaves = false) {
+        public static undefined FitCuts(List<RoofModel> models, int owner[], defined int planOf[], defined int lx0, defined int ly0, defined bool eaves = false) {
             defined int hits[4356]
             defined int result[4356]
             var touched = new List<int>()
@@ -508,7 +508,7 @@ namespace Raser {
             }
         }
 
-        static undefined FitRing(float ring[], defined int m, int owner[], defined int planOf[], defined int lx0, defined int ly0, defined int hits[], defined int result[], List<int> touched, List<float> inner) {
+        public static undefined FitRing(float ring[], defined int m, int owner[], defined int planOf[], defined int lx0, defined int ly0, defined int hits[], defined int result[], List<int> touched, List<float> inner) {
             int n = ring.length / 2
             if (n < 3) { return }
             // in Voxeln relativ zur Chunk-Säule, minimal verschoben (nie genau auf einer Rasterlinie: keine Mehrdeutigkeit an Ecken)
@@ -637,7 +637,7 @@ namespace Raser {
         }
 
         // Einen Durchgang des Rings durch die Zelle (x, y) festhalten: Eintritt (ex, ey), Austritt (qx, qy) und die Punkte dazwischen im Voxel.
-        static undefined EmitCut(defined int x, defined int y, defined float ex, defined float ey, defined float qx, defined float qy, List<float> inner, defined bool ccw, defined int hits[], defined int result[], List<int> touched) {
+        public static undefined EmitCut(defined int x, defined int y, defined float ex, defined float ey, defined float qx, defined float qy, List<float> inner, defined bool ccw, defined int hits[], defined int result[], List<int> touched) {
             if (x < -1 || y < -1 || x > 64 || y > 64) { return }
             int cell = (y + 1) * 66 + (x + 1)
             if (hits[cell] == 0) { touched.Add(cell) }
@@ -681,7 +681,7 @@ namespace Raser {
         }
 
         // Fassade und Durchfahrten eines Gebäudes planen (Voxel und Netze gleich): wo eine Durchfahrt durch die Wand geht, sind keine Fenster und Türen.
-        static undefined PlanFacade(RoofModel model, List<Road> roads) {
+        public static undefined PlanFacade(RoofModel model, List<Road> roads) {
             model.facade = Raser.Facade.Plan(model.building, roads, model.facadeStyle)
             model.passages = Raser.Voxelizer.Passages(model.building, roads)
             if (model.passages.Count == 0) { return }
@@ -705,7 +705,7 @@ namespace Raser {
         // Die Durchfahrten eines Gebäudes: Straßen und Wege (Ebene 0), die den Grundriss ganz durchqueren (mindestens zwei Schnittpunkte), je
         // Stück im Grundriss ax, ay, bx, by, die halbe Breite (Fußweg ab 1,2 m), die lichte Höhe (Fußweg 3 m, sonst 4 m) und der Stich des Bogens
         // (Fußweg bis 1,2 m, sonst bis 1,5 m); nur, wenn das Gebäude einen Meter höher ist als der Durchgang.
-        static List<float> Passages(Building b, List<Road> roads) {
+        public static List<float> Passages(Building b, List<Road> roads) {
             var out = new List<float>()
             float ring[] = b.footprint
             if (ring == undefined || roads == undefined) { return out }
@@ -784,7 +784,7 @@ namespace Raser {
         }
 
         // Der Abstand eines Punkts zur Achse des Stücks q (über die Enden hinaus um 0,5 m verlängert, damit die Wände ganz geöffnet sind).
-        static defined float PassageDistance(List<float> p, defined int q, defined float x, defined float y) {
+        public static defined float PassageDistance(List<float> p, defined int q, defined float x, defined float y) {
             float ax = p[q]
             float ay = p[q + 1]
             float ex = p[q + 2] - ax
@@ -799,13 +799,13 @@ namespace Raser {
         }
 
         // Die Höhe eines Türbogens (absolut, m) an der Stelle off im Türplatz: vom Kämpfer spring aus ein Segment mit 35 cm Stich.
-        static defined float DoorArch(defined float spring, defined float off, defined float half) {
+        public static defined float DoorArch(defined float spring, defined float off, defined float half) {
             float t = Math.Clamp(off / half, -1.0, 1.0)
             return spring + 0.35 * Math.Sqrt(Math.Max(1.0 - t * t, 0.0))
         }
 
         // Die Höhe des Bogens (über dem Boden) im Abstand d von der Achse: bis zum Kämpfer gerade, darüber eine halbe Ellipse.
-        static defined float ArchAt(List<float> p, defined int q, defined float d) {
+        public static defined float ArchAt(List<float> p, defined int q, defined float d) {
             float half = p[q + 4]
             float height = p[q + 5]
             float rise = p[q + 6]
@@ -817,7 +817,7 @@ namespace Raser {
         // 5 Rahmen von Schaufenstern (Metall, dunkel). inStorey: die Lage im Geschoss,
         // rel: über dem Boden des Gebäudes (ein Voxel über dem Erdgeschoss-Voxel, für das ganze Gebäude gleich - sonst treppen Brüstungen und
         // Türschwellen mit dem Gelände), top: das Dach-Voxel.
-        static defined int Opening(defined int kindFramed, defined int inStorey, defined int rel, defined int vz, defined int top) {
+        public static defined int Opening(defined int kindFramed, defined int inStorey, defined int rel, defined int vz, defined int top) {
             int kind = kindFramed & 127
             bool mullion = (kindFramed & Raser.Facade.Frame) != 0
             // die Rahmen ringsum: die äußeren Säulen und die oberste und unterste Lage (4: Holz weiß, 5: Metall dunkel)
@@ -844,7 +844,7 @@ namespace Raser {
         // Alle Lagen werden aus dem kachel-lokalen Voxel-Index gerechnet ((lx + 0,5) * 0,2), damit jeder Chunk dieselbe Säule gleich sieht.
         // Grundrisse und Flächen werden zeilenweise gerastert (Schnittpunkte der Zeile mit dem Ring, Gerade-Ungerade wie Geo.Inside),
         // Straßen segmentweise (nur die Säulen im Rechteck um das Segment).
-        ColumnPlan Plan(defined int cx, defined int cy) {
+        public ColumnPlan Plan(defined int cx, defined int cy) {
             var plan = new Raser.ColumnPlan()
             int lx0 = cx * 64 - this.tile.key.VoxelX
             int ly0 = cy * 64 - this.tile.key.VoxelY
@@ -862,7 +862,7 @@ namespace Raser {
             // Geländehöhen an den 65 x 65 Ecken.
             float[32] corners[4225]
             for (int j = 0; j <= 64; j++) {
-                for (int i = 0; i <= 64; i++) { corners[j * 65 + i] = this.TerrainAt((lx0 + i) * 0.2, (ly0 + j) * 0.2) }
+                for (int i = 0; i <= 64; i++) { corners[j * 65 + i] = this.TerrainAt((lx0 + i) * 0.2, (ly0 + j) * 0.2)$float[32] }
             }
 
             // Welches Gebäude in welcher Säule steht (-1: keins); eine Spalte und Zeile Rand rundherum für die Wände. Bei Überlappung gewinnt die kleinere ID (unabhängig von der Reihenfolge der Merkmale).
@@ -989,7 +989,7 @@ namespace Raser {
                             if (r.width < roadWidth[k] || (r.width == roadWidth[k] && r.id >= roadId[k])) { continue }
                             float px = (lx0 + i + 0.5) * 0.2
                             if (Raser.Geo.DistanceToSegment(px, py, ax, ay, bx, by) <= hw) {
-                                roadWidth[k] = r.width
+                                roadWidth[k] = r.width$float[32]
                                 roadId[k] = r.id
                                 roadMaterial[k] = r.surface!int
                                 roadColor[k] = r.color
@@ -1296,7 +1296,7 @@ namespace Raser {
         }
 
         // Die erste Säule (ab first), deren Mitte (lx0 + i + 0,5) * 0,2 nicht links von x liegt.
-        static defined int FirstColumn(defined float x, defined int lx0, defined int first) {
+        public static defined int FirstColumn(defined float x, defined int lx0, defined int first) {
             int i = Math.Ceiling(x * 5.0 - 0.5)!int - lx0
             // genau prüfen, wie Geo.Inside es täte (Rundung der Formel oben)
             while ((lx0 + i - 1 + 0.5) * 0.2 >= x) { i = i - 1 }
@@ -1311,77 +1311,77 @@ namespace Raser {
     // Gebäude: top = Dach-Voxel, ground = Boden, material/color das Dach, below/belowColor die Wand, flags Bit 0 = Wand, Bit 1 = Fensterspalte.
     // floor: das oberste Voxel des Geländes in der Säule (unter Gebäuden das Fundament).
     class ColumnPlan {
-        int kind[4096]
-        int top[4096]
-        int shape[4096]
-        int material[4096]
-        int color[4096]
-        int below[4096]
-        int belowColor[4096]
-        int ground[4096]
-        int cellar[4096]        // Gebäude: das unterste Voxel des untersten Kellers (= ground ohne Keller)
-        defined float rc0[4096]         // Gebäude: die Dachhöhen an den vier Ecken der Säule (m) - je Lage eine eigene Form
-        defined float rc1[4096]
-        defined float rc2[4096]
-        defined float rc3[4096]
-        defined int planShape[4096]     // Gebäude: die Grundriss-Form der Säule (Raser.Plan, 0: voll) - für alle Voxel über dem Sockel
-        defined int plinth[4096]        // Gebäude mit Grundriss-Form: das oberste Voxel des Sockels (die Geländeoberfläche)
-        defined int plinthShape[4096]   // und seine Eckhöhen (wie das Gelände daneben)
-        defined int roofLow[4096]       // Gebäude: ab hier bis unter das Dach-Voxel voll mit Dachmaterial (steile Dächer)
-        int floor[4096]
-        int flags[4096]
-        defined int groundKind[4096]    // Wände: was im Erdgeschoss in der Säule ist (Raser.Facade: Fenster, Schaufenster, Tür ...)
-        defined int upperKind[4096]     // und darüber
-        defined bool thick[4096]        // Wand zwei Voxel dick (flags & 4: die innere Lage)
-        defined bool hall[4096]         // Pavillon: ein Raum ohne Zwischendecken (hinter den hohen Scheiben)
-        defined int archKind[4096]      // Kirchen-Öffnung in der Wandsäule (Raser.Facade.Lancet, Portal, Louvre; 0: keine)
-        defined float archLow[4096]     // Unterkante, Kämpfer, Stich (m), Lage im Platz, halbe Breite, Achse (-1: schräge Wand) und Richtung
-        defined float archSpring[4096]
-        defined float archRise[4096]
-        defined float archOffset[4096]
-        defined float archHalf[4096]
-        defined int archAxis[4096]
-        defined float archSign[4096]
-        defined int doorAxis[4096]      // Haustür mit Bogen: Achse (-2: keine, -1: schräge Wand), Lage im Türplatz, halbe Breite, Richtung
-        defined float doorOffset[4096]
-        defined float doorHalf[4096]
-        defined float doorSign[4096]
-        defined float passCenter[4096]  // Durchfahrt: die Höhe des Bogens über der Säulenmitte (m, absolut; 0: keine)
-        defined float passEdge0[4096]   // an den Rändern der Säule quer zum Weg (u = 0 und u = 1)
-        defined float passEdge1[4096]
-        defined int passAxis[4096]      // die Achse des Bogens (Raser.Plan.Elevation; -1: schräger Weg, der Bogen treppt)
-        defined int groundSlot[4096]    // welches Fenster (Lauf und Platz, Raser.Facade) - ob abends Licht dahinter brennt, ist je Fenster gleich
-        defined int upperSlot[4096]
-        defined int building[4096]      // die ID des Gebäudes der Säule
-        defined int stair[4096]         // Gelände: Stufen vor einer Tür bis zu diesem Voxel (0: keine)
-        defined int eaveTop[4096]       // Gelände: ein Dachüberstand darüber - das oberste Voxel (0: keiner), das unterste, Form, Material, Farbe
-        defined int eaveLow[4096]
-        defined int eaveShape[4096]
-        defined int eaveMaterial[4096]
-        defined int eaveColor[4096]
-        defined int eavePlan[4096]      // Grundriss-Form am Rand des Überstands
-        defined bool eaveFull[4096]     // Gebäude mit Überstand: das Dach über der Wand voll (die Schnitte der Wand gelten nur darunter)
+        public int kind[4096]
+        public int top[4096]
+        public int shape[4096]
+        public int material[4096]
+        public int color[4096]
+        public int below[4096]
+        public int belowColor[4096]
+        public int ground[4096]
+        public int cellar[4096]        // Gebäude: das unterste Voxel des untersten Kellers (= ground ohne Keller)
+        public defined float rc0[4096]         // Gebäude: die Dachhöhen an den vier Ecken der Säule (m) - je Lage eine eigene Form
+        public defined float rc1[4096]
+        public defined float rc2[4096]
+        public defined float rc3[4096]
+        public defined int planShape[4096]     // Gebäude: die Grundriss-Form der Säule (Raser.Plan, 0: voll) - für alle Voxel über dem Sockel
+        public defined int plinth[4096]        // Gebäude mit Grundriss-Form: das oberste Voxel des Sockels (die Geländeoberfläche)
+        public defined int plinthShape[4096]   // und seine Eckhöhen (wie das Gelände daneben)
+        public defined int roofLow[4096]       // Gebäude: ab hier bis unter das Dach-Voxel voll mit Dachmaterial (steile Dächer)
+        public int floor[4096]
+        public int flags[4096]
+        public defined int groundKind[4096]    // Wände: was im Erdgeschoss in der Säule ist (Raser.Facade: Fenster, Schaufenster, Tür ...)
+        public defined int upperKind[4096]     // und darüber
+        public defined bool thick[4096]        // Wand zwei Voxel dick (flags & 4: die innere Lage)
+        public defined bool hall[4096]         // Pavillon: ein Raum ohne Zwischendecken (hinter den hohen Scheiben)
+        public defined int archKind[4096]      // Kirchen-Öffnung in der Wandsäule (Raser.Facade.Lancet, Portal, Louvre; 0: keine)
+        public defined float archLow[4096]     // Unterkante, Kämpfer, Stich (m), Lage im Platz, halbe Breite, Achse (-1: schräge Wand) und Richtung
+        public defined float archSpring[4096]
+        public defined float archRise[4096]
+        public defined float archOffset[4096]
+        public defined float archHalf[4096]
+        public defined int archAxis[4096]
+        public defined float archSign[4096]
+        public defined int doorAxis[4096]      // Haustür mit Bogen: Achse (-2: keine, -1: schräge Wand), Lage im Türplatz, halbe Breite, Richtung
+        public defined float doorOffset[4096]
+        public defined float doorHalf[4096]
+        public defined float doorSign[4096]
+        public defined float passCenter[4096]  // Durchfahrt: die Höhe des Bogens über der Säulenmitte (m, absolut; 0: keine)
+        public defined float passEdge0[4096]   // an den Rändern der Säule quer zum Weg (u = 0 und u = 1)
+        public defined float passEdge1[4096]
+        public defined int passAxis[4096]      // die Achse des Bogens (Raser.Plan.Elevation; -1: schräger Weg, der Bogen treppt)
+        public defined int groundSlot[4096]    // welches Fenster (Lauf und Platz, Raser.Facade) - ob abends Licht dahinter brennt, ist je Fenster gleich
+        public defined int upperSlot[4096]
+        public defined int building[4096]      // die ID des Gebäudes der Säule
+        public defined int stair[4096]         // Gelände: Stufen vor einer Tür bis zu diesem Voxel (0: keine)
+        public defined int eaveTop[4096]       // Gelände: ein Dachüberstand darüber - das oberste Voxel (0: keiner), das unterste, Form, Material, Farbe
+        public defined int eaveLow[4096]
+        public defined int eaveShape[4096]
+        public defined int eaveMaterial[4096]
+        public defined int eaveColor[4096]
+        public defined int eavePlan[4096]      // Grundriss-Form am Rand des Überstands
+        public defined bool eaveFull[4096]     // Gebäude mit Überstand: das Dach über der Wand voll (die Schnitte der Wand gelten nur darunter)
         // das Aussehen der Wandsäule (Raser.HouseStyle, aus dem RoofModel): Sockel (Voxel über dem Boden, Farbe), Erdgeschoss, Gesims, Giebel
         // (ab diesem Voxel), Fachwerk (Farbe; Lage im Wandstück zwischen den Fenstern und seine Breite in Voxeln, -1: im Fensterplatz)
-        defined int plinthN[4096]
-        defined int plinthCol[4096]
-        defined int groundCol[4096]
-        defined int trimCol[4096]
-        defined int gableFrom[4096]
-        defined int gableCol[4096]
-        defined int timberCol[4096]
-        defined int timberP[4096]
-        defined int timberW[4096]
-        defined int canopyKind[4096]    // Dach auf Stützen: 1 frei unter der Platte, 2 eine Stütze (Raser.RoofModel.canopy)
-        defined bool pillar[4096]       // Parkhaus: eine Stütze innen (alle 5 m)
-        defined int storey
-        defined int highest
+        public defined int plinthN[4096]
+        public defined int plinthCol[4096]
+        public defined int groundCol[4096]
+        public defined int trimCol[4096]
+        public defined int gableFrom[4096]
+        public defined int gableCol[4096]
+        public defined int timberCol[4096]
+        public defined int timberP[4096]
+        public defined int timberW[4096]
+        public defined int canopyKind[4096]    // Dach auf Stützen: 1 frei unter der Platte, 2 eine Stütze (Raser.RoofModel.canopy)
+        public defined bool pillar[4096]       // Parkhaus: eine Stütze innen (alle 5 m)
+        public defined int storey
+        public defined int highest
 
         construct() { this.highest = -1000000 }
 
         // Die Farbe des Wand-Voxels vz in Säule c (ground: Boden-Voxel, top: Dach-Voxel): die Wandfarbe des Gebäudes, außen mit Sockel, Erdgeschoss,
         // Gesims, Giebel und Fachwerk; unter der Traufe und am Fuß ohne Sockel eine Stufe schmutziger (Regen, Spritzwasser).
-        defined int WallColor(defined int c, defined int vz, defined int ground, defined int top) {
+        public defined int WallColor(defined int c, defined int vz, defined int ground, defined int top) {
             int col = this.belowColor[c]
             if ((this.flags[c] & 4) != 0) { return col }
             int rel = vz - ground
@@ -1431,7 +1431,7 @@ namespace Raser {
         }
 
         // Eine Nachbarsäule ohne Gebäude (Gelände), -1: keine im Chunk.
-        defined int GroundNeighbor(defined int c) {
+        public defined int GroundNeighbor(defined int c) {
             int x = c & 63
             int y = c >> 6
             if (x > 0 && this.kind[c - 1] == 0) { return c - 1 }
@@ -1441,7 +1441,7 @@ namespace Raser {
             return -1
         }
 
-        undefined Fill(Chunk chunk) {
+        public undefined Fill(Chunk chunk) {
             int vz0 = chunk.key.VoxelZ
             if (this.highest < vz0) { return }      // alles liegt unter diesem Chunk: nur Luft
             chunk.Allocate()
@@ -1465,18 +1465,18 @@ namespace Raser {
                         int depth = top - (vz0 + z)
                         if (depth == 0) {
                             if (Raser.Shape.IsEmpty(this.shape[c])) { continue }      // die Oberfläche liegt auf der Unterkante: Luft
-                            chunk.materials[i] = this.material[c]
-                            chunk.colors[i] = this.color[c]
+                            chunk.materials[i] = this.material[c]$byte
+                            chunk.colors[i] = this.color[c]$byte
                             if (this.shape[c] != 255) { chunk.shapes[i] = this.shape[c] }
                         } else if (depth <= 2) {
-                            chunk.materials[i] = this.below[c]
-                            chunk.colors[i] = this.belowColor[c]
+                            chunk.materials[i] = this.below[c]$byte
+                            chunk.colors[i] = this.belowColor[c]$byte
                         } else if (depth <= 10) {
-                            chunk.materials[i] = soil
-                            chunk.colors[i] = soilColor
+                            chunk.materials[i] = soil$byte
+                            chunk.colors[i] = soilColor$byte
                         } else {
-                            chunk.materials[i] = rock
-                            chunk.colors[i] = rockColor
+                            chunk.materials[i] = rock$byte
+                            chunk.colors[i] = rockColor$byte
                         }
                     }
                     // der Dachüberstand: je Lage mit der Form aus den Eckhöhen der fortgesetzten Dachfläche (wie das Dach selbst)
@@ -1487,8 +1487,8 @@ namespace Raser {
                             int ls = this.eaveShape[c]
                             if (vz < et) { ls = Raser.Shape.Make(Raser.Voxelizer.Quarter(this.rc0[c], vz), Raser.Voxelizer.Quarter(this.rc1[c], vz), Raser.Voxelizer.Quarter(this.rc2[c], vz), Raser.Voxelizer.Quarter(this.rc3[c], vz)) }
                             if (Raser.Shape.IsEmpty(ls)) { continue }
-                            chunk.materials[i] = this.eaveMaterial[c]
-                            chunk.colors[i] = this.eaveColor[c]
+                            chunk.materials[i] = this.eaveMaterial[c]$byte
+                            chunk.colors[i] = this.eaveColor[c]$byte
                             if (ls != 255) { chunk.shapes[i] = ls }
                             if (this.eavePlan[c] != 0) { chunk.plans[i] = this.eavePlan[c] }
                         }
@@ -1498,15 +1498,15 @@ namespace Raser {
                     if (st > top) {
                         for (int vz = Math.Max(top + 1, vz0); vz <= st && vz < vz0 + 64; vz++) {
                             int i = c + ((vz - vz0) << 12)
-                            chunk.materials[i] = concrete
-                            chunk.colors[i] = concreteColor
+                            chunk.materials[i] = concrete$byte
+                            chunk.colors[i] = concreteColor$byte
                         }
                         if (top >= vz0 && top < vz0 + 64) {
                             // das Gelände darunter voll, damit die Stufe nicht auf einer Schräge schwebt
                             chunk.shapes.Remove(c + ((top - vz0) << 12))
                             if (chunk.materials[c + ((top - vz0) << 12)] == 0) {
-                                chunk.materials[c + ((top - vz0) << 12)] = this.material[c]
-                                chunk.colors[c + ((top - vz0) << 12)] = this.color[c]
+                                chunk.materials[c + ((top - vz0) << 12)] = this.material[c]$byte
+                                chunk.colors[c + ((top - vz0) << 12)] = this.color[c]$byte
                             }
                         }
                     }
@@ -1538,8 +1538,8 @@ namespace Raser {
                             pcol = this.belowColor[c]
                         }
                         if (vz == ground) {
-                            chunk.materials[i] = Raser.Material.Paving!int
-                            chunk.colors[i] = Raser.Palette.Sidewalk
+                            chunk.materials[i] = Raser.Material.Paving!int$byte
+                            chunk.colors[i] = Raser.Palette.Sidewalk$byte
                             continue
                         }
                         if (zb + 0.2 <= lo + 0.0001) { continue }
@@ -1547,39 +1547,39 @@ namespace Raser {
                             float f0 = Math.Clamp((e0 - zb) / 0.2, 0.0, 1.0)
                             float f1 = Math.Clamp((e1 - zb) / 0.2, 0.0, 1.0)
                             if (f0 >= 1.0 && f1 >= 1.0) { continue }
-                            chunk.materials[i] = pm
-                            chunk.colors[i] = pcol
+                            chunk.materials[i] = pm$byte
+                            chunk.colors[i] = pcol$byte
                             if (f0 > 0.0 || f1 > 0.0) { chunk.plans[i] = Raser.Plan.Elevation(this.passAxis[c], Raser.Plan.RimOf(0.0, f0), Raser.Plan.RimOf(1.0, f1)) }
                             continue
                         }
                         if (zb < hi && zb + 0.1 < pc) { continue }
                         if (!wall && zb < hi + 0.4) {
-                            chunk.materials[i] = pm
-                            chunk.colors[i] = pcol
+                            chunk.materials[i] = pm$byte
+                            chunk.colors[i] = pcol$byte
                             continue
                         }
                     }
                     if (vz < ground && vz >= cellar) {
                         // Keller: das Gelände ist ausgehoben, die Außenwand läuft durch, je Geschoss eine Decke
                         if (wall) {
-                            chunk.materials[i] = this.below[c]
-                            chunk.colors[i] = this.WallColor(c, vz, ground, top)
+                            chunk.materials[i] = this.below[c]$byte
+                            chunk.colors[i] = this.WallColor(c, vz, ground, top)$byte
                         } else if ((vz - cellar) % this.storey == 0) {
-                            chunk.materials[i] = concrete
-                            chunk.colors[i] = concreteColor
+                            chunk.materials[i] = concrete$byte
+                            chunk.colors[i] = concreteColor$byte
                         }
                         continue
                     }
                     if (vz < ground) {
                         if (vz >= cellar - 1 || vz > floor) {
-                            chunk.materials[i] = concrete           // Fundament (auch wo das Gelände tiefer liegt)
-                            chunk.colors[i] = concreteColor
+                            chunk.materials[i] = concrete$byte           // Fundament (auch wo das Gelände tiefer liegt)
+                            chunk.colors[i] = concreteColor$byte
                         } else if (bottom - vz <= 10) {
-                            chunk.materials[i] = soil
-                            chunk.colors[i] = soilColor
+                            chunk.materials[i] = soil$byte
+                            chunk.colors[i] = soilColor$byte
                         } else {
-                            chunk.materials[i] = rock
-                            chunk.colors[i] = rockColor
+                            chunk.materials[i] = rock$byte
+                            chunk.colors[i] = rockColor$byte
                         }
                         continue
                     }
@@ -1587,23 +1587,23 @@ namespace Raser {
                     if (cpk != 0 && vz < top - 1) {
                         // unter dem Dach auf Stützen: frei (am Boden das Gelände als Pflaster), nur die Stützen
                         if (cpk == 2) {
-                            chunk.materials[i] = concrete
-                            chunk.colors[i] = concreteColor
+                            chunk.materials[i] = concrete$byte
+                            chunk.colors[i] = concreteColor$byte
                         } else if (vz <= floor) {
-                            chunk.materials[i] = Raser.Material.Paving!int
-                            chunk.colors[i] = Raser.Palette.Sidewalk
+                            chunk.materials[i] = Raser.Material.Paving!int$byte
+                            chunk.colors[i] = Raser.Palette.Sidewalk$byte
                         }
                         continue
                     }
                     if (this.pillar[c] && vz < top) {
-                        chunk.materials[i] = concrete
-                        chunk.colors[i] = concreteColor
+                        chunk.materials[i] = concrete$byte
+                        chunk.colors[i] = concreteColor$byte
                         continue
                     }
                     if (vz == top) {
                         if (Raser.Shape.IsEmpty(this.shape[c])) { continue }          // die Fläche liegt auf der Unterkante: Luft
-                        chunk.materials[i] = this.material[c]
-                        chunk.colors[i] = this.color[c]
+                        chunk.materials[i] = this.material[c]$byte
+                        chunk.colors[i] = this.color[c]$byte
                         if (this.shape[c] != 255) { chunk.shapes[i] = this.shape[c] }
                         continue
                     }
@@ -1612,8 +1612,8 @@ namespace Raser {
                         // unter dem Dach-Voxel: jede Lage mit ihrer eigenen Form aus den Eckhöhen (so schließt die Fläche lückenlos)
                         int ls = Raser.Shape.Make(Raser.Voxelizer.Quarter(this.rc0[c], vz), Raser.Voxelizer.Quarter(this.rc1[c], vz), Raser.Voxelizer.Quarter(this.rc2[c], vz), Raser.Voxelizer.Quarter(this.rc3[c], vz))
                         if (Raser.Shape.IsEmpty(ls)) { continue }
-                        chunk.materials[i] = this.material[c]
-                        chunk.colors[i] = this.color[c]
+                        chunk.materials[i] = this.material[c]$byte
+                        chunk.colors[i] = this.color[c]$byte
                         if (ls != 255) { chunk.shapes[i] = ls }
                         continue
                     }
@@ -1643,8 +1643,8 @@ namespace Raser {
                         // (Raser.Facade.Panes, vernetzt in Raser.FarMesher.Windows) - glatt auch in schrägen und runden Wänden
                         if (open != 0 && this.thick[c]) { continue }
                         if (open == 1) {
-                            chunk.materials[i] = glass
-                            chunk.colors[i] = glassColor
+                            chunk.materials[i] = glass$byte
+                            chunk.colors[i] = glassColor$byte
                             // abends Licht dahinter: in gut einem Drittel der Wohnungen, in den meisten Läden (je Fenster und Geschoss gleich)
                             int storeyNo = (vz - ground) / this.storey
                             int slot = this.upperSlot[c]
@@ -1653,26 +1653,26 @@ namespace Raser {
                                 slot = this.groundSlot[c]
                                 if ((kind & 127) == Raser.Facade.Shop || (kind & 127) == Raser.Facade.GlassDoor) { chance = 0.8 }
                             }
-                            if (Raser.Props.Rand(this.building[c], slot, storeyNo) < chance) { chunk.colors[i] = Raser.Palette.GlassLit }
+                            if (Raser.Props.Rand(this.building[c], slot, storeyNo) < chance) { chunk.colors[i] = Raser.Palette.GlassLit$byte }
                         } else if (open == 2) {
-                            chunk.materials[i] = Raser.Material.Wood!int
-                            chunk.colors[i] = Raser.Palette.Wood + 64
+                            chunk.materials[i] = Raser.Material.Wood!int$byte
+                            chunk.colors[i] = (Raser.Palette.Wood + 64)$byte
                         } else if (open == 3) {
-                            chunk.materials[i] = Raser.Material.Metal!int
-                            chunk.colors[i] = Raser.Palette.Metal + 32
+                            chunk.materials[i] = Raser.Material.Metal!int$byte
+                            chunk.colors[i] = (Raser.Palette.Metal + 32)$byte
                         } else if (open == 4) {
-                            chunk.materials[i] = Raser.Material.Wood!int
-                            chunk.colors[i] = Raser.Palette.Plaster
+                            chunk.materials[i] = Raser.Material.Wood!int$byte
+                            chunk.colors[i] = Raser.Palette.Plaster$byte
                         } else if (open == 5) {
-                            chunk.materials[i] = Raser.Material.Metal!int
-                            chunk.colors[i] = Raser.Palette.Metal + 64
+                            chunk.materials[i] = Raser.Material.Metal!int$byte
+                            chunk.colors[i] = (Raser.Palette.Metal + 64)$byte
                         } else {
-                            chunk.materials[i] = this.below[c]
-                            chunk.colors[i] = this.WallColor(c, vz, ground, top)
+                            chunk.materials[i] = this.below[c]$byte
+                            chunk.colors[i] = this.WallColor(c, vz, ground, top)$byte
                         }
                     } else if (inStorey == 0 && (vz == ground || !this.hall[c])) {
-                        chunk.materials[i] = concrete
-                        chunk.colors[i] = concreteColor
+                        chunk.materials[i] = concrete$byte
+                        chunk.colors[i] = concreteColor$byte
                     }
                 }
                 // die Grundriss-Form der Säule für alles über dem Gelände (Wand, Fenster, Dach); bis zur Geländeoberfläche bleibt die Säule voll - ein
@@ -1690,8 +1690,8 @@ namespace Raser {
                         // oben sieht man ihn nur als Boden neben der Wand: der Belag des Geländes daneben (sonst Zacken in Wandfarbe am Fuß)
                         int nb = this.GroundNeighbor(c)
                         if (nb >= 0 && chunk.materials[ip] != 0) {
-                            chunk.materials[ip] = this.material[nb]
-                            chunk.colors[ip] = this.color[nb]
+                            chunk.materials[ip] = this.material[nb]$byte
+                            chunk.colors[ip] = this.color[nb]$byte
                         }
                     }
                     for (int z = 0; z <= zEnd; z++) {

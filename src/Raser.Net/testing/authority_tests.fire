@@ -3,7 +3,7 @@
 #import "testing"
 
 class AuthorityTests {
-    static Raser.Packet Round(Raser.Packet p) {
+    public static Raser.Packet Round(Raser.Packet p) {
         byte frame[] = Raser.Wire.Frame(p)
         var frames = new Raser.FrameReader(Raser.Protocol.MaxServerFrame)
         frames.Feed(frame, 0, frame.length)
@@ -11,7 +11,7 @@ class AuthorityTests {
     }
 
     // Eine Folge von Eingaben, die etwas tut: anfahren, lenken, bremsen, rückwärts, Handbremse - aus einer festen Zahlenfolge.
-    static Raser.Controls Script(defined int seq) {
+    public static Raser.Controls Script(defined int seq) {
         var c = new Raser.Controls(seq)
         int phase = (seq / 45) % 6
         if (phase == 0 || phase == 1 || phase == 3) { c.throttle = 100 }
@@ -27,10 +27,10 @@ class AuthorityTests {
         return c
     }
 
-    static Raser.SimWorld Empty() { return new Raser.SimWorld(new Raser.Obstacles("")) }
+    public static Raser.SimWorld Empty() { return new Raser.SimWorld(new Raser.Obstacles("")) }
 
     [Test "Input: Eingaben hin und zurück, Grenzen"]
-    undefined Inputs() {
+    public undefined Inputs() {
         var list = new List<Raser.Controls>()
         for (int i = 0; i < 3; i++) {
             var c = new Raser.Controls(1000 + i)
@@ -76,7 +76,7 @@ class AuthorityTests {
     }
 
     [Test "Snapshot: der eigene Zustand bitgenau"]
-    undefined SelfExact() {
+    public undefined SelfExact() {
         var world = AuthorityTests.Empty()
         var car = world.Add(77, "motorrad", 376117.123456789, 5705005.987654321, 12.3456789)
         var pawn = new Raser.Pawn(5)
@@ -101,7 +101,7 @@ class AuthorityTests {
     }
 
     [Test "Dieselbe Rechnung: gleiche Eingaben, gleicher Zustand auf Client und Server"]
-    undefined Deterministic() {
+    public undefined Deterministic() {
         var client = AuthorityTests.Empty()
         var server = AuthorityTests.Empty()
         foreach (w in [client, server]) {
@@ -147,7 +147,7 @@ class AuthorityTests {
 
     // Ein Server, der Eingaben mit Verzögerung rechnet, und ein Client mit Vorhersage; der Server weicht ab (ein Stoß, den der Client nicht
     // kennt). Gibt die Vorhersage zurück.
-    static Raser.Prediction Run(defined int delay, defined int pushAt, defined float push, Raser.SimWorld server, Raser.Pawn sp) {
+    public static Raser.Prediction Run(defined int delay, defined int pushAt, defined float push, Raser.SimWorld server, Raser.Pawn sp) {
         var pred = new Raser.Prediction(new Raser.Obstacles(""), 9)
         // der Client kennt das Fahrzeug aus den Snapshots
         var known = server.vehicles[0].body
@@ -193,7 +193,7 @@ class AuthorityTests {
     }
 
     [Test "Abgleich: ohne Abweichung kein Fehler, nach einem Stoß zurück auf den Server, weich oder als Sprung"]
-    undefined Reconcile() {
+    public undefined Reconcile() {
         foreach (push in [0.0, 0.8, 9.0]) {
             var server = AuthorityTests.Empty()
             server.Add(1, "auto", 376117.0, 5705005.0, 30.0)
@@ -224,7 +224,7 @@ class AuthorityTests {
     }
 
     [Test "Weich: der Versatz schwindet in ~100 ms, die Anzeige springt nicht"]
-    undefined Smooth() {
+    public undefined Smooth() {
         var pred = new Raser.Prediction(new Raser.Obstacles(""), 1)
         pred.ready = true
         pred.errE = 1.0
@@ -237,7 +237,7 @@ class AuthorityTests {
     }
 
     [Test "Interpolation: zwischen den Snapshots, über 180 Grad, kurz voraus"]
-    undefined Interpolate() {
+    public undefined Interpolate() {
         var ip = new Raser.Interpolator()
         Testing.Assert.IsFalse(ip.Sample(1.0))
         ip.Add(10.0, 100.0, 200.0, 170.0, 10.0, 0.0)
@@ -267,7 +267,7 @@ class AuthorityTests {
     }
 
     [Test "Inventar: InvOp und InvSet hin und zurück, Unsinn abgelehnt"]
-    undefined Inventory() {
+    public undefined Inventory() {
         var op = new Raser.InvOp(Raser.InvOp.Move, 123456789012, 2, 5, 0, 3)
         var back = AuthorityTests.Round(Raser.Packet.Op(17, op))
         Testing.Assert.AreEqual(17, back.seq)
@@ -294,7 +294,7 @@ class AuthorityTests {
         Testing.Assert.Throws(() => Raser.Wire.Decode(taking bad))
     }
 
-    static byte[] Bytes(Raser.Container c) {
+    public static byte[] Bytes(Raser.Container c) {
         var w = new Raser.ByteWriter(64)
         c.Write(w)
         return w.ToBytes()

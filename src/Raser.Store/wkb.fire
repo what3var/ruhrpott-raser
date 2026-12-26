@@ -7,18 +7,18 @@
 
 namespace Raser {
     class Wkb {
-        static undefined Header(ByteWriter w, defined int type) {
+        public static undefined Header(ByteWriter w, defined int type) {
             w.Byte(1)                // Little Endian
             w.Int32(type)
         }
 
-        static undefined Float(ByteWriter w, defined float v) {
+        public static undefined Float(ByteWriter w, defined float v) {
             w.Reserve(8)
             w.data.WriteFloat64(w.length, v, true)
             w.length = w.length + 8
         }
 
-        static byte[] Point(defined float x, defined float y) {
+        public static byte[] Point(defined float x, defined float y) {
             var w = new Raser.ByteWriter(32)
             Raser.Wkb.Header(w, 1)
             Raser.Wkb.Float(w, x)
@@ -27,7 +27,7 @@ namespace Raser {
         }
 
         // points: x0, y0, x1, y1, ...
-        static byte[] LineString(float points[]) {
+        public static byte[] LineString(float points[]) {
             var w = new Raser.ByteWriter(16 + points.length * 8)
             Raser.Wkb.Header(w, 2)
             w.Int32(points.length / 2)
@@ -36,7 +36,7 @@ namespace Raser {
         }
 
         // Ein Ring (x, y bei stride 2; x, y, z bei stride 3) als geschlossener Ring.
-        static undefined Ring(ByteWriter w, float ring[], defined int stride, defined int dims) {
+        public static undefined Ring(ByteWriter w, float ring[], defined int stride, defined int dims) {
             int n = ring.length / stride
             w.Int32(n + 1)
             for (int i = 0; i <= n; i++) {
@@ -46,7 +46,7 @@ namespace Raser {
         }
 
         // Ein Polygon ohne Löcher aus einem Ring mit x, y (stride 2).
-        static byte[] Polygon(float ring[]) {
+        public static byte[] Polygon(float ring[]) {
             var w = new Raser.ByteWriter(32 + ring.length * 8)
             Raser.Wkb.Header(w, 3)
             w.Int32(1)
@@ -55,7 +55,7 @@ namespace Raser {
         }
 
         // Mehrere Polygone mit x, y, z (je ein Ring, stride 3).
-        static byte[] MultiPolygonZ(List<RoofFace> faces) {
+        public static byte[] MultiPolygonZ(List<RoofFace> faces) {
             var w = new Raser.ByteWriter(64)
             Raser.Wkb.Header(w, 1006)
             w.Int32(faces.Count)
@@ -70,7 +70,7 @@ namespace Raser {
         // ---- Lesen ----
 
         // Liest den Kopf: gibt [Typ ohne Z-Kennung, Dimensionen] und lässt den Leser dahinter stehen.
-        static int[] ReadHeader(ByteReader r) {
+        public static int[] ReadHeader(ByteReader r) {
             int order = r.Byte()
             if (order != 1) { throw new Raser.DataException("WKB: only little endian is read (ST_AsBinary(geom, 'NDR')).") }
             int type = r.Int32()
@@ -87,7 +87,7 @@ namespace Raser {
             return result
         }
 
-        static defined float ReadFloat(ByteReader r) {
+        public static defined float ReadFloat(ByteReader r) {
             r.Need(8)
             float v = r.data.ReadFloat64(r.position, true)
             r.position = r.position + 8
@@ -95,7 +95,7 @@ namespace Raser {
         }
 
         // Ein Ring ohne den wiederholten Schlusspunkt, mit `keep` Werten je Punkt (2: x, y; 3: x, y, z).
-        static float[] ReadRing(ByteReader r, defined int dims, defined int keep) {
+        public static float[] ReadRing(ByteReader r, defined int dims, defined int keep) {
             int n = r.Int32()
             int m = n
             if (n > 1) { m = n - 1 }
@@ -110,7 +110,7 @@ namespace Raser {
         }
 
         // Der äußere Ring eines Polygons (x, y).
-        static float[] ReadPolygon(byte data[]) {
+        public static float[] ReadPolygon(byte data[]) {
             var r = new Raser.ByteReader(data)
             var h = Raser.Wkb.ReadHeader(r)
             if (h[0] != 3) { throw new Raser.DataException("WKB: expected a polygon, found type " + h[0] + ".") }
@@ -119,7 +119,7 @@ namespace Raser {
             return outer
         }
 
-        static float[] ReadLineString(byte data[]) {
+        public static float[] ReadLineString(byte data[]) {
             var r = new Raser.ByteReader(data)
             var h = Raser.Wkb.ReadHeader(r)
             if (h[0] != 2) { throw new Raser.DataException("WKB: expected a line string, found type " + h[0] + ".") }
@@ -134,7 +134,7 @@ namespace Raser {
             return result
         }
 
-        static float[] ReadPoint(byte data[]) {
+        public static float[] ReadPoint(byte data[]) {
             var r = new Raser.ByteReader(data)
             var h = Raser.Wkb.ReadHeader(r)
             if (h[0] != 1) { throw new Raser.DataException("WKB: expected a point, found type " + h[0] + ".") }
@@ -145,7 +145,7 @@ namespace Raser {
         }
 
         // Die Polygone eines MultiPolygonZ als Dachflächen (x, y, z; je der äußere Ring).
-        static List<RoofFace> ReadMultiPolygonZ(byte data[]) {
+        public static List<RoofFace> ReadMultiPolygonZ(byte data[]) {
             var faces = new List<RoofFace>()
             var r = new Raser.ByteReader(data)
             var h = Raser.Wkb.ReadHeader(r)

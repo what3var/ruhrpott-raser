@@ -17,7 +17,7 @@
 namespace Raser {
     class Greens {
         // Ersetzt die bestreuten Props (Quelle "fill:" vom alten Import, "green:") durch die Bepflanzung der Flächen.
-        static undefined Build(Tile tile) {
+        public static undefined Build(Tile tile) {
             if (tile == undefined || tile.data == undefined || tile.data.props == undefined) { return }
             // (umgelegt mit TakeAt: so bleibt jedes Prop im Besitz der Liste der Kachel)
             var keep = new List<Prop>()
@@ -50,16 +50,16 @@ namespace Raser {
             }
         }
 
-        Tile tile
-        defined float e0
-        defined float n0
-        defined int count
-        List<Box2> buildingBoxes        // die Rechtecke der Gebäude und Straßen (mit Rand), für Occupied
-        List<Box2> roadBoxes
+        public Tile tile
+        public defined float e0
+        public defined float n0
+        public defined int count
+        public List<Box2> buildingBoxes        // die Rechtecke der Gebäude und Straßen (mit Rand), für Occupied
+        public List<Box2> roadBoxes
 
         construct() { this.count = 0 }
 
-        undefined Prepare() {
+        public undefined Prepare() {
             this.buildingBoxes = new List<Box2>()
             this.roadBoxes = new List<Box2>()
             foreach (b in this.tile.data.buildings) {
@@ -77,7 +77,7 @@ namespace Raser {
         }
 
         // Steht dort ein Gebäude oder eine Straße bzw. ein Weg (halbe Breite + 1 m)?
-        defined bool Occupied(defined float x, defined float y) {
+        public defined bool Occupied(defined float x, defined float y) {
             var bs = this.tile.data.buildings
             for (int i = 0; i < bs.Count; i++) {
                 if (bs[i].footprint != undefined && this.buildingBoxes[i].Contains(x, y) && Raser.Geo.Inside(bs[i].footprint, x, y)) { return true }
@@ -91,13 +91,13 @@ namespace Raser {
         }
 
         // Ein Wert in [0, 1) aus Zahlen (gut gemischt).
-        static defined float Rand(defined int a, defined int b, defined int c) {
+        public static defined float Rand(defined int a, defined int b, defined int c) {
             int h = Raser.Fnv.Mix(Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.Start(), a), b), c))
             return ((h >> 20) & 65535) / 65536.0
         }
 
         // Weiches Rauschen in der Welt (Gitter cell m, bilinear), in [0, 1).
-        static defined float Noise(defined float e, defined float n, defined float cell, defined int salt) {
+        public static defined float Noise(defined float e, defined float n, defined float cell, defined int salt) {
             float gx = e / cell
             float gy = n / cell
             int ix = Math.Floor(gx)!int
@@ -114,14 +114,14 @@ namespace Raser {
         }
 
         // Darf an (x, y) (kachel-lokal) etwas stehen: in der Kachel, in der Fläche, nicht in Gebäuden und auf Wegen, weit genug vom Rand?
-        defined bool Room(Area a, defined float x, defined float y, defined float edge) {
+        public defined bool Room(Area a, defined float x, defined float y, defined float edge) {
             if (x < 0.0 || y < 0.0 || x >= 256.0 || y >= 256.0) { return false }
             if (!Raser.Geo.Inside(a.ring, x, y)) { return false }
             if (edge > 0.0 && Raser.HouseStyle.RingDistance(a.ring, x, y) < edge) { return false }
             return !this.Occupied(x, y)
         }
 
-        undefined Add(Area a, string kind, defined float x, defined float y, defined float height, string detail, defined float angle, defined int salt) {
+        public undefined Add(Area a, string kind, defined float x, defined float y, defined float height, string detail, defined float angle, defined int salt) {
             var p = new Raser.Prop()
             p.source = "green:" + a.kind + ":" + a.source + "/" + kind + "/" + Math.Round((x + this.e0) * 10.0)!int + "_" + Math.Round((y + this.n0) * 10.0)!int + "/" + salt
             p.id = Raser.Ids.Stable(Raser.IdKind.Prop, p.source)
@@ -138,7 +138,7 @@ namespace Raser {
 
         // Die Zellen eines Weltrasters (step m) über dem Teil der Fläche in der Kachel: je Zelle (ix, iy) ein Aufruf mit dem Punkt der Zelle
         // (verrückt um bis zu jitter * step). Gibt die Zellen als Liste ix, iy, x, y (kachel-lokal).
-        List<float> Grid(Area a, defined float step, defined float jitter, defined int salt) {
+        public List<float> Grid(Area a, defined float step, defined float jitter, defined int salt) {
             var out = new List<float>()
             var box = Raser.Box2.Of(a.ring)
             float x0 = Math.Max(box.minX, 0.0) + this.e0
@@ -159,7 +159,7 @@ namespace Raser {
         }
 
         // Die Art eines Waldbaums an (e, n): Flecken von 60 m, jeder fünfte Baum aus dem Fleck daneben.
-        static string Species(defined float e, defined float n, defined int ix, defined int iy) {
+        public static string Species(defined float e, defined float n, defined int ix, defined int iy) {
             float pick = Raser.Greens.Noise(e, n, 60.0, 31)
             if (Raser.Greens.Rand(ix, iy, 33) < 0.2) { pick = Raser.Greens.Rand(ix, iy, 34) }
             if (pick < 0.3) { return "buche" }
@@ -171,7 +171,7 @@ namespace Raser {
         }
 
         // Die Höhe eines Baums der Art (m, ganze Meter - wenige Modelle je Kachel); edge: am Waldrand niedriger.
-        static defined float TreeHeight(string species, defined bool edge) {
+        public static defined float TreeHeight(string species, defined bool edge) {
             float h = 15.0
             if (species == "birke") { h = 12.0 }
             if (species == "kiefer") { h = 16.0 }
@@ -181,7 +181,7 @@ namespace Raser {
             return h
         }
 
-        undefined Forest(Area a) {
+        public undefined Forest(Area a) {
             var cells = this.Grid(a, 4.5, 0.32, 101)
             for (int k = 0; k + 3 < cells.Count; k = k + 4) {
                 int ix = Math.Round(cells[k])!int
@@ -210,7 +210,7 @@ namespace Raser {
             }
         }
 
-        undefined Scrub(Area a) {
+        public undefined Scrub(Area a) {
             var cells = this.Grid(a, 2.5, 0.35, 111)
             for (int k = 0; k + 3 < cells.Count; k = k + 4) {
                 int ix = Math.Round(cells[k])!int
@@ -224,7 +224,7 @@ namespace Raser {
         }
 
         // Kleine Rasen: ab und zu ein Baum.
-        undefined Lawn(Area a) {
+        public undefined Lawn(Area a) {
             var cells = this.Grid(a, 18.0, 0.3, 121)
             for (int k = 0; k + 3 < cells.Count; k = k + 4) {
                 int ix = Math.Round(cells[k])!int
@@ -235,7 +235,7 @@ namespace Raser {
             }
         }
 
-        static string ParkSpecies(defined int ix, defined int iy) {
+        public static string ParkSpecies(defined int ix, defined int iy) {
             float r = Raser.Greens.Rand(ix, iy, 131)
             if (r < 0.35) { return "ahorn" }
             if (r < 0.6) { return "eiche" }
@@ -244,7 +244,7 @@ namespace Raser {
             return "kiefer"
         }
 
-        undefined Park(Area a) {
+        public undefined Park(Area a) {
             // Baumgruppen (1 .. 4 Bäume) und große Einzelbäume im Raster von 16 m
             var cells = this.Grid(a, 16.0, 0.25, 141)
             for (int k = 0; k + 3 < cells.Count; k = k + 4) {
@@ -319,7 +319,7 @@ namespace Raser {
         }
 
         // Hecken entlang des Rings (1 m innen), je Stück 2 m in Richtung der Kante (auf Viertel gedreht); toRoad: nur an Fahrstraßen (bis 10 m).
-        undefined Hedges(Area a, defined bool toRoad, defined int salt) {
+        public undefined Hedges(Area a, defined bool toRoad, defined int salt) {
             int n = a.ring.length / 2
             float area2 = Raser.Geo.Area(a.ring)
             for (int k = 0; k < n; k++) {
@@ -350,7 +350,7 @@ namespace Raser {
             }
         }
 
-        defined bool NearCarRoad(defined float x, defined float y, defined float d) {
+        public defined bool NearCarRoad(defined float x, defined float y, defined float d) {
             foreach (r in this.tile.data.roads) {
                 if (!Raser.Props.IsCarRoad(r)) { continue }
                 if (Raser.Geo.DistanceToLine(r.points, x, y) - r.width / 2.0 < d) { return true }
@@ -359,7 +359,7 @@ namespace Raser {
         }
 
         // Spielplatz: bis zu vier Spielgeräte im Raster von 4,5 m (mit 1,5 m zum Rand), am Rand eine Bank.
-        undefined Playground(Area a) {
+        public undefined Playground(Area a) {
             string kinds[] = ["sandbox", "swing", "slide", "climber", "swing", "slide"]
             var cells = this.Grid(a, 4.5, 0.1, 161)
             int placed = 0
@@ -393,7 +393,7 @@ namespace Raser {
         }
 
         // Sportplatz: Tore an den Enden der langen Achse, zur Mitte gedreht; kleine Plätze (unter 700 m²) Basketballkörbe.
-        undefined Pitch(Area a) {
+        public undefined Pitch(Area a) {
             var dir = Raser.Geo.LongestEdge(a.ring)
             float ux = dir[0]
             float uy = dir[1]
@@ -422,7 +422,7 @@ namespace Raser {
         }
 
         // Kleingärten: Parzellen von 15 x 15 m (Weltraster) - Laube in einer Ecke, Beete, ein Obstbaum, Hecke an zwei Seiten.
-        undefined Allotments(Area a) {
+        public undefined Allotments(Area a) {
             var cells = this.Grid(a, 15.0, 0.0, 171)
             for (int k = 0; k + 3 < cells.Count; k = k + 4) {
                 int ix = Math.Round(cells[k])!int
@@ -445,7 +445,7 @@ namespace Raser {
         }
 
         // Friedhof: Gräber im Raster 1,6 x 2,6 m, jede fünfte Reihe und Spalte ein Weg; ein paar große Bäume.
-        undefined Cemetery(Area a) {
+        public undefined Cemetery(Area a) {
             var cells = this.Grid(a, 1.6, 0.0, 181)
             for (int k = 0; k + 3 < cells.Count; k = k + 4) {
                 int ix = Math.Round(cells[k])!int
@@ -469,7 +469,7 @@ namespace Raser {
         }
 
         // Schilf am Ufer: alle 1,5 m am Rand eines Gewässers, 60 cm außerhalb (auf dem Ufer), nicht überall.
-        undefined Shore(Area a) {
+        public undefined Shore(Area a) {
             int n = a.ring.length / 2
             float area2 = Raser.Geo.Area(a.ring)
             for (int k = 0; k < n; k++) {

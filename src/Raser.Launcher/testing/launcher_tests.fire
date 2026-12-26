@@ -6,7 +6,7 @@
 
 class PathTests {
     [Test "Pfade der Dateiliste: nur relative ohne .."]
-    undefined Safe() {
+    public undefined Safe() {
         Testing.Assert.IsTrue(Launcher.Paths.IsSafe("bin/game"))
         Testing.Assert.IsTrue(Launcher.Paths.IsSafe("world/tiles/1473_22292.rrc"))
         Testing.Assert.IsTrue(Launcher.Paths.IsSafe("a..b/c"))
@@ -28,7 +28,7 @@ class PathTests {
     }
 
     [Test "Serveradresse, Rechner und Spielserver"]
-    undefined Server() {
+    public undefined Server() {
         Testing.Assert.AreEqual("http://raser.example.de:7480", Launcher.Paths.ServerUrl(" raser.example.de "))
         Testing.Assert.AreEqual("http://127.0.0.1:7480", Launcher.Paths.ServerUrl("http://127.0.0.1:7480/"))
         Testing.Assert.AreEqual("https://raser.example.de:7480", Launcher.Paths.ServerUrl("https://raser.example.de"))
@@ -42,7 +42,7 @@ class PathTests {
     }
 
     [Test "Argumente des Spiels"]
-    undefined GameArguments() {
+    public undefined GameArguments() {
         var session = new Launcher.Session("tok123", "anna", false, "")
         var args = Launcher.Game.Arguments("http://10.0.0.5:7480", session, undefined)
         Testing.Assert.AreEqual(6, args.length)
@@ -58,7 +58,7 @@ class PathTests {
 
 class ApiTests {
     [Test "Antwort der Anmeldung"]
-    undefined Session() {
+    public undefined Session() {
         var s = Launcher.Api.ParseSession("{\"token\": \"abc\", \"user\": \"anna\", \"admin\": true, \"expires\": \"2026-11-18T12:00:00Z\"}")
         Testing.Assert.AreEqual("abc", s.token)
         Testing.Assert.AreEqual("anna", s.user)
@@ -70,7 +70,7 @@ class ApiTests {
     }
 
     [Test "Fehlermeldungen des Servers"]
-    undefined Errors() {
+    public undefined Errors() {
         Testing.Assert.AreEqual("Name vergeben", Launcher.Api.ErrorOf(409, "{\"error\": \"Name vergeben\"}", "/api/register"))
         Testing.Assert.AreEqual("Benutzername oder Passwort falsch", Launcher.Api.ErrorOf(401, "", "/api/login"))
         Testing.Assert.AreEqual("Der Server antwortet 500 auf /api/login", Launcher.Api.ErrorOf(500, "<html>", "/api/login"))
@@ -78,7 +78,7 @@ class ApiTests {
     }
 
     [Test "Version mit Dateiliste"]
-    undefined Release() {
+    public undefined Release() {
         string text = "{\"version\": \"0.1.3\", \"notes\": \"Neu\", \"files\": [{\"path\": \"bin/game\", \"size\": 12345, \"sha256\": \"" + Hash.Sha256.HexOf("x").ToUpper() + "\"}, {\"path\": \"world/a.rrc\", \"size\": 7, \"sha256\": \"" + Hash.Sha256.HexOf("y") + "\"}]}"
         var r = Launcher.Api.ParseRelease(text)
         Testing.Assert.AreEqual("0.1.3", r.version)
@@ -94,7 +94,7 @@ class ApiTests {
     }
 
     [Test "News und Status"]
-    undefined NewsStatus() {
+    public undefined NewsStatus() {
         var news = Launcher.Api.ParseNews("[{\"date\": \"2026-11-17\", \"title\": \"Neu\", \"text\": \"Äöü\"}, {\"title\": \"ohne Datum\"}]")
         Testing.Assert.AreEqual(2, news.Count)
         Testing.Assert.AreEqual("2026-11-17", news[0].date)
@@ -108,7 +108,7 @@ class ApiTests {
     }
 
     [Test "SHA-256 in Hex erkennen"]
-    undefined Sha() {
+    public undefined Sha() {
         Testing.Assert.IsTrue(Launcher.Api.IsSha256(Hash.Sha256.HexOf("abc")))
         Testing.Assert.IsFalse(Launcher.Api.IsSha256("abc"))
         Testing.Assert.IsFalse(Launcher.Api.IsSha256(Hash.Sha256.HexOf("abc").Substring(0, 63) + "g"))
@@ -116,13 +116,13 @@ class ApiTests {
 }
 
 class PlanTests {
-    static Launcher.Release Release(string path, string content) {
+    public static Launcher.Release Release(string path, string content) {
         var r = new Launcher.Release("1", "")
         r.files.Add(new Launcher.ReleaseFile(path, IO.Utf8.GetBytes(content).length, Hash.Sha256.HexOf(content)))
         return r
     }
 
-    static string Dir(string name) {
+    public static string Dir(string name) {
         string dir = IO.Path.Combine(IO.Path.GetTempPath(), "raser-launcher-test-" + name)
         if (IO.Directory.Exists(dir)) { IO.Directory.Delete(dir, true) }
         IO.Directory.CreateDirectory(dir)
@@ -130,7 +130,7 @@ class PlanTests {
     }
 
     [Test "Unsichere oder doppelte Listen werden abgelehnt"]
-    undefined Rejected() {
+    public undefined Rejected() {
         Testing.Assert.AreEqual("", Launcher.Plan.Check(PlanTests.Release("bin/game", "x")))
         Testing.Assert.Contains("unsicherer Pfad", Launcher.Plan.Check(PlanTests.Release("../evil", "x")))
         Testing.Assert.Contains("unsicherer Pfad", Launcher.Plan.Check(PlanTests.Release("/abs", "x")))
@@ -149,7 +149,7 @@ class PlanTests {
     }
 
     [Test "Vergleich: fehlt, anders, gleich, veraltet"]
-    undefined Compare() {
+    public undefined Compare() {
         string dir = PlanTests.Dir("compare")
         var r = PlanTests.Release("bin/game", "spiel v2")
         r.files.Add(new Launcher.ReleaseFile("world/info.txt", 5, Hash.Sha256.HexOf("hallo")))
@@ -179,7 +179,7 @@ class PlanTests {
     }
 
     [Test "Stand der Installation hin und zurück"]
-    undefined State() {
+    public undefined State() {
         string dir = PlanTests.Dir("state")
         var state = new Launcher.LocalState()
         state.version = "0.1.3"
@@ -196,7 +196,7 @@ class PlanTests {
     }
 
     [Test "Größen für Menschen"]
-    undefined Sizes() {
+    public undefined Sizes() {
         Testing.Assert.AreEqual("512 B", Launcher.Plan.Size(512))
         Testing.Assert.AreEqual("1,5 KB", Launcher.Plan.Size(1536))
         Testing.Assert.AreEqual("12,5 MB", Launcher.Plan.Size(13107200))
@@ -205,7 +205,7 @@ class PlanTests {
 
 class SettingsTests {
     [Test "Einstellungen ohne Passwort"]
-    undefined RoundTrip() {
+    public undefined RoundTrip() {
         string dir = PlanTests.Dir("settings")
         var s = new Launcher.Settings()
         s.server = "raser.example.de"
@@ -219,24 +219,5 @@ class SettingsTests {
         Testing.Assert.IsFalse(IO.File.ReadAllText(Launcher.Settings.FileOf(dir)).Contains("password"))
         Testing.Assert.AreEqual("127.0.0.1:7480", Launcher.Settings.Load(IO.Path.Combine(dir, "fehlt")).server)
         IO.Directory.Delete(dir, true)
-    }
-}
-
-class WindowTests {
-    [Test "Passwortfeld zeigt Sternchen, merkt den Text"]
-    undefined Password() {
-        var box = new Launcher.PasswordBox(160)
-        box.TextInput(undefined, "geh")
-        box.TextInput(undefined, "eim")
-        Testing.Assert.AreEqual("geheim", box.secret)
-        Testing.Assert.AreEqual("******", box.Text)
-        box.Select(0, 2)
-        box.ReplaceSelection("X")
-        Testing.Assert.AreEqual("Xheim", box.secret)
-        Testing.Assert.AreEqual("*****", box.Text)
-        Testing.Assert.IsFalse(box.Undo())
-        box.Clear()
-        Testing.Assert.AreEqual("", box.secret)
-        Testing.Assert.AreEqual("", box.Text)
     }
 }

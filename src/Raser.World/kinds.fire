@@ -15,19 +15,19 @@ namespace Raser {
     }
 
     class BuildingKinds {
-        static readonly defined int None = 0
-        static readonly defined int Fuel = 1           // Tankstelle: der Shop mit Glasfront
-        static readonly defined int FuelCanopy = 2     // Tankstelle: das Dach über den Zapfsäulen
-        static readonly defined int Market = 3         // Supermarkt, Baumarkt
-        static readonly defined int ParkingGarage = 4  // Parkhaus
-        static readonly defined int Hall = 5           // Halle im Industrie- oder Gewerbegebiet
-        static readonly defined int Canopy = 6         // Überdachung, Carport, Bahnsteigdach
-        static readonly defined int Kiosk = 7          // Trinkhalle, Kiosk
-        static readonly defined int School = 8
-        static readonly defined int Garages = 9        // Garagenhof
-        static readonly defined int Workshop = 10      // Werkstatt (Kfz, Handwerk)
+        public static readonly defined int None = 0
+        public static readonly defined int Fuel = 1           // Tankstelle: der Shop mit Glasfront
+        public static readonly defined int FuelCanopy = 2     // Tankstelle: das Dach über den Zapfsäulen
+        public static readonly defined int Market = 3         // Supermarkt, Baumarkt
+        public static readonly defined int ParkingGarage = 4  // Parkhaus
+        public static readonly defined int Hall = 5           // Halle im Industrie- oder Gewerbegebiet
+        public static readonly defined int Canopy = 6         // Überdachung, Carport, Bahnsteigdach
+        public static readonly defined int Kiosk = 7          // Trinkhalle, Kiosk
+        public static readonly defined int School = 8
+        public static readonly defined int Garages = 9        // Garagenhof
+        public static readonly defined int Workshop = 10      // Werkstatt (Kfz, Handwerk)
 
-        static List<IBuildingKind> Make() {
+        public static List<IBuildingKind> Make() {
             var l = new List<IBuildingKind>()
             l.Add(new Raser.FuelKind())
             l.Add(new Raser.FuelCanopyKind())
@@ -44,7 +44,7 @@ namespace Raser {
 
         // Gibt dem Gebäude das Aussehen der ersten Art, die passt (sonst bleibt es, wie es ist). Die Bausteine je Aufruf neu (klein): ein
         // statisches Feld gehörte dem Hauptprogramm, die Worker der fernen Stufe dürften ihm ihre Modelle nicht geben.
-        static undefined Apply(RoofModel m, HouseContext c) {
+        public static undefined Apply(RoofModel m, HouseContext c) {
             var all = Raser.BuildingKinds.Make()
             foreach (k in all) {
                 if (k.Matches(m, c)) {
@@ -56,13 +56,13 @@ namespace Raser {
         }
 
         // Nutzung des Gebäudes (ALKIS oder POI) oder ein OSM-Tag daran.
-        static defined bool Is(Building b, string function, string key, string value) {
+        public static defined bool Is(Building b, string function, string key, string value) {
             if (function != undefined && b.function == function) { return true }
             return key != undefined && b.Tag(key) == value
         }
 
         // Liegt ein POI der Art kind (oder ein Gebäude dieser Nutzung) bis dist m von (x, y)?
-        static defined bool Near(HouseContext c, string kind, defined float dist) {
+        public static defined bool Near(HouseContext c, string kind, defined float dist) {
             if (c.data == undefined) { return false }
             foreach (p in c.data.pois) {
                 if (p.kind == kind && (p.x - c.cx) * (p.x - c.cx) + (p.y - c.cy) * (p.y - c.cy) < dist * dist) { return true }
@@ -75,7 +75,7 @@ namespace Raser {
         }
 
         // Eine neutrale Farbe für Werbebänder und Blenden (keine Marke).
-        static defined int Band(defined int id, defined int salt) {
+        public static defined int Band(defined int id, defined int salt) {
             return Raser.HouseStyle.Of([Raser.Palette.DoorRed, Raser.Palette.DoorBlue, Raser.Palette.DoorGreen, Raser.Palette.PlasterOchre, Raser.Palette.SignWhite, Raser.Palette.SignBlue], id, salt)
         }
     }
@@ -83,10 +83,10 @@ namespace Raser {
     // Tankstelle: der Shop (amenity=fuel am Gebäude): weiß oder hell mit Glasfront zur Straße, Blende in der Farbe der Station.
     class FuelKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.Fuel }
-        string Name() { return "Tankstelle" }
-        defined bool Matches(RoofModel m, HouseContext c) { return Raser.BuildingKinds.Is(m.building, "amenity=fuel", "amenity", "fuel") && !m.pitched }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.Fuel }
+        public string Name() { return "Tankstelle" }
+        public defined bool Matches(RoofModel m, HouseContext c) { return Raser.BuildingKinds.Is(m.building, "amenity=fuel", "amenity", "fuel") && !m.pitched }
+        public undefined Apply(RoofModel m, HouseContext c) {
             m.facadeStyle = Raser.Facade.ShopStyle
             m.wallColor = Raser.HouseStyle.Of([Raser.Palette.PanelWhite, Raser.Palette.Plaster, Raser.Palette.ConcretePanel], c.id, 30)
             m.plinthColor = 0
@@ -100,9 +100,9 @@ namespace Raser {
     // Platte auf Stützen mit farbiger Blende, darunter Zapfsäulen auf Inseln, an der Straße ein Preismast (Raser.KindParts).
     class FuelCanopyKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.FuelCanopy }
-        string Name() { return "Tankstellendach" }
-        defined bool Matches(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.FuelCanopy }
+        public string Name() { return "Tankstellendach" }
+        public defined bool Matches(RoofModel m, HouseContext c) {
             Building b = m.building
             string f = b.function
             if (f == undefined) { f = "" }
@@ -110,7 +110,7 @@ namespace Raser {
             if (!roof || m.pitched || b.eaves - b.ground > 8.0) { return false }
             return Raser.BuildingKinds.Near(c, "amenity=fuel", 40.0)
         }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public undefined Apply(RoofModel m, HouseContext c) {
             m.canopy = true
             m.facadeStyle = Raser.Facade.None
             // die Blende ist die Wand der Platte
@@ -127,15 +127,15 @@ namespace Raser {
     // Überdachung (ALKIS 51009_161x, OSM building=roof/carport): Platte auf Stützen, darunter frei.
     class CanopyKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.Canopy }
-        string Name() { return "Überdachung" }
-        defined bool Matches(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.Canopy }
+        public string Name() { return "Überdachung" }
+        public defined bool Matches(RoofModel m, HouseContext c) {
             Building b = m.building
             string f = b.function
             if (f == undefined) { f = "" }
             return f.StartsWith("alkis=51009_161") || b.Tag("building") == "roof" || b.Tag("building") == "carport"
         }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public undefined Apply(RoofModel m, HouseContext c) {
             m.canopy = true
             m.facadeStyle = Raser.Facade.None
             m.wallColor = Raser.HouseStyle.Of([Raser.Palette.ConcretePanel, Raser.Palette.Metal, Raser.Palette.Plaster], c.id, 32)
@@ -150,14 +150,14 @@ namespace Raser {
     // Parkhaus (ALKIS 31001_2461/2462, OSM parking=multi-storey): offene Geschosse mit Brüstungen aus Beton, Stützen innen.
     class ParkingKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.ParkingGarage }
-        string Name() { return "Parkhaus" }
-        defined bool Matches(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.ParkingGarage }
+        public string Name() { return "Parkhaus" }
+        public defined bool Matches(RoofModel m, HouseContext c) {
             Building b = m.building
             bool tagged = b.function == "alkis=31001_2461" || b.function == "alkis=31001_2462" || b.Tag("parking") == "multi-storey" || b.Tag("building") == "parking"
             return tagged && b.eaves - b.ground >= 4.0
         }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public undefined Apply(RoofModel m, HouseContext c) {
             m.facadeStyle = Raser.Facade.Parking
             m.wallColor = Raser.HouseStyle.Of([Raser.Palette.ConcretePanel, Raser.Palette.WashedConcrete, Raser.Palette.Concrete], c.id, 33)
             m.roofColor = Raser.Palette.RoofFlat
@@ -173,16 +173,16 @@ namespace Raser {
     // Supermarkt, Baumarkt, Möbelhaus: flache Halle, Glasfront mit Eingang zur Straße, Vordach und Werbeband (Raser.KindParts).
     class MarketKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.Market }
-        string Name() { return "Markt" }
-        defined bool Matches(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.Market }
+        public string Name() { return "Markt" }
+        public defined bool Matches(RoofModel m, HouseContext c) {
             Building b = m.building
             string f = b.function
             if (f == undefined) { f = "" }
             if (f == "shop=supermarket" || f == "shop=department_store" || f == "shop=doityourself" || f == "shop=furniture" || f == "shop=mall") { return b.eaves - b.ground < 12.0 }
             return (b.Tag("building") == "retail" || b.Tag("building") == "supermarket") && c.area > 600.0 && b.eaves - b.ground < 10.0
         }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public undefined Apply(RoofModel m, HouseContext c) {
             m.facadeStyle = Raser.Facade.Market
             m.wallColor = Raser.HouseStyle.Of([Raser.Palette.PanelWhite, Raser.Palette.ConcretePanel, Raser.Palette.PlasterSilver, Raser.Palette.BrickBrown, Raser.Palette.MetalRibbed], c.id, 35)
             m.plinthColor = Raser.Palette.Concrete
@@ -197,10 +197,10 @@ namespace Raser {
     // Trinkhalle, Kiosk: kleiner Pavillon mit großen Scheiben, Markise und Schild (Raser.KindParts).
     class KioskKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.Kiosk }
-        string Name() { return "Kiosk" }
-        defined bool Matches(RoofModel m, HouseContext c) { return m.building.function == "shop=kiosk" && c.area < 150.0 }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.Kiosk }
+        public string Name() { return "Kiosk" }
+        public defined bool Matches(RoofModel m, HouseContext c) { return m.building.function == "shop=kiosk" && c.area < 150.0 }
+        public undefined Apply(RoofModel m, HouseContext c) {
             m.facadeStyle = Raser.Facade.Pavilion
             m.wallColor = Raser.HouseStyle.Of([Raser.Palette.Plaster, Raser.Palette.PlasterYellow, Raser.Palette.Brick, Raser.Palette.PlasterGreen], c.id, 37)
             m.frameColor = Raser.Palette.Metal + 64
@@ -211,13 +211,13 @@ namespace Raser {
     // Garagenhof (ALKIS 31001_2463, OSM building=garages): Reihen von Toren, jedes Tor in seiner Farbe (Raser.KindParts).
     class GaragesKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.Garages }
-        string Name() { return "Garagen" }
-        defined bool Matches(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.Garages }
+        public string Name() { return "Garagen" }
+        public defined bool Matches(RoofModel m, HouseContext c) {
             Building b = m.building
             return b.function == "alkis=31001_2463" || b.Tag("building") == "garages" || b.Tag("building") == "garage" || (b.function == "alkis=31001_2460" && b.eaves - b.ground < 3.5)
         }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public undefined Apply(RoofModel m, HouseContext c) {
             m.facadeStyle = Raser.Facade.GarageStyle
             m.wallColor = Raser.HouseStyle.Of([Raser.Palette.PlasterGrey, Raser.Palette.ConcretePanel, Raser.Palette.Brick, Raser.Palette.PlasterSilver, Raser.Palette.BrickYellow], c.fam, 39)
             m.roofColor = Raser.Palette.RoofFlat
@@ -229,16 +229,16 @@ namespace Raser {
     // Werkstatt (shop=car_repair, craft=*, ALKIS 31001_2140): kleine Halle mit Rolltor.
     class WorkshopKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.Workshop }
-        string Name() { return "Werkstatt" }
-        defined bool Matches(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.Workshop }
+        public string Name() { return "Werkstatt" }
+        public defined bool Matches(RoofModel m, HouseContext c) {
             Building b = m.building
             string f = b.function
             if (f == undefined) { f = "" }
             bool work = f == "shop=car_repair" || f == "shop=tyres" || f == "amenity=car_wash" || f == "alkis=31001_2140" || f == "craft=carpenter" || f == "craft=metal_construction"
             return work && c.area > 80.0 && b.eaves - b.ground < 9.0
         }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public undefined Apply(RoofModel m, HouseContext c) {
             Raser.HallKind.Look(m, c)
             m.sheds = false
         }
@@ -248,9 +248,9 @@ namespace Raser {
     // Rot - ältere Industriebauten in Klinker; Rolltore zur Straße, Lichtbänder, kein Zwischenboden, oft ein Sheddach.
     class HallKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.Hall }
-        string Name() { return "Halle" }
-        defined bool Matches(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.Hall }
+        public string Name() { return "Halle" }
+        public defined bool Matches(RoofModel m, HouseContext c) {
             Building b = m.building
             float h = b.eaves - b.ground
             string bt = b.Tag("building")
@@ -259,9 +259,9 @@ namespace Raser {
             if (c.setting == Raser.HouseStyle.Industrial || c.setting == Raser.HouseStyle.Commercial) { return h < 16.0 && c.area > 150.0 }
             return c.area > 1000.0 && h < 14.0
         }
-        undefined Apply(RoofModel m, HouseContext c) { Raser.HallKind.Look(m, c) }
+        public undefined Apply(RoofModel m, HouseContext c) { Raser.HallKind.Look(m, c) }
 
-        static undefined Look(RoofModel m, HouseContext c) {
+        public static undefined Look(RoofModel m, HouseContext c) {
             Building b = m.building
             m.facadeStyle = Raser.Facade.Hall
             // ältere Industriebauten (Steildach oder jede fünfte): Klinker, sonst Blech und Paneele
@@ -296,14 +296,14 @@ namespace Raser {
     // Schule (amenity=school/college/kindergarten, ALKIS 31001_3021..3023): Ziegel oder heller Putz mit farbigem Band, große Fenster.
     class SchoolKind : IBuildingKind {
         construct() { }
-        defined int Id() { return Raser.BuildingKinds.School }
-        string Name() { return "Schule" }
-        defined bool Matches(RoofModel m, HouseContext c) {
+        public defined int Id() { return Raser.BuildingKinds.School }
+        public string Name() { return "Schule" }
+        public defined bool Matches(RoofModel m, HouseContext c) {
             string f = m.building.function
             if (f == undefined) { f = "" }
             return f == "amenity=school" || f == "amenity=college" || f == "amenity=kindergarten" || f == "alkis=31001_3021" || f == "alkis=31001_3022" || f == "alkis=31001_3023"
         }
-        undefined Apply(RoofModel m, HouseContext c) {
+        public undefined Apply(RoofModel m, HouseContext c) {
             m.wallColor = Raser.HouseStyle.Of([Raser.Palette.Brick, Raser.Palette.BrickYellow, Raser.Palette.Plaster, Raser.Palette.PlasterOchre, Raser.Palette.ConcretePanel], c.id, 44)
             m.trimColor = Raser.HouseStyle.Of([Raser.Palette.PlasterOchre, Raser.Palette.PlasterGreen, Raser.Palette.PlasterBlue, Raser.Palette.Sandstone], c.id, 45)
             m.frameColor = Raser.Palette.Plaster

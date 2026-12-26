@@ -4,7 +4,7 @@
 
 class ToolTests {
     [Test "Argumente"]
-    undefined Arguments() {
+    public undefined Arguments() {
         string items[] = ["export", "png", "--tile", "1469_22284", "--force", "--step", "4"]
         var a = new Args(items)
         Testing.Assert.AreEqual(2, a.positional.Count)
@@ -16,7 +16,7 @@ class ToolTests {
     }
 
     [Test "PNG: Signatur, Kopf, Bilddaten"]
-    undefined Png() {
+    public undefined Png() {
         int rgb[] = [0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF]
         var bytes = Png.Encode(rgb, 2, 2)
         Testing.Assert.AreEqual(137, bytes[0])

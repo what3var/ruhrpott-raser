@@ -10,29 +10,29 @@
 namespace Raser {
     // Ein einfacher, überall gleicher Zufall (linearer Kongruenzgenerator, 31 Bit).
     class Dice {
-        defined int state
+        public defined int state
 
         construct(defined int seed) {
             this.state = (seed # 1234567) & 2147483647
             this.Next()
         }
 
-        defined int Next() {
+        public defined int Next() {
             this.state = (this.state * 1103515245 + 12345) & 2147483647
             return this.state
         }
 
         // 0 bis unter 1.
-        defined float Float() { return this.Next() / 2147483648.0 }
+        public defined float Float() { return this.Next() / 2147483648.0 }
     }
 
     // Was beim Umhauen geschah.
     class KnockResult {
-        defined int dropped             // Stapel (und Rucksäcke) am Boden
-        defined int broken              // kaputt gegangene Gegenstände (Handy, Lampe, Kanister leck)
-        defined int destroyed           // weg (zerdrückte Brötchen, geplatzte Flaschen ...)
-        defined int cashLost            // Cent, die jetzt am Boden liegen
-        List<int> drops                 // die IDs der neuen Gegenstände am Boden
+        public defined int dropped             // Stapel (und Rucksäcke) am Boden
+        public defined int broken              // kaputt gegangene Gegenstände (Handy, Lampe, Kanister leck)
+        public defined int destroyed           // weg (zerdrückte Brötchen, geplatzte Flaschen ...)
+        public defined int cashLost            // Cent, die jetzt am Boden liegen
+        public List<int> drops                 // die IDs der neuen Gegenstände am Boden
 
         construct() {
             this.dropped = 0
@@ -42,15 +42,15 @@ namespace Raser {
             this.drops = new List<int>()
         }
 
-        string ToString() { return this.dropped + " Stapel am Boden, " + this.broken + " kaputt, " + this.destroyed + " weg, " + this.cashLost + " Cent verloren" }
+        public string ToString() { return this.dropped + " Stapel am Boden, " + this.broken + " kaputt, " + this.destroyed + " weg, " + this.cashLost + " Cent verloren" }
     }
 
     class Knockdown {
         // Die Stärke (0 bis 1) aus der Wucht (m/s).
-        static defined float Strength(defined float impact) { return Math.Clamp((impact - 2.0) / 14.0, 0.0, 1.0) }
+        public static defined float Strength(defined float impact) { return Math.Clamp((impact - 2.0) / 14.0, 0.0, 1.0) }
 
         // Haut den Spieler (inv, an seiner Lage inv.east/north) mit der Wucht impact (m/s) um; seed: der Zufall (vom Server).
-        static Raser.KnockResult Apply(Raser.Inventory inv, defined int seed, defined float impact) {
+        public static Raser.KnockResult Apply(Raser.Inventory inv, defined int seed, defined float impact) {
             var result = new Raser.KnockResult()
             var dice = new Raser.Dice(seed)
             float strength = Raser.Knockdown.Strength(impact)
@@ -100,7 +100,7 @@ namespace Raser {
         }
 
         // Ein Stapel nimmt Schaden (an Ort und Stelle): je Stück bzw. je Gegenstand mit der Wahrscheinlichkeit fragility x strength.
-        static undefined Damage(Raser.Container c, defined int slot, defined float strength, Raser.Dice dice, Raser.KnockResult result) {
+        public static undefined Damage(Raser.Container c, defined int slot, defined float strength, Raser.Dice dice, Raser.KnockResult result) {
             if (c.Empty(slot)) { return }
             var t = Raser.Items.Get(c.Item(slot))
             if (t == undefined || t.fragility <= 0.0 || t.IsBackpack) { return }

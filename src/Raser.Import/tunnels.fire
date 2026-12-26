@@ -21,20 +21,20 @@ namespace Raser {
     // Eine Änderung am Höhenraster (absolut): entlang der Strecke a-b, bis left m links und right m rechts der Linie, die Höhe von za nach zb.
     // fill: anheben (ein Damm über einer Unterführung), sonst absenken (Rampe, offener Einschnitt).
     class TerrainEdit {
-        defined float ax
-        defined float ay
-        defined float bx
-        defined float by
-        defined float za
-        defined float zb
-        defined float left
-        defined float right
-        defined bool fill
+        public defined float ax
+        public defined float ay
+        public defined float bx
+        public defined float by
+        public defined float za
+        public defined float zb
+        public defined float left
+        public defined float right
+        public defined bool fill
 
         construct() { }
 
         // Auf ein Raster der Kachel mit der Südwest-Ecke (e0, n0) anwenden.
-        undefined Apply(HeightRaster raster, defined float e0, defined float n0) {
+        public undefined Apply(HeightRaster raster, defined float e0, defined float n0) {
             float reach = Math.Max(this.left, this.right) + 1.0
             float minX = Math.Min(this.ax, this.bx) - reach - e0
             float maxX = Math.Max(this.ax, this.bx) + reach - e0
@@ -74,11 +74,11 @@ namespace Raser {
     }
 
     class TunnelSolver {
-        static readonly defined float Hole = 1.5        // so tief muss die Senke im DGM sein (m), damit sie als Unterführung unter einem Bauwerk gilt
+        public static readonly defined float Hole = 1.5        // so tief muss die Senke im DGM sein (m), damit sie als Unterführung unter einem Bauwerk gilt
 
         // Rechnet die Höhen aller Tunnel und Rampen der Region (setzt profile, top, clearance der Merkmale, floor der Tiefgaragen) und die
         // Änderungen am Höhenraster (edits).
-        static undefined Solve(Region region, List<TerrainEdit> edits) {
+        public static undefined Solve(Region region, List<TerrainEdit> edits) {
             var feats = region.features
             // die Tiefgaragen und ihr Boden (das tiefste DGM im Grundriss, alle 3 m und an den Ecken)
             var garages = new List<int>()
@@ -374,7 +374,7 @@ namespace Raser {
         }
 
         // Eine Rampe die Straße o hinauf (vom Anfang, sonst vom Ende), ab der Höhe z0 mit der Steigung rate, bis sie das Gelände erreicht.
-        static undefined Ramp(Region region, OsmFeature o, defined bool fromStart, defined float z0, defined float rate, defined float half, List<TerrainEdit> edits) {
+        public static undefined Ramp(Region region, OsmFeature o, defined bool fromStart, defined float z0, defined float rate, defined float half, List<TerrainEdit> edits) {
             var line = Raser.Tunnels.Line(o.points)
             int m = Math.Ceiling(line.length / Raser.BridgeDeck.Step)!int + 1
             if (o.profile == undefined || o.profile.length != m) {
@@ -432,7 +432,7 @@ namespace Raser {
 
         // Wie weit die Senke im DGM neben Punkt a zur Seite side (1 links, -1 rechts) reicht: bis das DGM wieder bis 1 m an top heranreicht
         // (höchstens 10 m neben der Röhre).
-        static defined float Reach(Region region, List<float> px, List<float> py, defined int a, defined float half, defined float side, defined float top) {
+        public static defined float Reach(Region region, List<float> px, List<float> py, defined int a, defined float half, defined float side, defined float top) {
             int b = a + 1
             float dx = px[b] - px[a]
             float dy = py[b] - py[a]
@@ -450,7 +450,7 @@ namespace Raser {
             return reach
         }
 
-        static TerrainEdit Edit(defined float ax, defined float ay, defined float bx, defined float by, defined float za, defined float zb, defined float left, defined float right, defined bool fill) {
+        public static TerrainEdit Edit(defined float ax, defined float ay, defined float bx, defined float by, defined float za, defined float zb, defined float left, defined float right, defined bool fill) {
             var e = new Raser.TerrainEdit()
             e.ax = ax
             e.ay = ay
@@ -465,14 +465,14 @@ namespace Raser {
         }
 
         // Die Wurzel von t im Wald group (Union-Find).
-        static defined int Root(List<int> group, defined int t) {
+        public static defined int Root(List<int> group, defined int t) {
             int r = t
             while (group[r] != r) { r = group[r] }
             return r
         }
 
         // Der Index des Punkts von line, der (x, y) trifft (bis 0,3 m); -1: keiner.
-        static defined int VertexAt(float line[], defined float x, defined float y) {
+        public static defined int VertexAt(float line[], defined float x, defined float y) {
             for (int k = 0; k + 1 < line.length; k = k + 2) {
                 float dx = line[k] - x
                 float dy = line[k + 1] - y

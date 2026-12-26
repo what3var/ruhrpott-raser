@@ -14,12 +14,12 @@
 namespace Raser {
     // Ein Auftrag an den Worker und seine Antwort.
     class GraphJob {
-        defined int id
-        List<string> names            // die Kacheln ("x_y"), aus den Dateien der Welt
-        List<Tile> tiles              // dazu Kacheln selbst (Tests, ohne Dateien)
-        RoadGraph graph               // die Antwort: gebaut
-        defined int ticks             // so lange (Ticks) hat der Worker gebraucht (Laden + Bauen)
-        defined int loaded            // so viele Kacheln hat er dafür neu geladen
+        public defined int id
+        public List<string> names            // die Kacheln ("x_y"), aus den Dateien der Welt
+        public List<Tile> tiles              // dazu Kacheln selbst (Tests, ohne Dateien)
+        public RoadGraph graph               // die Antwort: gebaut
+        public defined int ticks             // so lange (Ticks) hat der Worker gebraucht (Laden + Bauen)
+        public defined int loaded            // so viele Kacheln hat er dafür neu geladen
 
         construct() {
             this.names = new List<string>()
@@ -29,12 +29,12 @@ namespace Raser {
     }
 
     class GraphWorker {
-        Channel<GraphJob> jobs
-        Channel<GraphJob> done
-        defined int last              // der zuletzt bestellte Auftrag
-        defined int made
-        defined int got               // der zuletzt fertig gewordene (ready oder schon übergeben)
-        GraphJob ready                // der neueste fertige (noch nicht übernommen), sonst undefined
+        public Channel<GraphJob> jobs
+        public Channel<GraphJob> done
+        public defined int last              // der zuletzt bestellte Auftrag
+        public defined int made
+        public defined int got               // der zuletzt fertig gewordene (ready oder schon übergeben)
+        public GraphJob ready                // der neueste fertige (noch nicht übernommen), sonst undefined
 
         // world: das Verzeichnis der Welt ("": nur Kacheln aus den Aufträgen).
         construct(string world) {
@@ -47,7 +47,7 @@ namespace Raser {
         }
 
         // Der Worker: Aufträge abarbeiten, bis der Kanal zu ist. Ist schon ein neuerer da, wird der ältere ohne Graph beantwortet.
-        static undefined Work(Channel<GraphJob> jobs, Channel<GraphJob> done, string world) {
+        public static undefined Work(Channel<GraphJob> jobs, Channel<GraphJob> done, string world) {
             Raser.FileTileStore store = undefined
             if (world != "") { store = new Raser.FileTileStore(world) }
             var cache = new Dictionary<string, RoadGraph>(Owns.Values)
@@ -66,7 +66,7 @@ namespace Raser {
         }
 
         // Die Straßen eines Auftrags zusammenfügen (sortiert nach Namen; jede Kachel aus dem Zwischenspeicher, sonst geladen).
-        static RoadGraph Assemble(GraphJob job, FileTileStore store, Dictionary<string, RoadGraph> cache) {
+        public static RoadGraph Assemble(GraphJob job, FileTileStore store, Dictionary<string, RoadGraph> cache) {
             var names = new List<string>()
             foreach (n in job.names) { if (!names.Contains(n)) { names.Add(n) } }
             foreach (t in job.tiles) {
@@ -103,7 +103,7 @@ namespace Raser {
         }
 
         // Einen Graphen für diese Kacheln bestellen; gibt die Nummer des Auftrags. tiles: Kacheln selbst (gehen an den Worker).
-        defined int Request(List<string> names, List<Tile> tiles = undefined) {
+        public defined int Request(List<string> names, List<Tile> tiles = undefined) {
             this.made++
             var job = new Raser.GraphJob()
             job.id = this.made
@@ -121,7 +121,7 @@ namespace Raser {
         }
 
         // Holt ab, was fertig ist (ohne zu warten). true: der neueste Auftrag ist fertig (ready).
-        defined bool Poll() {
+        public defined bool Poll() {
             var j = this.done.TryReceive()
             while (j != undefined) {
                 if (j.id == this.last && j.graph != undefined) {
@@ -134,7 +134,7 @@ namespace Raser {
         }
 
         // Wartet, bis der neueste Auftrag fertig ist (höchstens seconds s). true: ready.
-        defined bool Wait(defined float seconds = 60.0) {
+        public defined bool Wait(defined float seconds = 60.0) {
             if (this.Poll()) { return true }
             if (!this.Pending) { return false }
             int until = DateTime.Now.Ticks + Math.Round(seconds * 10000000.0)!int
@@ -149,10 +149,10 @@ namespace Raser {
             return this.ready != undefined
         }
 
-        defined bool Pending { get { return this.last > this.got } }
+        public defined bool Pending { get { return this.last > this.got } }
 
         // Den fertigen Graphen an den Verkehr geben (Traffic.Adopt). Gibt die Zeit des Workers dafür (Ticks), -1: nichts fertig.
-        defined int Hand(Traffic traffic) {
+        public defined int Hand(Traffic traffic) {
             if (this.ready == undefined) { return -1 }
             int ticks = this.ready.ticks
             traffic.Adopt(this.ready.graph)
@@ -160,6 +160,6 @@ namespace Raser {
             return ticks
         }
 
-        undefined Close() { this.jobs.Close() }
+        public undefined Close() { this.jobs.Close() }
     }
 }

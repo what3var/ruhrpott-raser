@@ -7,40 +7,40 @@
 // Farben als 0xRRGGBB.
 namespace Raser {
     class Weather {
-        static readonly defined float Latitude = 51.48
-        static readonly defined float Longitude = 7.22
+        public static readonly defined float Latitude = 51.48
+        public static readonly defined float Longitude = 7.22
 
-        defined int year                // das Jahr (nur für den Mond)
-        defined int day                 // Tag im Jahr (1 .. 365)
-        defined float hour              // Ortszeit (0 .. 24)
-        defined float clouds            // 0 klar .. 1 bedeckt
-        defined float rain              // 0 trocken .. 1 Starkregen
-        defined float fog               // 0 klar .. 1 dichter Nebel
-        defined float wetness           // 0 trocken .. 1 nass (folgt dem Regen)
+        public defined int year                // das Jahr (nur für den Mond)
+        public defined int day                 // Tag im Jahr (1 .. 365)
+        public defined float hour              // Ortszeit (0 .. 24)
+        public defined float clouds            // 0 klar .. 1 bedeckt
+        public defined float rain              // 0 trocken .. 1 Starkregen
+        public defined float fog               // 0 klar .. 1 dichter Nebel
+        public defined float wetness           // 0 trocken .. 1 nass (folgt dem Regen)
 
         // nach Update: der Sonnenstand (Grad) und die Richtung zur Sonne (x Ost, y Nord, z oben)
-        defined float elevation
-        defined float azimuth
-        defined float sunX
-        defined float sunY
-        defined float sunZ
+        public defined float elevation
+        public defined float azimuth
+        public defined float sunX
+        public defined float sunY
+        public defined float sunZ
         // das Licht
-        defined int sunColor
-        defined float sunIntensity
-        defined int ambientColor
-        defined float ambientIntensity
-        defined int skyColor            // der Himmel am Horizont (Hintergrund und Dunst)
-        defined float hazeStart         // Dunst/Nebel ab (m)
-        defined float hazeEnd           // ganz im Dunst ab (m)
-        defined bool shadows            // lohnt ein Schatten (Sonne über dem Horizont, nicht bedeckt)
-        defined bool lampsOn            // Straßenlaternen und Fenster leuchten
+        public defined int sunColor
+        public defined float sunIntensity
+        public defined int ambientColor
+        public defined float ambientIntensity
+        public defined int skyColor            // der Himmel am Horizont (Hintergrund und Dunst)
+        public defined float hazeStart         // Dunst/Nebel ab (m)
+        public defined float hazeEnd           // ganz im Dunst ab (m)
+        public defined bool shadows            // lohnt ein Schatten (Sonne über dem Horizont, nicht bedeckt)
+        public defined bool lampsOn            // Straßenlaternen und Fenster leuchten
         // nach Update: der Mond - Stand (Grad, mit Parallaxe), Richtung (x Ost, y Nord, z oben), beleuchteter Teil (0 Neumond .. 1 Vollmond)
-        defined float moonElevation
-        defined float moonAzimuth
-        defined float moonX
-        defined float moonY
-        defined float moonZ
-        defined float moonLit
+        public defined float moonElevation
+        public defined float moonAzimuth
+        public defined float moonX
+        public defined float moonY
+        public defined float moonZ
+        public defined float moonLit
 
         construct() {
             this.year = 2026
@@ -51,7 +51,7 @@ namespace Raser {
 
         // Ein Wetter nach Namen: klar, wolkig, bedeckt; niesel, regen, starkregen; dunst, nebel, dichter-nebel (sonst klar). Stärken danach mit
         // SetRain / SetFog anpassen.
-        undefined Preset(string name) {
+        public undefined Preset(string name) {
             this.clouds = 0.1
             this.rain = 0.0
             this.fog = 0.0
@@ -86,32 +86,32 @@ namespace Raser {
         }
 
         // Die Stärke von Regen bzw. Nebel (0 .. 1); Regen bringt Wolken und Nässe mit.
-        undefined SetRain(defined float amount) {
+        public undefined SetRain(defined float amount) {
             this.rain = Math.Clamp(amount, 0.0, 1.0)
             if (this.rain > 0.0) { this.clouds = Math.Max(this.clouds, 0.8 + 0.2 * this.rain) }
             this.wetness = Math.Clamp(this.rain * 1.5, 0.0, 1.0)
             this.Light()
         }
 
-        undefined SetFog(defined float amount) {
+        public undefined SetFog(defined float amount) {
             this.fog = Math.Clamp(amount, 0.0, 1.0)
             this.Light()
         }
 
-        static defined int DayOf(defined int month, defined int dayOfMonth) {
+        public static defined int DayOf(defined int month, defined int dayOfMonth) {
             defined int starts[] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
             return starts[Math.Clamp(month, 1, 12) - 1] + dayOfMonth
         }
 
         // Die Weltzeit (Stunden) zur Ortszeit; Sommerzeit grob: Tag 87 .. 300.
-        defined float Utc() {
+        public defined float Utc() {
             float utc = this.hour - 1.0
             if (this.day >= 87 && this.day <= 300) { utc = utc - 1.0 }
             return utc
         }
 
         // Der Sonnenstand, der Mond und alles Licht neu.
-        undefined Update() {
+        public undefined Update() {
             float rad = Math.PI / 180.0
             float utc = this.Utc()
             float g = 2.0 * Math.PI / 365.0 * (this.day - 1 + (utc - 12.0) / 24.0)
@@ -136,7 +136,7 @@ namespace Raser {
 
         // Der Mond (Meeus, Astronomical Algorithms, gekürzt auf die größten Glieder): ekliptikale Länge und Breite, daraus Rektaszension und
         // Deklination, mit der Sternzeit Höhe und Azimut über Bochum. Der beleuchtete Teil folgt dem Winkel zwischen Sonne und Mond.
-        undefined Moon() {
+        public undefined Moon() {
             float rad = Math.PI / 180.0
             // Julianisches Datum: 0. Januar des Jahres, dann Tag und Weltzeit; n Tage seit J2000.0
             // (DayOf zählt ohne Schalttag: im Schaltjahr ab März einen Tag dazu)
@@ -175,7 +175,7 @@ namespace Raser {
         }
 
         // Die Farben aus Sonnenstand und Wetter.
-        undefined Light() {
+        public undefined Light() {
             float e = this.elevation
             float day = Math.Clamp((e + 4.0) / 12.0, 0.0, 1.0)            // Dämmerung von -4° bis 8°
             float low = Math.Clamp(1.0 - e / 25.0, 0.0, 1.0)               // tief stehende Sonne: wärmer
@@ -202,7 +202,7 @@ namespace Raser {
         }
 
         // a .. b nach t (0 .. 1), je Kanal
-        static defined int Mix(defined int a, defined int b, defined float t) {
+        public static defined int Mix(defined int a, defined int b, defined float t) {
             float u = Math.Clamp(t, 0.0, 1.0)
             int r = Math.Round(((a >> 16) & 255) * (1.0 - u) + ((b >> 16) & 255) * u)!int
             int g = Math.Round(((a >> 8) & 255) * (1.0 - u) + ((b >> 8) & 255) * u)!int

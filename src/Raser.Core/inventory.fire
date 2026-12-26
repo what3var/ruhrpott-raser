@@ -15,20 +15,20 @@
 namespace Raser {
     // Die Art eines Gegenstands.
     class ItemType {
-        defined int id
-        string key                  // stabiler Name ("broetchen"), für Daten und Befehle
-        string name                 // Anzeige
-        defined int maxStack
-        defined int weight          // Gramm je Stück
-        defined int size            // 1 klein, 2 mittel, 3 sperrig
-        defined int icon            // Nummer des Symbols (Raser.Client.ItemIcons)
-        defined int capacity        // Rucksack: so viele Plätze hat er (sonst 0)
-        defined int columns         // Rucksack: so viele Plätze je Reihe
-        defined bool phone
-        defined int food            // benutzen: so viel Sättigung (Raser.Body, 0 bis 100)
-        defined int drink           // ... und so viel gegen den Durst
-        defined bool breakable      // kann kaputtgehen (data 1), bleibt dann ein Gegenstand
-        defined float fragility     // so leicht geht er beim Umhauen kaputt (0 nie, 1 bei voller Wucht sicher; Verbrauchbares je Stück)
+        public defined int id
+        public string key                  // stabiler Name ("broetchen"), für Daten und Befehle
+        public string name                 // Anzeige
+        public defined int maxStack
+        public defined int weight          // Gramm je Stück
+        public defined int size            // 1 klein, 2 mittel, 3 sperrig
+        public defined int icon            // Nummer des Symbols (Raser.Client.ItemIcons)
+        public defined int capacity        // Rucksack: so viele Plätze hat er (sonst 0)
+        public defined int columns         // Rucksack: so viele Plätze je Reihe
+        public defined bool phone
+        public defined int food            // benutzen: so viel Sättigung (Raser.Body, 0 bis 100)
+        public defined int drink           // ... und so viel gegen den Durst
+        public defined bool breakable      // kann kaputtgehen (data 1), bleibt dann ein Gegenstand
+        public defined float fragility     // so leicht geht er beim Umhauen kaputt (0 nie, 1 bei voller Wucht sicher; Verbrauchbares je Stück)
 
         construct(defined int id, string key, string name, defined int maxStack, defined int weight, defined int size) {
             this.id = id
@@ -47,38 +47,38 @@ namespace Raser {
             this.fragility = 0.0
         }
 
-        defined bool IsBackpack { get { return this.capacity > 0 } }
+        public defined bool IsBackpack { get { return this.capacity > 0 } }
     }
 
     // Der Katalog der Gegenstände (fest im Code; die Nummern sind stabil, sie stehen in gespeicherten Inventaren).
     class Items {
-        static readonly defined int None = 0
-        static readonly defined int Handy = 1
-        static readonly defined int Schluessel = 2
-        static readonly defined int Geld = 3
-        static readonly defined int Broetchen = 4
-        static readonly defined int Pommes = 5
-        static readonly defined int Wasser = 6
-        static readonly defined int Werkzeug = 7
-        static readonly defined int Taschenlampe = 8
-        static readonly defined int Kanister = 9
-        static readonly defined int Zigaretten = 10
-        static readonly defined int Turnbeutel = 11
-        static readonly defined int Rucksack = 12
-        static readonly defined int Trekkingrucksack = 13
-        static readonly defined int Count = 14
+        public static readonly defined int None = 0
+        public static readonly defined int Handy = 1
+        public static readonly defined int Schluessel = 2
+        public static readonly defined int Geld = 3
+        public static readonly defined int Broetchen = 4
+        public static readonly defined int Pommes = 5
+        public static readonly defined int Wasser = 6
+        public static readonly defined int Werkzeug = 7
+        public static readonly defined int Taschenlampe = 8
+        public static readonly defined int Kanister = 9
+        public static readonly defined int Zigaretten = 10
+        public static readonly defined int Turnbeutel = 11
+        public static readonly defined int Rucksack = 12
+        public static readonly defined int Trekkingrucksack = 13
+        public static readonly defined int Count = 14
 
-        static List<Raser.ItemType> all = new List<Raser.ItemType>()
+        public static List<Raser.ItemType> all = new List<Raser.ItemType>()
 
         // Die Art zu einer Nummer; undefined: keine (0 oder unbekannt).
-        static Raser.ItemType Get(defined int id) {
+        public static Raser.ItemType Get(defined int id) {
             if (Raser.Items.all.Count == 0) { Raser.Items.Fill() }
             if (id <= 0 || id >= Raser.Items.all.Count) { return undefined }
             return Raser.Items.all[id]
         }
 
         // Die Nummer zu einem Namen ("rucksack"); 0: unbekannt.
-        static defined int Find(string key) {
+        public static defined int Find(string key) {
             if (Raser.Items.all.Count == 0) { Raser.Items.Fill() }
             for (int i = 1; i < Raser.Items.all.Count; i++) {
                 if (Raser.Items.all[i].key == key) { return i }
@@ -86,7 +86,7 @@ namespace Raser {
             return 0
         }
 
-        static undefined Fill() {
+        public static undefined Fill() {
             var l = Raser.Items.all
             l.Add(new Raser.ItemType(0, "", "", 0, 0, 0))
             var handy = new Raser.ItemType(1, "handy", "Handy", 1, 180, 1)
@@ -114,7 +114,7 @@ namespace Raser {
             Raser.Items.AddBackpack(13, "trekkingrucksack", "Trekkingrucksack", 1600, 27, 9)
         }
 
-        static undefined AddFood(defined int id, string key, string name, defined int maxStack, defined int weight, defined int size, defined int food, defined int drink, defined float fragility) {
+        public static undefined AddFood(defined int id, string key, string name, defined int maxStack, defined int weight, defined int size, defined int food, defined int drink, defined float fragility) {
             var t = new Raser.ItemType(id, key, name, maxStack, weight, size)
             t.food = food
             t.drink = drink
@@ -122,14 +122,14 @@ namespace Raser {
             Raser.Items.all.Add(take t)
         }
 
-        static undefined AddBackpack(defined int id, string key, string name, defined int weight, defined int capacity, defined int columns) {
+        public static undefined AddBackpack(defined int id, string key, string name, defined int weight, defined int capacity, defined int columns) {
             var t = new Raser.ItemType(id, key, name, 1, weight, 3)
             t.capacity = capacity
             t.columns = columns
             Raser.Items.all.Add(take t)
         }
 
-        static defined int MaxStack(defined int id) {
+        public static defined int MaxStack(defined int id) {
             var t = Raser.Items.Get(id)
             if (t == undefined) { return 0 }
             return t.maxStack
@@ -138,14 +138,14 @@ namespace Raser {
 
     // Die Arten von Behältern - sie bestimmen, was hinein darf.
     class ContainerKind {
-        static readonly defined int Pockets = 1         // Hosentaschen: nur Kleines
-        static readonly defined int Hands = 2           // die Hände (Überladung): alles, aber jeder belegte Platz bremst
-        static readonly defined int BackpackSlot = 3    // der Platz für den Rucksack auf dem Rücken
-        static readonly defined int PhoneSlot = 4       // der Platz für das Handy
-        static readonly defined int Backpack = 5        // der Inhalt eines Rucksacks: Kleines und Mittleres
-        static readonly defined int Held = 6            // (nicht "Cursor": docs/FIRE.md) was der Spieler gerade mit der Maus hält (ein Platz)
+        public static readonly defined int Pockets = 1         // Hosentaschen: nur Kleines
+        public static readonly defined int Hands = 2           // die Hände (Überladung): alles, aber jeder belegte Platz bremst
+        public static readonly defined int BackpackSlot = 3    // der Platz für den Rucksack auf dem Rücken
+        public static readonly defined int PhoneSlot = 4       // der Platz für das Handy
+        public static readonly defined int Backpack = 5        // der Inhalt eines Rucksacks: Kleines und Mittleres
+        public static readonly defined int Held = 6            // (nicht "Cursor": docs/FIRE.md) was der Spieler gerade mit der Maus hält (ein Platz)
 
-        static string Name(defined int kind) {
+        public static string Name(defined int kind) {
             if (kind == Raser.ContainerKind.Pockets) { return "Hosentaschen" }
             if (kind == Raser.ContainerKind.Hands) { return "Haende" }
             if (kind == Raser.ContainerKind.BackpackSlot) { return "Ruecken" }
@@ -156,7 +156,7 @@ namespace Raser {
         }
 
         // Darf die Art item in einen Behälter dieser Art?
-        static defined bool Accepts(defined int kind, defined int item) {
+        public static defined bool Accepts(defined int kind, defined int item) {
             if (item == 0) { return true }
             var t = Raser.Items.Get(item)
             if (t == undefined) { return false }
@@ -171,11 +171,11 @@ namespace Raser {
 
     // Ein Behälter: so viele Plätze, je Platz Art, Anzahl und data.
     class Container {
-        defined int id
-        defined int kind
-        defined int items[]
-        defined int counts[]
-        defined int datas[]
+        public defined int id
+        public defined int kind
+        public defined int items[]
+        public defined int counts[]
+        public defined int datas[]
 
         construct(defined int id, defined int kind, defined int size) {
             this.id = id
@@ -190,14 +190,14 @@ namespace Raser {
             }
         }
 
-        defined int Size { get { return this.items.length } }
-        defined int Item(defined int slot) { return this.items[slot] }
-        defined int Amount(defined int slot) { return this.counts[slot] }
-        defined int Data(defined int slot) { return this.datas[slot] }
-        defined bool Empty(defined int slot) { return this.items[slot] == 0 }
-        defined bool Valid(defined int slot) { return slot >= 0 && slot < this.items.length }
+        public defined int Size { get { return this.items.length } }
+        public defined int Item(defined int slot) { return this.items[slot] }
+        public defined int Amount(defined int slot) { return this.counts[slot] }
+        public defined int Data(defined int slot) { return this.datas[slot] }
+        public defined bool Empty(defined int slot) { return this.items[slot] == 0 }
+        public defined bool Valid(defined int slot) { return slot >= 0 && slot < this.items.length }
 
-        undefined Set(defined int slot, defined int item, defined int count, defined int data) {
+        public undefined Set(defined int slot, defined int item, defined int count, defined int data) {
             if (count <= 0 || item == 0) {
                 this.items[slot] = 0
                 this.counts[slot] = 0
@@ -209,17 +209,17 @@ namespace Raser {
             this.datas[slot] = data
         }
 
-        undefined Clear(defined int slot) { this.Set(slot, 0, 0, 0) }
+        public undefined Clear(defined int slot) { this.Set(slot, 0, 0, 0) }
 
         // So viele Plätze sind belegt.
-        defined int Used() {
+        public defined int Used() {
             int n = 0
             for (int i = 0; i < this.items.length; i++) { if (this.items[i] != 0) { n++ } }
             return n
         }
 
         // So viele Stück der Art liegen darin.
-        defined int CountOf(defined int item) {
+        public defined int CountOf(defined int item) {
             int n = 0
             for (int i = 0; i < this.items.length; i++) { if (this.items[i] == item) { n = n + this.counts[i] } }
             return n
@@ -227,7 +227,7 @@ namespace Raser {
 
         // Legt bis zu count Stück hinein (erst auf passende Stapel, dann in freie Plätze); gibt zurück, wie viele übrig bleiben.
         // Mit data (ein Rucksack) wird nie gestapelt.
-        defined int Add(defined int item, defined int count, defined int data) {
+        public defined int Add(defined int item, defined int count, defined int data) {
             if (!Raser.ContainerKind.Accepts(this.kind, item)) { return count }
             int max = Raser.Items.MaxStack(item)
             int rest = count
@@ -251,7 +251,7 @@ namespace Raser {
         }
 
         // Binär: ID, Art, Größe, je Platz die Art und (wenn belegt) Anzahl und data - Varints.
-        undefined Write(Raser.ByteWriter w) {
+        public undefined Write(Raser.ByteWriter w) {
             w.Varint(this.id)
             w.Varint(this.kind)
             w.Varint(this.items.length)
@@ -264,7 +264,7 @@ namespace Raser {
             }
         }
 
-        static Raser.Container Read(Raser.ByteReader r) {
+        public static Raser.Container Read(Raser.ByteReader r) {
             int id = r.Varint()
             int kind = r.Varint()
             int size = r.Varint()
@@ -285,9 +285,9 @@ namespace Raser {
     // Alle Behälter (eines Spielers im Client, später aller Spieler auf dem Server), nach ID. Die Rucksäcke mit Inhalt stehen hier, auch wenn
     // sie auf dem Boden liegen: ein Stapel mit data = ID verweist auf sie.
     class ContainerStore {
-        List<Raser.Container> all
-        defined int next
-        Raser.IdAllocator ids           // auf dem Server: globale IDs (Raser.IdKind.Item); undefined: fortlaufend ab 1
+        public List<Raser.Container> all
+        public defined int next
+        public Raser.IdAllocator ids           // auf dem Server: globale IDs (Raser.IdKind.Item); undefined: fortlaufend ab 1
 
         construct() {
             this.all = new List<Raser.Container>()
@@ -295,7 +295,7 @@ namespace Raser {
             this.ids = undefined
         }
 
-        defined int Create(defined int kind, defined int size) {
+        public defined int Create(defined int kind, defined int size) {
             int id = this.next
             this.next++
             if (this.ids != undefined) { id = this.ids.Next(Raser.IdKind.Item) }
@@ -303,26 +303,26 @@ namespace Raser {
             return id
         }
 
-        Raser.Container Find(defined int id) {
+        public Raser.Container Find(defined int id) {
             if (id <= 0) { return undefined }
             foreach (c in this.all) { if (c.id == id) { return c } }
             return undefined
         }
 
         // Ein neuer Gegenstand: bei einem Rucksack ein leerer Behälter dazu (gibt dessen ID als data; sonst 0).
-        defined int DataFor(defined int item) {
+        public defined int DataFor(defined int item) {
             var t = Raser.Items.Get(item)
             if (t == undefined || !t.IsBackpack) { return 0 }
             return this.Create(Raser.ContainerKind.Backpack, t.capacity)
         }
 
-        undefined Write(Raser.ByteWriter w) {
+        public undefined Write(Raser.ByteWriter w) {
             w.Varint(this.next)
             w.Varint(this.all.Count)
             foreach (c in this.all) { c.Write(w) }
         }
 
-        static Raser.ContainerStore Read(Raser.ByteReader r) {
+        public static Raser.ContainerStore Read(Raser.ByteReader r) {
             var s = new Raser.ContainerStore()
             s.next = r.Varint()
             int n = r.Varint()
@@ -336,12 +336,12 @@ namespace Raser {
 
     // Ein Gegenstand auf dem Boden der Welt (fallen gelassen oder hingelegt): Lage (Ost, Nord in m), Art, Anzahl, data (ein Rucksack: sein Behälter).
     class ItemDrop {
-        defined int id
-        defined float east
-        defined float north
-        defined int item
-        defined int count
-        defined int data
+        public defined int id
+        public defined float east
+        public defined float north
+        public defined int item
+        public defined int count
+        public defined int data
 
         construct(defined int id, defined float east, defined float north, defined int item, defined int count, defined int data) {
             this.id = id
@@ -355,10 +355,10 @@ namespace Raser {
 
     // Die Gegenstände auf dem Boden.
     class ItemDrops {
-        List<Raser.ItemDrop> all
-        defined int next
-        defined int changes             // zählt jede Änderung (die Szene gleicht sich daran ab)
-        Raser.IdAllocator ids           // auf dem Server: globale IDs (Raser.IdKind.Item); undefined: fortlaufend ab 1
+        public List<Raser.ItemDrop> all
+        public defined int next
+        public defined int changes             // zählt jede Änderung (die Szene gleicht sich daran ab)
+        public Raser.IdAllocator ids           // auf dem Server: globale IDs (Raser.IdKind.Item); undefined: fortlaufend ab 1
 
         construct() {
             this.all = new List<Raser.ItemDrop>()
@@ -367,7 +367,7 @@ namespace Raser {
             this.ids = undefined
         }
 
-        defined int Add(defined float east, defined float north, defined int item, defined int count, defined int data) {
+        public defined int Add(defined float east, defined float north, defined int item, defined int count, defined int data) {
             int id = this.next
             this.next++
             if (this.ids != undefined) { id = this.ids.Next(Raser.IdKind.Item) }
@@ -376,12 +376,12 @@ namespace Raser {
             return id
         }
 
-        Raser.ItemDrop Find(defined int id) {
+        public Raser.ItemDrop Find(defined int id) {
             foreach (d in this.all) { if (d.id == id) { return d } }
             return undefined
         }
 
-        undefined Remove(defined int id) {
+        public undefined Remove(defined int id) {
             for (int i = 0; i < this.all.Count; i++) {
                 if (this.all[i].id == id) {
                     this.all.RemoveAt(i)
@@ -392,7 +392,7 @@ namespace Raser {
         }
 
         // Der nächste Gegenstand bis reach m um (e, n); undefined: keiner.
-        Raser.ItemDrop Nearest(defined float e, defined float n, defined float reach) {
+        public Raser.ItemDrop Nearest(defined float e, defined float n, defined float reach) {
             Raser.ItemDrop found = undefined
             float best = reach * reach
             foreach (d in this.all) {
@@ -405,7 +405,7 @@ namespace Raser {
             return found
         }
 
-        undefined Write(Raser.ByteWriter w) {
+        public undefined Write(Raser.ByteWriter w) {
             w.Varint(this.next)
             w.Varint(this.all.Count)
             foreach (d in this.all) {
@@ -418,7 +418,7 @@ namespace Raser {
             }
         }
 
-        static Raser.ItemDrops Read(Raser.ByteReader r) {
+        public static Raser.ItemDrops Read(Raser.ByteReader r) {
             var s = new Raser.ItemDrops()
             s.next = r.Varint()
             int n = r.Varint()
@@ -444,24 +444,24 @@ namespace Raser {
     //           Schraubenschlüssel reparieren (Inventory.Use; das Fahrzeug ist Inventory.vehicle, das der Server selbst setzt)
     // Die Nummern der Arten bleiben fest; neue kommen hinten dazu (5 und 6 vergibt das Protokoll: Raser.Protocol.OpOpen/OpClose).
     class InvOp {
-        static readonly defined int Move = 1
-        static readonly defined int Swap = 2
-        static readonly defined int Drop = 3
-        static readonly defined int PickUp = 4
+        public static readonly defined int Move = 1
+        public static readonly defined int Swap = 2
+        public static readonly defined int Drop = 3
+        public static readonly defined int PickUp = 4
         // 5 und 6 sind im Protokoll Öffnen/Schließen eines Rucksacks am Boden (Raser.Protocol.OpOpen/OpClose)
-        static readonly defined int Use = 7
-        static readonly defined int Buy = 8              // kaufen (Raser.Shops): source Laden-ID, target Art, sourceSlot Angebot, count Menge
-        static readonly defined int Fill = 9             // Kanister (source, sourceSlot) an der Tankstelle target füllen
-        static readonly defined int Refuel = 10          // das Fahrzeug in Reichweite an der Tankstelle target tanken
-        static readonly defined int Last = 10            // die höchste Nummer (das Protokoll lehnt höhere ab)
+        public static readonly defined int Use = 7
+        public static readonly defined int Buy = 8              // kaufen (Raser.Shops): source Laden-ID, target Art, sourceSlot Angebot, count Menge
+        public static readonly defined int Fill = 9             // Kanister (source, sourceSlot) an der Tankstelle target füllen
+        public static readonly defined int Refuel = 10          // das Fahrzeug in Reichweite an der Tankstelle target tanken
+        public static readonly defined int Last = 10            // die höchste Nummer (das Protokoll lehnt höhere ab)
 
-        defined int kind
-        defined int source
-        defined int sourceSlot
-        defined int target
-        defined int targetSlot
-        defined int count
-        defined int drop
+        public defined int kind
+        public defined int source
+        public defined int sourceSlot
+        public defined int target
+        public defined int targetSlot
+        public defined int count
+        public defined int drop
 
         construct(defined int kind, defined int source, defined int sourceSlot, defined int target, defined int targetSlot, defined int count) {
             this.kind = kind
@@ -473,7 +473,7 @@ namespace Raser {
             this.drop = 0
         }
 
-        undefined Write(Raser.ByteWriter w) {
+        public undefined Write(Raser.ByteWriter w) {
             w.Varint(this.kind)
             w.Varint(this.source)
             w.Varint(this.sourceSlot)
@@ -483,7 +483,7 @@ namespace Raser {
             w.Varint(this.drop)
         }
 
-        static Raser.InvOp Read(Raser.ByteReader r) {
+        public static Raser.InvOp Read(Raser.ByteReader r) {
             int kind = r.Varint()
             int source = r.Varint()
             int sourceSlot = r.Varint()
@@ -495,7 +495,7 @@ namespace Raser {
             return op
         }
 
-        string ToString() {
+        public string ToString() {
             string names[] = ["?", "Move", "Swap", "Drop", "PickUp", "Open", "Close", "Use", "Buy", "Fill", "Refuel"]
             string k = "?"
             if (this.kind >= 1 && this.kind <= Raser.InvOp.Last) { k = names[this.kind] }
@@ -506,30 +506,30 @@ namespace Raser {
     // Das Inventar eines Spielers: Hosentaschen, Hände (Überladung), Rücken (der Rucksack), Handy, die Maus; dazu der Inhalt des Rucksacks auf dem
     // Rücken und ggf. ein geöffneter fremder Behälter (ein Rucksack auf dem Boden). Die Behälter stehen in store, das Inventar kennt nur ihre IDs.
     class Inventory {
-        Raser.ContainerStore store
-        Raser.ItemDrops drops
-        defined int pockets
-        defined int hands
-        defined int backpackSlot
-        defined int phoneSlot
-        defined int cursor
-        defined int opened              // ein geöffneter Rucksack auf dem Boden (Behälter-ID; 0: keiner)
-        defined int openedDrop          // ... und der Gegenstand auf dem Boden, der er ist
-        defined float handStep          // so viel bremst der k-te belegte Platz der Hände: k x handStep (summiert)
-        defined float handKg            // ... dazu je kg in den Händen
-        defined float pocketsFull       // ... und so viel, wenn alle Hosentaschen belegt sind (der Rucksack bremst nie)
-        defined float reach             // so weit (m) reicht der Spieler zum Aufheben und Öffnen
-        defined float vehicleReach      // so weit (m, zur Mitte) darf ein Fahrzeug weg sein zum Tanken und Reparieren
-        defined float canFuel           // so viel Tank (0 bis 1) gibt ein voller Kanister
-        defined float repairStep        // so viel Zustand gibt der Schraubenschlüssel je Benutzen
-        defined int cash                // Bargeld in Cent (Geld am Boden wird beim Aufheben Bargeld)
-        defined bool lampOn             // die Taschenlampe ist an (leuchtet, solange eine heile in Händen oder Taschen ist)
-        Raser.Body body                 // für Essen, Trinken, Rauchen (undefined: kann nicht)
-        Raser.Vehicle vehicle           // das Fahrzeug für Kanister und Werkzeug (setzt der Aufrufer: das nächste, bzw. der Server)
-        string message                  // was das letzte Benutzen bewirkt hat (für die Anzeige)
+        public Raser.ContainerStore store
+        public Raser.ItemDrops drops
+        public defined int pockets
+        public defined int hands
+        public defined int backpackSlot
+        public defined int phoneSlot
+        public defined int cursor
+        public defined int opened              // ein geöffneter Rucksack auf dem Boden (Behälter-ID; 0: keiner)
+        public defined int openedDrop          // ... und der Gegenstand auf dem Boden, der er ist
+        public defined float handStep          // so viel bremst der k-te belegte Platz der Hände: k x handStep (summiert)
+        public defined float handKg            // ... dazu je kg in den Händen
+        public defined float pocketsFull       // ... und so viel, wenn alle Hosentaschen belegt sind (der Rucksack bremst nie)
+        public defined float reach             // so weit (m) reicht der Spieler zum Aufheben und Öffnen
+        public defined float vehicleReach      // so weit (m, zur Mitte) darf ein Fahrzeug weg sein zum Tanken und Reparieren
+        public defined float canFuel           // so viel Tank (0 bis 1) gibt ein voller Kanister
+        public defined float repairStep        // so viel Zustand gibt der Schraubenschlüssel je Benutzen
+        public defined int cash                // Bargeld in Cent (Geld am Boden wird beim Aufheben Bargeld)
+        public defined bool lampOn             // die Taschenlampe ist an (leuchtet, solange eine heile in Händen oder Taschen ist)
+        public Raser.Body body                 // für Essen, Trinken, Rauchen (undefined: kann nicht)
+        public Raser.Vehicle vehicle           // das Fahrzeug für Kanister und Werkzeug (setzt der Aufrufer: das nächste, bzw. der Server)
+        public string message                  // was das letzte Benutzen bewirkt hat (für die Anzeige)
         // die Lage des Spielers (für Ablegen und Aufheben)
-        defined float east
-        defined float north
+        public defined float east
+        public defined float north
 
         // pocketSlots 0: ohne eigene Behälter (die IDs kommen danach aus ReadIds).
         construct(Raser.ContainerStore store, Raser.ItemDrops drops, defined int pocketSlots = 5, defined int handSlots = 4) {
@@ -557,25 +557,25 @@ namespace Raser {
             this.cursor = store.Create(Raser.ContainerKind.Held, 1)
         }
 
-        Raser.Container Pockets() { return this.store.Find(this.pockets) }
-        Raser.Container Hands() { return this.store.Find(this.hands) }
-        Raser.Container Cursor() { return this.store.Find(this.cursor) }
+        public Raser.Container Pockets() { return this.store.Find(this.pockets) }
+        public Raser.Container Hands() { return this.store.Find(this.hands) }
+        public Raser.Container Cursor() { return this.store.Find(this.cursor) }
 
         // Der Behälter des Rucksacks auf dem Rücken; undefined: keiner.
-        Raser.Container Backpack() {
+        public Raser.Container Backpack() {
             var slot = this.store.Find(this.backpackSlot)
             if (slot.Empty(0)) { return undefined }
             return this.store.Find(slot.Data(0))
         }
 
         // Die Art des Rucksacks auf dem Rücken (0: keiner).
-        defined int BackpackItem() { return this.store.Find(this.backpackSlot).Item(0) }
+        public defined int BackpackItem() { return this.store.Find(this.backpackSlot).Item(0) }
 
         // Das Handy im Handy-Platz?
-        defined bool HasPhone() { return !this.store.Find(this.phoneSlot).Empty(0) }
+        public defined bool HasPhone() { return !this.store.Find(this.phoneSlot).Empty(0) }
 
         // Darf der Spieler an den Behälter? Seine eigenen, der Rucksack auf seinem Rücken und der geöffnete auf dem Boden.
-        defined bool Reaches(defined int id) {
+        public defined bool Reaches(defined int id) {
             if (id <= 0) { return false }
             if (id == this.pockets || id == this.hands || id == this.backpackSlot || id == this.phoneSlot || id == this.cursor) { return true }
             var bp = this.Backpack()
@@ -589,7 +589,7 @@ namespace Raser {
         // Das Tempo (Faktor für Gehen; Rennen: das Quadrat). Es bremst nur, was in den Händen ist, und volle Hosentaschen: der k-te belegte
         // Platz der Hände kostet k x handStep (0,04: 4, 12, 24, 40 %), dazu handKg je kg in den Händen (0,02: der Kanister mit 5,5 kg 11 %), dazu
         // pocketsFull (6 %), wenn alle Hosentaschen belegt sind. Der Rucksack bremst nicht. Höchstens bis 30 %.
-        defined float SpeedFactor() {
+        public defined float SpeedFactor() {
             var hands = this.Hands()
             int k = hands.Used()
             float f = 1.0 - this.handStep * k * (k + 1) / 2.0 - this.handKg * this.WeightOf(hands) / 1000.0
@@ -599,13 +599,13 @@ namespace Raser {
         }
 
         // Das Gewicht (g) von allem, was der Spieler trägt (mit dem Inhalt der Rucksäcke).
-        defined int Weight() {
+        public defined int Weight() {
             int g = 0
             foreach (id in [this.pockets, this.hands, this.backpackSlot, this.phoneSlot, this.cursor]) { g = g + this.WeightOf(this.store.Find(id)) }
             return g
         }
 
-        defined int WeightOf(Raser.Container c) {
+        public defined int WeightOf(Raser.Container c) {
             if (c == undefined) { return 0 }
             int g = 0
             for (int i = 0; i < c.Size; i++) {
@@ -618,7 +618,7 @@ namespace Raser {
         }
 
         // Ein neuer Gegenstand ins Inventar (ein Rucksack bekommt einen leeren Behälter); gibt zurück, wie viele nicht hineinpassten.
-        defined int Give(defined int item, defined int count) {
+        public defined int Give(defined int item, defined int count) {
             var t = Raser.Items.Get(item)
             if (t == undefined) { return count }
             if (item == Raser.Items.Geld) {
@@ -639,7 +639,7 @@ namespace Raser {
 
         // Legt Gegenstände ins Inventar, wohin sie passen: Rucksäcke auf den Rücken, das Handy in seinen Platz; sonst erst auf passende Stapel
         // und in freie Plätze von Hosentaschen und Rucksack, zuletzt in die Hände (die bremsen). Gibt zurück, wie viele übrig bleiben.
-        defined int Add(defined int item, defined int count, defined int data) {
+        public defined int Add(defined int item, defined int count, defined int data) {
             var t = Raser.Items.Get(item)
             if (t == undefined) { return count }
             int rest = count
@@ -657,7 +657,7 @@ namespace Raser {
         //   links, Maus leer: den Stapel aufnehmen; links mit Stapel: ablegen (leerer Platz), aufstocken (dieselbe Art) oder tauschen
         //   rechts, Maus leer: die Hälfte aufnehmen (aufgerundet); rechts mit Stapel: eins ablegen (leer oder dieselbe Art), sonst tauschen
         //   Umschalt+links: der ganze Stapel in den anderen Bereich (Taschen/Hände <-> Rucksack bzw. geöffneter Behälter)
-        Raser.InvOp Click(defined int id, defined int slot, defined int button, defined bool shift) {
+        public Raser.InvOp Click(defined int id, defined int slot, defined int button, defined bool shift) {
             var c = this.store.Find(id)
             if (c == undefined || !c.Valid(slot) || !this.Reaches(id)) { return undefined }
             var hand = this.Cursor()
@@ -685,7 +685,7 @@ namespace Raser {
 
         // Umschalt+Klick: wohin der Stapel geht - aus Taschen, Händen, Rücken und Handy in den geöffneten Behälter (sonst den Rucksack), aus
         // Rucksack und geöffnetem Behälter in die Taschen, sonst die Hände. Ein Platz mit derselben Art zuerst, dann ein freier. undefined: nirgends.
-        Raser.InvOp QuickMove(defined int id, defined int slot) {
+        public Raser.InvOp QuickMove(defined int id, defined int slot) {
             var c = this.store.Find(id)
             if (c.Empty(slot)) { return undefined }
             int item = c.Item(slot)
@@ -722,7 +722,7 @@ namespace Raser {
         }
 
         // Prüft eine Operation und führt sie aus; false: nicht erlaubt (nichts geändert). So prüft sie später der Server.
-        defined bool Apply(Raser.InvOp op) {
+        public defined bool Apply(Raser.InvOp op) {
             if (op.kind == Raser.InvOp.PickUp) { return this.PickUp(op.drop) }
             if (op.kind == Raser.InvOp.Use) { return this.Use(op) }
             if (op.kind >= Raser.InvOp.Buy && op.kind <= Raser.InvOp.Refuel) { return Raser.Shops.Apply(this, op) }
@@ -775,13 +775,13 @@ namespace Raser {
 
         // Käme ein Rucksack (data: sein Behälter) in sich selbst? (Nur über einen geöffneten Behälter denkbar - die Regeln der Arten verhindern es
         // schon; die Prüfung hält auch fremde Daten auf.)
-        defined bool Inside(Raser.Container target, defined int item, defined int data) {
+        public defined bool Inside(Raser.Container target, defined int item, defined int data) {
             var t = Raser.Items.Get(item)
             return t != undefined && t.IsBackpack && data != 0 && target.id == data
         }
 
         // Liegt der geöffnete Rucksack nicht mehr auf dem Boden (aufgehoben), ist er zu.
-        undefined Settle() {
+        public undefined Settle() {
             if (this.opened == 0) { return }
             var d = this.drops.Find(this.openedDrop)
             if (d == undefined || d.data != this.opened) {
@@ -791,7 +791,7 @@ namespace Raser {
         }
 
         // Öffnet einen Rucksack auf dem Boden (in Reichweite). false: keiner.
-        defined bool Open(defined int dropId) {
+        public defined bool Open(defined int dropId) {
             var d = this.drops.Find(dropId)
             if (d == undefined || d.data == 0 || !this.Near(d)) { return false }
             this.opened = d.data
@@ -799,19 +799,19 @@ namespace Raser {
             return true
         }
 
-        undefined CloseOpened() {
+        public undefined CloseOpened() {
             this.opened = 0
             this.openedDrop = 0
         }
 
-        defined bool Near(Raser.ItemDrop d) {
+        public defined bool Near(Raser.ItemDrop d) {
             float de = d.east - this.east
             float dn = d.north - this.north
             return de * de + dn * dn <= this.reach * this.reach + 0.0001
         }
 
         // Hebt einen Gegenstand vom Boden auf (in Reichweite): so viel, wie passt; ein Rucksack nur ganz. false: nichts aufgehoben.
-        defined bool PickUp(defined int dropId) {
+        public defined bool PickUp(defined int dropId) {
             var d = this.drops.Find(dropId)
             if (d == undefined || !this.Near(d)) { return false }
             if (d.item == Raser.Items.Geld) {
@@ -832,7 +832,7 @@ namespace Raser {
         }
 
         // Ein Fahrzeug in Reichweite (zur Mitte)?
-        defined bool NearVehicle(Raser.Vehicle v) {
+        public defined bool NearVehicle(Raser.Vehicle v) {
             if (v == undefined) { return false }
             float de = v.east - this.east
             float dn = v.north - this.north
@@ -840,7 +840,7 @@ namespace Raser {
         }
 
         // Leuchtet die Taschenlampe? An, und eine heile in Händen oder Hosentaschen (im Rucksack leuchtet sie nicht).
-        defined bool LampShining() {
+        public defined bool LampShining() {
             if (!this.lampOn) { return false }
             foreach (c in [this.Hands(), this.Pockets()]) {
                 for (int i = 0; i < c.Size; i++) {
@@ -856,7 +856,7 @@ namespace Raser {
         //   Taschenlampe: an/aus (kaputt: nicht)
         //   Kanister: tankt das Fahrzeug in Reichweite (ein voller gibt canFuel Tank); der leere Kanister bleibt (data 100)
         //   Schraubenschlüssel: repariert das Fahrzeug in Reichweite um repairStep (bis heil); bleibt
-        defined bool Use(Raser.InvOp op) {
+        public defined bool Use(Raser.InvOp op) {
             this.message = ""
             if (!this.Reaches(op.source)) { return false }
             var c = this.store.Find(op.source)
@@ -930,27 +930,27 @@ namespace Raser {
         }
 
         // Ein Benutzen von (source, slot) als Operation (angewandt); undefined: ging nicht.
-        Raser.InvOp UseAt(defined int source, defined int slot) {
+        public Raser.InvOp UseAt(defined int source, defined int slot) {
             var op = new Raser.InvOp(Raser.InvOp.Use, source, slot, 0, 0, 1)
             if (!this.Apply(op)) { return undefined }
             return op
         }
 
         // Bargeld und Lampe als Bytes (die Behälter schreibt der ContainerStore, die IDs Write).
-        undefined WriteState(Raser.ByteWriter w) {
+        public undefined WriteState(Raser.ByteWriter w) {
             w.Varint(this.cash)
             int flags = 0
             if (this.lampOn) { flags = 1 }
             w.Varint(flags)
         }
 
-        undefined ReadState(Raser.ByteReader r) {
+        public undefined ReadState(Raser.ByteReader r) {
             this.cash = r.Varint()
             this.lampOn = (r.Varint() & 1) == 1
         }
 
         // Legt den Stapel (source, slot) ganz auf den Boden; undefined: nichts.
-        Raser.InvOp DropAll(defined int source, defined int slot) {
+        public Raser.InvOp DropAll(defined int source, defined int slot) {
             var c = this.store.Find(source)
             if (c == undefined || !c.Valid(slot) || c.Empty(slot)) { return undefined }
             var op = new Raser.InvOp(Raser.InvOp.Drop, source, slot, 0, 0, c.Amount(slot))
@@ -959,11 +959,11 @@ namespace Raser {
         }
 
         // Binär: die IDs der eigenen Behälter (die Behälter selbst schreibt der ContainerStore).
-        undefined Write(Raser.ByteWriter w) {
+        public undefined Write(Raser.ByteWriter w) {
             foreach (id in [this.pockets, this.hands, this.backpackSlot, this.phoneSlot, this.cursor]) { w.Varint(id) }
         }
 
-        undefined ReadIds(Raser.ByteReader r) {
+        public undefined ReadIds(Raser.ByteReader r) {
             this.pockets = r.Varint()
             this.hands = r.Varint()
             this.backpackSlot = r.Varint()

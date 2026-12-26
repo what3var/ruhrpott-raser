@@ -5,7 +5,7 @@ namespace Launcher {
     class Paths {
         // Ist der Pfad aus der Dateiliste des Servers harmlos? Relativ, mit `/` getrennt, ohne `..`, `.` und leere Teile, ohne Laufwerk,
         // ohne `\` und Steuerzeichen - so kann keine Datei außerhalb der Installation landen. Unsere eigenen Dateien (`.raser-...`) sind tabu.
-        static bool IsSafe(string path) {
+        public static bool IsSafe(string path) {
             if (path == undefined || path.Length == 0 || path.Length > 400) { return false }
             if (path.StartsWith("/") || path.IndexOf("\\") >= 0 || path.IndexOf(":") >= 0) { return false }
             for (int i = 0; i < path.Length; i++) {
@@ -22,7 +22,7 @@ namespace Launcher {
         }
 
         // Der Ort einer Datei der Liste in der Installation (der Pfad muss IsSafe sein).
-        static string Local(string install, string path) {
+        public static string Local(string install, string path) {
             string result = install
             foreach (part in path.Split("/")) { result = IO.Path.Combine(result, part) }
             return result
@@ -30,7 +30,7 @@ namespace Launcher {
 
         // Die Adresse des Servers, wie sie eingegeben wurde, als Basis-URL: "raser.example.de" wird "http://raser.example.de:7480",
         // ein Schrägstrich am Ende fällt weg. undefined, wenn sie leer ist.
-        static string ServerUrl(string text) {
+        public static string ServerUrl(string text) {
             if (text == undefined) { return undefined }
             string t = text.Trim()
             while (t.EndsWith("/")) { t = t.Substring(0, t.Length - 1) }
@@ -47,7 +47,7 @@ namespace Launcher {
         }
 
         // Der Rechner aus der Basis-URL ("http://host:7480" -> "host"; IPv6 bleibt in Klammern).
-        static string Host(string url) {
+        public static string Host(string url) {
             string rest = url
             int sep = rest.IndexOf("://")
             if (sep >= 0) { rest = rest.Substring(sep + 3) }
@@ -66,10 +66,10 @@ namespace Launcher {
         }
 
         // Wo das Spiel den Server findet: derselbe Rechner, Port 7481.
-        static string GameServer(string url) { return Launcher.Paths.Host(url) + ":7481" }
+        public static string GameServer(string url) { return Launcher.Paths.Host(url) + ":7481" }
 
         // Die URL einer Datei des Release: jeder Teil des Pfades prozentkodiert.
-        static string FileUrl(string url, string path) {
+        public static string FileUrl(string url, string path) {
             string encoded = ""
             foreach (part in path.Split("/")) {
                 if (encoded.Length > 0) { encoded = encoded + "/" }
@@ -79,7 +79,7 @@ namespace Launcher {
         }
 
         // Prozentkodierung eines Pfadteils (Buchstaben, Ziffern und -._~ bleiben, der Rest als UTF-8 in %XX).
-        static string Encode(string text) {
+        public static string Encode(string text) {
             string hex = "0123456789ABCDEF"
             string result = ""
             byte bytes[] = IO.Utf8.GetBytes(text)
@@ -93,7 +93,7 @@ namespace Launcher {
 
         // Der Ordner für die Einstellungen des Launchers: RASER_LAUNCHER_CONFIG, sonst %APPDATA%\RuhrpottRaser (Windows),
         // ~/Library/Application Support/RuhrpottRaser (macOS), $XDG_CONFIG_HOME/ruhrpott-raser bzw. ~/.config/ruhrpott-raser.
-        static string ConfigDir() {
+        public static string ConfigDir() {
             string own = Environment.Get("RASER_LAUNCHER_CONFIG")
             if (own != undefined && own != "") { return own }
             string home = IO.Directory.GetHomeDirectory()
@@ -109,7 +109,7 @@ namespace Launcher {
         }
 
         // Der Standardort der Installation: neben den Einstellungen ein Ordner "spiel" (unter Linux ~/.local/share/ruhrpott-raser).
-        static string DefaultInstall() {
+        public static string DefaultInstall() {
             string home = IO.Directory.GetHomeDirectory()
             if (Environment.Platform == "linux") {
                 string data = Environment.Get("XDG_DATA_HOME")

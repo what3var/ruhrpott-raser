@@ -12,11 +12,11 @@
 #import "raser.mesh"
 
 class Parallel {
-    static readonly defined float VoxelizeMb = 2600.0
-    static readonly defined float MeshesMb = 600.0
+    public static readonly defined float VoxelizeMb = 2600.0
+    public static readonly defined float MeshesMb = 600.0
 
     // Die Zahl der Kerne: Windows sagt sie in NUMBER_OF_PROCESSORS, Linux in /proc/cpuinfo; sonst 4.
-    static defined int Cores() {
+    public static defined int Cores() {
         string n = Environment.Get("NUMBER_OF_PROCESSORS")
         if (n != undefined && n != "") {
             int c = n.ToInt()
@@ -33,7 +33,7 @@ class Parallel {
     }
 
     // Wie viele Worker für tasks Aufgaben mit je perJobMb Speicher: --jobs, sonst die Kerne, gedeckelt durch den freien Speicher.
-    static defined int Jobs(Args args, defined int tasks, defined float perJobMb, string what) {
+    public static defined int Jobs(Args args, defined int tasks, defined float perJobMb, string what) {
         int cores = Parallel.Cores()
         int jobs = cores
         string why = cores + " Kerne"
@@ -57,7 +57,7 @@ class Parallel {
 
     // ---- Voxelisieren ----
 
-    static undefined Voxelize(Args args) {
+    public static undefined Voxelize(Args args) {
         string world = args.Get("world", "world")
         string overridesDir = args.Get("overrides", "overrides")
         int seed = args.Get("seed", "1").ToInt()
@@ -92,7 +92,7 @@ class Parallel {
         Parallel.Collect(results, todo.Count)
     }
 
-    static undefined VoxelWorker(Channel<string> work, Channel<string> results, string world, string overridesDir, defined int seed) {
+    public static undefined VoxelWorker(Channel<string> work, Channel<string> results, string world, string overridesDir, defined int seed) {
         var store = new Raser.FileTileStore(world)
         var generator = new Raser.TileGenerator(store, Raser.TileGenerator.LoadOverrides(overridesDir), seed)
         foreach (name in work) {
@@ -102,14 +102,14 @@ class Parallel {
                 var manifest = generator.Generate(k)
                 results.Send("Kachel " + k + ": " + manifest.chunks + " Chunks, " + manifest.filled + " Voxel in " + Parallel.Seconds(t0))
             } catch (Exception e) {
-                results.Send("Kachel " + k + ": FEHLER " + e.message)
+                results.Send("Kachel " + k + ": FEHLER " + e.Message)
             }
         }
     }
 
     // ---- Netz-Cache ----
 
-    static undefined Meshes(Args args) {
+    public static undefined Meshes(Args args) {
         string world = args.Get("world", "world")
         var store = new Raser.FileTileStore(world)
         var keys = Tool.Chosen(args, store)
@@ -139,7 +139,7 @@ class Parallel {
         Parallel.Collect(results, todo.Count)
     }
 
-    static undefined MeshWorker(Channel<string> work, Channel<string> results, string world) {
+    public static undefined MeshWorker(Channel<string> work, Channel<string> results, string world) {
         var builder = new Raser.NearBuilder(world, 0.0, 0.0, 0.0, false)
         foreach (name in work) {
             var k = Raser.TileKey.Parse(name)
@@ -156,7 +156,7 @@ class Parallel {
                 }
                 results.Send("Kachel " + k + ": " + built + " Blöcke gebaut, " + quads + " Vierecke in " + Parallel.Seconds(t0))
             } catch (Exception e) {
-                results.Send("Kachel " + k + ": FEHLER " + e.message)
+                results.Send("Kachel " + k + ": FEHLER " + e.Message)
             }
             builder.Forget()
         }
@@ -165,7 +165,7 @@ class Parallel {
     // ---- gemeinsam ----
 
     // Die Meldungen der Worker, mit Fortschritt; wirft am Ende, wenn eine Kachel fehlschlug.
-    static undefined Collect(Channel<string> results, defined int count) {
+    public static undefined Collect(Channel<string> results, defined int count) {
         int start = DateTime.Now.Ticks
         int failed = 0
         for (int done = 1; done <= count; done++) {
@@ -176,7 +176,7 @@ class Parallel {
         if (failed > 0) { throw new Raser.DataException(failed + " Kacheln fehlgeschlagen (siehe oben).") }
     }
 
-    static string Seconds(defined int since) {
+    public static string Seconds(defined int since) {
         float s = (DateTime.Now.Ticks - since) / 10000000.0
         return $"{s:F1} s"
     }

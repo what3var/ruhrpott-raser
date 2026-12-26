@@ -4,16 +4,16 @@
 // sprinten 5,5 m/s, rückwärts langsamer; das Tempo folgt der Eingabe mit 12 m/s². stride zählt den gelaufenen Weg (für die Schritte der Figur).
 namespace Raser {
     class Walker {
-        defined float east
-        defined float north
-        defined float heading           // Grad
-        defined float speed             // m/s, rückwärts negativ
-        defined float stride            // der gelaufene Weg (m)
-        defined float walkSpeed
-        defined float sprintSpeed
-        defined float turnRate          // Grad/s
-        defined int bridge              // auf einer Brücke: die ID ihrer Straße, 0: auf dem Gelände (wie Raser.Vehicle.bridge)
-        defined float load              // was er trägt, bremst: Faktor fürs Gehen (Rennen: das Quadrat), aus Raser.Inventory.SpeedFactor
+        public defined float east
+        public defined float north
+        public defined float heading           // Grad
+        public defined float speed             // m/s, rückwärts negativ
+        public defined float stride            // der gelaufene Weg (m)
+        public defined float walkSpeed
+        public defined float sprintSpeed
+        public defined float turnRate          // Grad/s
+        public defined int bridge              // auf einer Brücke: die ID ihrer Straße, 0: auf dem Gelände (wie Raser.Vehicle.bridge)
+        public defined float load              // was er trägt, bremst: Faktor fürs Gehen (Rennen: das Quadrat), aus Raser.Inventory.SpeedFactor
 
         construct() {
             this.walkSpeed = 2.2
@@ -23,7 +23,7 @@ namespace Raser {
         }
 
         // Ein Schritt: forward -1 (rückwärts) .. 1, turn -1 (rechts) .. 1 (links), sprint: rennen (nur vorwärts).
-        undefined Step(defined float dt, defined float forward, defined float turn, defined bool sprint) {
+        public undefined Step(defined float dt, defined float forward, defined float turn, defined bool sprint) {
             float f = Math.Clamp(forward, -1.0, 1.0)
             float want = f * this.walkSpeed * this.load
             if (f > 0.0 && sprint) { want = f * this.sprintSpeed * this.load * this.load }
@@ -39,13 +39,13 @@ namespace Raser {
 
         // Aus einem Hindernis hinaus: (nx, ny) zeigt heraus, depth m weit. Das Tempo bleibt: schräg davor gleitet er daran entlang (um einen
         // Stamm herum), frontal tritt er auf der Stelle.
-        undefined Push(defined float nx, defined float ny, defined float depth) {
+        public undefined Push(defined float nx, defined float ny, defined float depth) {
             this.east = this.east + nx * depth
             this.north = this.north + ny * depth
         }
 
         // Gegen einen Kreis (Mitte, Radius; der Spieler hat 0,35 m): hinaus, wenn er darin steht. true: berührt.
-        defined bool Avoid(defined float e, defined float n, defined float radius) {
+        public defined bool Avoid(defined float e, defined float n, defined float radius) {
             float dx = this.east - e
             float dy = this.north - n
             float d = Math.Sqrt(dx * dx + dy * dy)

@@ -6,7 +6,7 @@
 namespace Launcher {
     class Game {
         // Wo das Spiel in der Installation liegt: der erste dieser Pfade, den es gibt (unter Windows mit .exe).
-        static List<string> Candidates() {
+        public static List<string> Candidates() {
             var list = new List<string>()
             list.Add("bin/Raser.Game")
             list.Add("bin/raser-game")
@@ -16,7 +16,7 @@ namespace Launcher {
         }
 
         // Das Programm des Spiels in `install` (undefined, wenn keines da ist). `own`: ein Pfad relativ zur Installation, der vorgeht (--game).
-        static string Find(string install, string own = undefined) {
+        public static string Find(string install, string own = undefined) {
             var list = Launcher.Game.Candidates()
             if (own != undefined && own != "") { list.Insert(0, own) }
             foreach (rel in list) {
@@ -31,7 +31,7 @@ namespace Launcher {
         }
 
         // Die Argumente für das Spiel (die Reihenfolge ist Teil des Vertrags mit dem Spiel).
-        static string[] Arguments(string serverUrl, Launcher.Session session, string install) {
+        public static string[] Arguments(string serverUrl, Launcher.Session session, string install) {
             var list = new List<string>()
             list.Add("--server")
             list.Add(Launcher.Paths.GameServer(serverUrl))
@@ -53,7 +53,7 @@ namespace Launcher {
 
         // Startet das Spiel; seine Ausgabe geht in <install>/.raser-spiel.log (die letzten Zeilen zeigt der Launcher, wenn es mit Fehler endet).
         // Eine ProcessException, wenn es nicht startet.
-        static Process Start(string program, string args[], string install) {
+        public static Process Start(string program, string args[], string install) {
             // (ein frisch geladenes Programm hat noch kein Ausführungsrecht: HTTP überträgt keine Dateirechte)
             if (Environment.Platform != "windows") {
                 try { Process.Run("chmod", ["+x", program]) } catch (Exception e) { }

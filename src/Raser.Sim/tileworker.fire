@@ -10,11 +10,11 @@
 namespace Raser {
     // Ein Auftrag und seine Antwort.
     class TileJob {
-        defined int id
-        List<string> names              // die bestellten Kacheln
-        List<Raser.Tile> tiles          // die Antwort: die geladenen (in der Folge von names, ohne die fehlenden)
-        List<string> found              // ... und ihre Namen
-        defined int ticks               // so lange hat der Worker gebraucht
+        public defined int id
+        public List<string> names              // die bestellten Kacheln
+        public List<Raser.Tile> tiles          // die Antwort: die geladenen (in der Folge von names, ohne die fehlenden)
+        public List<string> found              // ... und ihre Namen
+        public defined int ticks               // so lange hat der Worker gebraucht
 
         construct() {
             this.names = new List<string>()
@@ -25,10 +25,10 @@ namespace Raser {
     }
 
     class TileWorker {
-        Channel<Raser.TileJob> jobs
-        Channel<Raser.TileJob> done
-        defined int made
-        List<Raser.TileJob> ready       // fertig, noch nicht übernommen
+        public Channel<Raser.TileJob> jobs
+        public Channel<Raser.TileJob> done
+        public defined int made
+        public List<Raser.TileJob> ready       // fertig, noch nicht übernommen
 
         construct(string world) {
             this.jobs = new Channel<Raser.TileJob>(256)
@@ -40,7 +40,7 @@ namespace Raser {
             fire dedicated taking world with jobs, done { Raser.TileWorker.Work(jobs, done, world) }
         }
 
-        static undefined Work(Channel<Raser.TileJob> jobs, Channel<Raser.TileJob> done, string world) {
+        public static undefined Work(Channel<Raser.TileJob> jobs, Channel<Raser.TileJob> done, string world) {
             Raser.FileTileStore store = undefined
             if (world != "") { store = new Raser.FileTileStore(world) }
             foreach (job in jobs) {
@@ -59,7 +59,7 @@ namespace Raser {
         }
 
         // Bestellt die Kacheln names; gibt die Nummer des Auftrags.
-        defined int Request(List<string> names) {
+        public defined int Request(List<string> names) {
             this.made++
             var job = new Raser.TileJob()
             job.id = this.made
@@ -69,7 +69,7 @@ namespace Raser {
         }
 
         // Holt den Auftrag id ab; wartet höchstens seconds s darauf. undefined: nicht fertig geworden.
-        Raser.TileJob Take(defined int id, defined float seconds = 30.0) {
+        public Raser.TileJob Take(defined int id, defined float seconds = 30.0) {
             int until = DateTime.Now.Ticks + Math.Round(seconds * 10000000.0)!int
             while (true) {
                 for (int i = 0; i < this.ready.Count; i++) {
@@ -88,6 +88,6 @@ namespace Raser {
             return undefined
         }
 
-        undefined Close() { this.jobs.Close() }
+        public undefined Close() { this.jobs.Close() }
     }
 }

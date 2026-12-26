@@ -14,12 +14,12 @@ namespace Raser {
     // Die Vierecke eines Netzes in Arrays, die wie eine Liste mitwachsen (gefüllt bis Count; typisierte Arrays sind nativ dicht gepackt und
     // schneller gefüllt als List<float>).
     class MeshPart {
-        defined float positions[]         // 12 je Viereck (4 Ecken x, y, z)
-        defined float normals[]           // 3 je Viereck
-        defined int colors[]              // 1 je Viereck (Palettenindex)
-        defined int materials[]           // 1 je Viereck
-        defined float uvs[]               // 8 je Viereck (u, v je Ecke) - nur, wenn ein Viereck eigene Texturkoordinaten hat (QuadUV), sonst undefined
-        defined int count
+        public defined float positions[]         // 12 je Viereck (4 Ecken x, y, z)
+        public defined float normals[]           // 3 je Viereck
+        public defined int colors[]              // 1 je Viereck (Palettenindex)
+        public defined int materials[]           // 1 je Viereck
+        public defined float uvs[]               // 8 je Viereck (u, v je Ecke) - nur, wenn ein Viereck eigene Texturkoordinaten hat (QuadUV), sonst undefined
+        public defined int count
 
         construct() {
             this.positions = new float[96]
@@ -28,10 +28,10 @@ namespace Raser {
             this.materials = new int[8]
         }
 
-        defined int Count { get { return this.count } }
+        public defined int Count { get { return this.count } }
 
         // Platz für doppelt so viele Vierecke.
-        undefined Grow() {
+        public undefined Grow() {
             defined int n = this.count
             defined float p[] = new float[n * 24]
             defined float nn[] = new float[n * 6]
@@ -61,7 +61,7 @@ namespace Raser {
 
         // Ein Viereck mit eigenen Texturkoordinaten je Ecke (a, b, c, d wie bei Quad). Die übrigen Vierecke behalten ihre Farbe aus der Palette
         // (u, v = -1: aus der Farbe).
-        undefined QuadUV(defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz, defined float nx, defined float ny, defined float nz, defined int color, defined int material, defined float ua, defined float va, defined float ub, defined float vb, defined float uc, defined float vc, defined float ud, defined float vd) {
+        public undefined QuadUV(defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz, defined float nx, defined float ny, defined float nz, defined int color, defined int material, defined float ua, defined float va, defined float ub, defined float vb, defined float uc, defined float vc, defined float ud, defined float vd) {
             if (this.uvs == undefined) {
                 defined float fresh[] = new float[this.colors.length * 8]
                 for (int i = 0; i < this.count * 8; i++) { fresh[i] = -1.0 }
@@ -91,7 +91,7 @@ namespace Raser {
         }
 
         // Ein Viereck; die Reihenfolge der Ecken wird so gedreht, dass es zur Normale (nx, ny, nz) zeigt.
-        undefined Quad(defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
+        public undefined Quad(defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
             if (this.count == this.colors.length) { this.Grow() }
             float ux = bx - ax
             float uy = by - ay
@@ -142,9 +142,9 @@ namespace Raser {
     }
 
     class ChunkMesh {
-        ChunkKey key
-        MeshPart opaque
-        MeshPart transparent
+        public ChunkKey key
+        public MeshPart opaque
+        public MeshPart transparent
 
         construct(ChunkKey key) {
             this.key = key
@@ -153,23 +153,23 @@ namespace Raser {
             this.transparent = new Raser.MeshPart()
         }
 
-        defined int Count { get { return this.opaque.Count + this.transparent.Count } }
+        public defined int Count { get { return this.opaque.Count + this.transparent.Count } }
     }
 
     class Mesher {
-        Chunk center
-        defined bool skipTerrain    // Gelände-Voxel (Material 1..8: Erde bis Pflaster, Wasser) bekommen keine Flächen - das Gelände kommt als glattes Netz
-        defined int wordBits        // Breite der Bit-Wörter (0: Word.Bits; kleiner nur für Tests, die ein 32- oder 16-Bit-Ziel nachstellen)
-        byte shapeMap[]             // beim Vernetzen: je Voxel die Form (255: voll) - statt je Voxel im Dictionary des Chunks nachzuschlagen
-        byte hardColumns[]          // mit skipTerrain: Säulen (x + 64 y, 1), in denen das Gelände doch Flächen bekommt (Raser.GroundCut); undefined: keine
-        byte roofMat[]              // je Säule (x + 64 y) das Material eines Steildachs darüber (0: keins): Voxel aus ihm ab roofFrom bekommen keine
-        int roofFrom[]              // Flächen (das Dach kommt glatt aus dem Dachmodell, Raser.NearBuilder), verdecken aber weiter; undefined: keine
-        ChunkFace west          // die Randschichten der Nachbarn, die diesen Chunk berühren (undefined: Luft)
-        ChunkFace east
-        ChunkFace south
-        ChunkFace north
-        ChunkFace below
-        ChunkFace above
+        public Chunk center
+        public defined bool skipTerrain    // Gelände-Voxel (Material 1..8: Erde bis Pflaster, Wasser) bekommen keine Flächen - das Gelände kommt als glattes Netz
+        public defined int wordBits        // Breite der Bit-Wörter (0: Word.Bits; kleiner nur für Tests, die ein 32- oder 16-Bit-Ziel nachstellen)
+        public byte shapeMap[]             // beim Vernetzen: je Voxel die Form (255: voll) - statt je Voxel im Dictionary des Chunks nachzuschlagen
+        public byte hardColumns[]          // mit skipTerrain: Säulen (x + 64 y, 1), in denen das Gelände doch Flächen bekommt (Raser.GroundCut); undefined: keine
+        public byte roofMat[]              // je Säule (x + 64 y) das Material eines Steildachs darüber (0: keins): Voxel aus ihm ab roofFrom bekommen keine
+        public int roofFrom[]              // Flächen (das Dach kommt glatt aus dem Dachmodell, Raser.NearBuilder), verdecken aber weiter; undefined: keine
+        public ChunkFace west          // die Randschichten der Nachbarn, die diesen Chunk berühren (undefined: Luft)
+        public ChunkFace east
+        public ChunkFace south
+        public ChunkFace north
+        public ChunkFace below
+        public ChunkFace above
 
         // Die Nachbarn kommen als Randschichten (ChunkFace): mehr braucht das Vernetzen von ihnen nicht, und eine Randschicht ist ein Bruchteil
         // eines Chunks (gespeichert als .rrb neben dem Chunk).
@@ -190,18 +190,18 @@ namespace Raser {
         }
 
         // Mit den ganzen Nachbar-Chunks (je undefined: Luft): nimmt von jedem die Randschicht, die diesen Chunk berührt.
-        static Mesher Around(Chunk center, Chunk west, Chunk east, Chunk south, Chunk north, Chunk below, Chunk above) {
+        public static Mesher Around(Chunk center, Chunk west, Chunk east, Chunk south, Chunk north, Chunk below, Chunk above) {
             return new Raser.Mesher(center, Raser.ChunkFace.Of(west, 1), Raser.ChunkFace.Of(east, 0), Raser.ChunkFace.Of(south, 3), Raser.ChunkFace.Of(north, 2), Raser.ChunkFace.Of(below, 5), Raser.ChunkFace.Of(above, 4))
         }
 
         // Voll und undurchsichtig in allen 64³ Voxeln (ohne Schnitte)?
-        static defined bool Solid(Chunk c) {
+        public static defined bool Solid(Chunk c) {
             if (c == undefined || c.IsEmpty || c.shapes.Count > 0) { return false }
             return c.materials.IndexOf(0) < 0 && c.materials.IndexOf(6) < 0 && c.materials.IndexOf(11) < 0
         }
 
         // Je Schicht z: 1 = nur Luft, 2 = nur feste, undurchsichtige, ungeschnittene Voxel, 0 = gemischt (mit IndexOf/Compare, ohne Schleife über die Voxel).
-        static int[] LayerStates(byte mats[], byte cut[], int cutsPerLayer[]) {
+        public static int[] LayerStates(byte mats[], byte cut[], int cutsPerLayer[]) {
             int states[64]
             byte air[4096]
             for (int z = 0; z < 64; z++) {
@@ -218,7 +218,7 @@ namespace Raser {
         }
 
         // Mit skipTerrain: je Schicht z 1, wenn sie keine Fläche bringt - nur Luft und Gelände-Voxel außerhalb der harten Säulen.
-        byte[] QuietLayers(byte mats[]) {
+        public byte[] QuietLayers(byte mats[]) {
             byte quiet[] = new byte[64]
             if (!this.skipTerrain) { return quiet }
             // die harten Säulen als typisiertes Array (nativ dicht gepackt - eine List<int> kostet hier das Zehnfache)
@@ -259,10 +259,10 @@ namespace Raser {
         }
 
         // Ein durchsichtiges Material: Glas und Wasser.
-        static defined bool IsTransparent(defined int m) { return m == 11 || m == 6 }
+        public static defined bool IsTransparent(defined int m) { return m == 11 || m == 6 }
 
         // Die Randschicht, in der die Zelle (x, y, z) liegt, wenn sie außerhalb des Chunks ist (höchstens eine Koordinate liegt außerhalb 0..63).
-        ChunkFace FaceFor(defined int x, defined int y, defined int z) {
+        public ChunkFace FaceFor(defined int x, defined int y, defined int z) {
             if (x < 0) { return this.west }
             if (x > 63) { return this.east }
             if (y < 0) { return this.south }
@@ -271,22 +271,22 @@ namespace Raser {
             return this.above
         }
 
-        static defined int FaceCell(defined int x, defined int y, defined int z) {
+        public static defined int FaceCell(defined int x, defined int y, defined int z) {
             if (x < 0 || x > 63) { return (y & 63) + ((z & 63) << 6) }
             if (y < 0 || y > 63) { return (x & 63) + ((z & 63) << 6) }
             return (x & 63) + ((y & 63) << 6)
         }
 
-        static defined bool Inside(defined int x, defined int y, defined int z) { return x >= 0 && y >= 0 && z >= 0 && x < 64 && y < 64 && z < 64 }
+        public static defined bool Inside(defined int x, defined int y, defined int z) { return x >= 0 && y >= 0 && z >= 0 && x < 64 && y < 64 && z < 64 }
 
-        defined int MaterialAt(defined int x, defined int y, defined int z) {
+        public defined int MaterialAt(defined int x, defined int y, defined int z) {
             if (Raser.Mesher.Inside(x, y, z)) { return this.center.MaterialAt(x, y, z) }
             var f = this.FaceFor(x, y, z)
             if (f == undefined) { return 0 }
             return f.materials[Raser.Mesher.FaceCell(x, y, z)]
         }
 
-        defined int ShapeAt(defined int x, defined int y, defined int z) {
+        public defined int ShapeAt(defined int x, defined int y, defined int z) {
             if (Raser.Mesher.Inside(x, y, z)) {
                 if (this.shapeMap != undefined) { return this.shapeMap[x + (y << 6) + (z << 12)] }
                 return this.center.ShapeAt(x, y, z)
@@ -296,12 +296,12 @@ namespace Raser {
             return f.shapes[Raser.Mesher.FaceCell(x, y, z)]
         }
 
-        static defined bool SolidFace(ChunkFace f) { return f != undefined && f.solid }
+        public static defined bool SolidFace(ChunkFace f) { return f != undefined && f.solid }
 
         // Verdeckt die Zelle (x, y, z) die Fläche eines Voxels aus material? Volle undurchsichtige Voxel immer; ein durchsichtiges Voxel nur
         // eine Fläche desselben Materials.
         // fromBelow: die Zelle liegt über der Fläche - ihre Unterseite ist immer ein volles Quadrat, ein Schnitt ändert daran nichts.
-        defined bool Hides(defined int x, defined int y, defined int z, defined int material, defined bool fromBelow = false) {
+        public defined bool Hides(defined int x, defined int y, defined int z, defined int material, defined bool fromBelow = false) {
             int m = this.MaterialAt(x, y, z)
             if (m == 0) { return false }
             if (!fromBelow && !Raser.Shape.IsFull(this.ShapeAt(x, y, z))) { return false }
@@ -310,16 +310,16 @@ namespace Raser {
         }
 
         // Bekommt dieses Gelände-Voxel (Index i im Chunk) keine Flächen?
-        defined bool Skips(defined int i) { return this.hardColumns == undefined || this.hardColumns[i & 4095] == 0 }
+        public defined bool Skips(defined int i) { return this.hardColumns == undefined || this.hardColumns[i & 4095] == 0 }
 
         // Kommt das Voxel i (Material m) als glattes Dach (roofMat)? Dann bekommt es keine Flächen.
-        defined bool RoofSkips(defined int i, defined int m) {
+        public defined bool RoofSkips(defined int i, defined int m) {
             if (this.roofMat == undefined) { return false }
             defined int c = i & 4095
             return this.roofMat[c] == m && (i >> 12) >= this.roofFrom[c]
         }
 
-        ChunkMesh Build() {
+        public ChunkMesh Build() {
             var mesh = new Raser.ChunkMesh(new Raser.ChunkKey(this.center.key.x, this.center.key.y, this.center.key.z))
             if (this.center.IsEmpty) { return mesh }
             // ganz verschüttet: ein voller Chunk zwischen vollen Nachbarn hat keine sichtbare Fläche
@@ -334,7 +334,7 @@ namespace Raser {
             defined int cutsPerLayer[64]
             foreach (pair in this.center.shapes) {
                 cut[pair.Key] = 1
-                shapes[pair.Key] = pair.Value
+                shapes[pair.Key] = pair.Value$byte
                 cutsPerLayer[pair.Key >> 12] = cutsPerLayer[pair.Key >> 12] + 1
             }
             // Voxel mit Grundriss-Form (Raser.Plan): in der Karte als 2 - sie laufen nicht durch die Bit-Zeilen und die schrägen Oberseiten, sondern
@@ -541,7 +541,7 @@ namespace Raser {
         }
 
         // Fasst gleiche Einträge der Maske zu Rechtecken zusammen und gibt sie aus.
-        undefined Greedy(ChunkMesh mesh, word mask[], defined int axis, defined int sign, defined int s) {
+        public undefined Greedy(ChunkMesh mesh, word mask[], defined int axis, defined int sign, defined int s) {
             for (int v = 0; v < 64; v++) {
                 defined int u = 0
                 while (u < 64) {
@@ -572,7 +572,7 @@ namespace Raser {
             }
         }
 
-        undefined Rect(ChunkMesh mesh, defined int axis, defined int sign, defined int s, defined int u, defined int v, defined int w, defined int h, defined int value) {
+        public undefined Rect(ChunkMesh mesh, defined int axis, defined int sign, defined int s, defined int u, defined int v, defined int w, defined int h, defined int value) {
             defined int color = (value - 1) & 255
             defined int material = (value - 1) >> 8
             float p = s * 0.2
@@ -595,7 +595,7 @@ namespace Raser {
 
         // Die geschnittenen Voxel Schicht für Schicht: die Seiten je Voxel, die Oberseiten zusammengefasst (GreedyTops).
         // Verdeckt der Nachbar in Richtung dir die Fläche des Voxels (x, y, z)? (dieselbe Regel wie Hides, im Chunk direkt auf den Puffern)
-        defined bool HiddenAt(defined int x, defined int y, defined int z, defined int dir, byte mats[], byte cut[]) {
+        public defined bool HiddenAt(defined int x, defined int y, defined int z, defined int dir, byte mats[], byte cut[]) {
             defined int m = mats[x + (y << 6) + (z << 12)]
             defined int nx = x
             defined int ny = y
@@ -613,7 +613,7 @@ namespace Raser {
         // Ein Voxel mit Schnitt in der Ansicht (Raser.Plan.Elevation, Bögen): das Polygon in (u, z) entlang der Achse durchgezogen - die beiden
         // Stirnflächen, wo der Nachbar entlang der Achse nicht dieselbe Form oder voll ist, und je Kante ein Viereck über die Tiefe; Kanten auf dem
         // Rand des Voxels nur, wo der Nachbar dort nicht verdeckt.
-        undefined ElevationFaces(ChunkMesh mesh, byte mats[], byte cols[], byte cut[], defined int i, defined int p, defined float us[], defined float zs[]) {
+        public undefined ElevationFaces(ChunkMesh mesh, byte mats[], byte cols[], byte cut[], defined int i, defined int p, defined float us[], defined float zs[]) {
             defined int m = mats[i]
             defined int x = i & 63
             defined int y = (i >> 6) & 63
@@ -673,7 +673,7 @@ namespace Raser {
         }
 
         // Verdeckt ein volles Voxel (oder eines mit derselben Ansicht-Form) die Stirnfläche?
-        defined bool ElevationHidden(byte mats[], byte cut[], defined int nx, defined int ny, defined int nz, defined int m, defined int p) {
+        public defined bool ElevationHidden(byte mats[], byte cut[], defined int nx, defined int ny, defined int nz, defined int m, defined int p) {
             if (nx >= 0 && ny >= 0 && nx < 64 && ny < 64 && nz >= 0 && nz < 64) {
                 defined int ni = nx + (ny << 6) + (nz << 12)
                 defined int nm = mats[ni]
@@ -685,7 +685,7 @@ namespace Raser {
             return this.Hides(nx, ny, nz, m, false)
         }
 
-        defined bool SolidAt(byte mats[], byte cut[], defined int nx, defined int ny, defined int nz, defined int m) {
+        public defined bool SolidAt(byte mats[], byte cut[], defined int nx, defined int ny, defined int nz, defined int m) {
             if (nx >= 0 && ny >= 0 && nx < 64 && ny < 64 && nz >= 0 && nz < 64) {
                 defined int ni = nx + (ny << 6) + (nz << 12)
                 defined int nm = mats[ni]
@@ -696,7 +696,7 @@ namespace Raser {
 
         // Die Voxel mit Grundriss-Form (Raser.Plan): das Polygon oben (mit den Eckhöhen, bilinear) und unten, die schräge Kante und die Seiten auf dem
         // Rand des Voxels, wo der Nachbar sie nicht verdeckt.
-        undefined PlanFaces(ChunkMesh mesh, byte mats[], byte cols[], byte cut[]) {
+        public undefined PlanFaces(ChunkMesh mesh, byte mats[], byte cols[], byte cut[]) {
             defined float xs[8]
             defined float ys[8]
             defined float hz[8]
@@ -819,7 +819,7 @@ if (Raser.Plan.IsElevation(p)) {
         }
 
         // (PlanFaces) Ist das Voxel j ein volles mit demselben Schnitt p, Material und derselben Farbe?
-        defined bool SameCut(defined int j, defined int p, defined int m, defined int color, byte mats[], byte cols[], byte cut[]) {
+        public defined bool SameCut(defined int j, defined int p, defined int m, defined int color, byte mats[], byte cols[], byte cut[]) {
             if (mats[j] != m || cols[j] != color || cut[j] != 2) { return false }
             if (this.center.plans.Get(j, 0) != p) { return false }
             if (this.shapeMap != undefined && !Raser.Shape.IsFull(this.shapeMap[j])) { return false }
@@ -827,7 +827,7 @@ if (Raser.Plan.IsElevation(p)) {
         }
 
         // (PlanFaces) Verdeckt der Nachbar (nx, ny, z) die Randkante eines geschnittenen Voxels aus m?
-        defined bool RimHidden(defined int nx, defined int ny, defined int z, defined int m, byte mats[], byte cut[]) {
+        public defined bool RimHidden(defined int nx, defined int ny, defined int z, defined int m, byte mats[], byte cut[]) {
             if (nx >= 0 && ny >= 0 && nx < 64 && ny < 64) {
                 defined int ni = nx + (ny << 6) + (z << 12)
                 defined int nm = mats[ni]
@@ -836,7 +836,7 @@ if (Raser.Plan.IsElevation(p)) {
             return this.Hides(nx, ny, z, m, false)
         }
 
-        undefined SlopedFaces(ChunkMesh mesh, byte mats[], byte cols[], byte cut[], int cutsPerLayer[]) {
+        public undefined SlopedFaces(ChunkMesh mesh, byte mats[], byte cols[], byte cut[], int cutsPerLayer[]) {
             int top[4096]
             for (int z = 0; z < 64; z++) {
                 if (cutsPerLayer[z] == 0) { continue }
@@ -859,7 +859,7 @@ if (Raser.Plan.IsElevation(p)) {
         // Fasst die Oberseiten einer Schicht zu Rechtecken zusammen, solange die Fläche eben bleibt: gleiche Form, Farbe und Material, und
         // eine Form, die in der Richtung des Zusammenfassens nicht steigt (flach: in beide Richtungen; steigt sie nur in x: entlang y; nur in y:
         // entlang x; schräg in beide: einzeln). Weil Nachbarn ihre Ecken teilen, ist eine Reihe gleicher Formen dann eine durchgehende Ebene.
-        undefined GreedyTops(ChunkMesh mesh, int top[], defined int z) {
+        public undefined GreedyTops(ChunkMesh mesh, int top[], defined int z) {
             float z0 = z * 0.2
             for (int v = 0; v < 64; v++) {
                 int u = 0
@@ -920,7 +920,7 @@ if (Raser.Plan.IsElevation(p)) {
 
         // Verdeckt der Nachbar (nx, ny, nz) die Seite eines geschnittenen Voxels, deren Oberkante die Viertel a und b hat? Ein voller
         // undurchsichtiger Nachbar immer; ein geschnittener, wenn seine Kante dort (seine Ecken ca, cb) mindestens so hoch ist.
-        defined bool HidesSide(defined int nx, defined int ny, defined int nz, defined int material, defined int a, defined int b, defined int ca, defined int cb) {
+        public defined bool HidesSide(defined int nx, defined int ny, defined int nz, defined int material, defined int a, defined int b, defined int ca, defined int cb) {
             int m = this.MaterialAt(nx, ny, nz)
             if (m == 0) { return false }
             if (Raser.Mesher.IsTransparent(m) && m != material) { return false }
@@ -930,7 +930,7 @@ if (Raser.Plan.IsElevation(p)) {
         }
 
         // Die Trapez-Seiten eines geschnittenen Voxels (bis zu seinen Eckhöhen), wo der Nachbar sie nicht verdeckt.
-        undefined SlopedSides(ChunkMesh mesh, defined int x, defined int y, defined int z, defined int material, defined int color, defined int shape) {
+        public undefined SlopedSides(ChunkMesh mesh, defined int x, defined int y, defined int z, defined int material, defined int color, defined int shape) {
             var part = mesh.opaque
             if (Raser.Mesher.IsTransparent(material)) { part = mesh.transparent }
             int c0 = Raser.Shape.Corner(shape, 0)

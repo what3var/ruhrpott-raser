@@ -9,7 +9,7 @@
 
 class XmlTests {
     [Test "Elemente, Attribute, Text, Entitäten"]
-    undefined Basics() {
+    public undefined Basics() {
         string text = "<?xml version=\"1.0\"?><!-- c --><a x=\"1\" y='z&amp;w'><b/>Hallo &lt;Welt&gt; &#228;<c:d>t</c:d><![CDATA[<roh>]]></a>"
         var r = new Raser.XmlReader(IO.Utf8.GetBytes(text))
         Testing.Assert.IsTrue(r.Next())
@@ -40,7 +40,7 @@ class XmlTests {
 
 class GeoTiffTests {
     [Test "Float32 aus Bits"]
-    undefined Float32() {
+    public undefined Float32() {
         Testing.Assert.AreEqual(1.0, Raser.GeoTiff.Float32(0x3F800000))
         Testing.Assert.AreEqual(-2.5, Raser.GeoTiff.Float32(0xC0200000))
         Testing.Assert.AreEqual(0.0, Raser.GeoTiff.Float32(0))
@@ -48,7 +48,7 @@ class GeoTiffTests {
     }
 
     [Test "DGM-Kachel mit LZW lesen"]
-    undefined Read() {
+    public undefined Read() {
         var raster = Raser.GeoTiff.Read(new Resource("data/dgm_small.tif").Bytes())
         Testing.Assert.AreEqual(40, raster.width)
         Testing.Assert.AreEqual(30, raster.height)
@@ -69,7 +69,7 @@ class GeoTiffTests {
 
 class ProjectionTests {
     [Test "WGS84 nach UTM 32"]
-    undefined Utm() {
+    public undefined Utm() {
         // Bochum, Rathaus (Vergleichswert aus einer unabhängigen Rechnung).
         var p = Raser.Utm.FromLatLon(51.4818, 7.2160)
         Testing.Assert.IsTrue(Math.Abs(p[0] - 376122.83) < 0.05)
@@ -82,7 +82,7 @@ class ProjectionTests {
 
 class CityGmlTests {
     [Test "Gebäude und Gebäudeteile"]
-    undefined Read() {
+    public undefined Read() {
         var list = Raser.CityGml.Read(new Resource("data/lod2_small.gml").Bytes())
         Testing.Assert.AreEqual(4, list.Count)
         var a = list[0]
@@ -98,7 +98,7 @@ class CityGmlTests {
     }
 
     [Test "Gebäude in eine Kachel"]
-    undefined Tile() {
+    public undefined Tile() {
         var region = new Raser.Region()
         region.AddBuildings(Raser.CityGml.Read(new Resource("data/lod2_small.gml").Bytes()), "lod2_small.gml")
         // Das erste Gebäude liegt bei rund 376570 / 5704530.
@@ -125,7 +125,7 @@ class CityGmlTests {
 
 class OsmTests {
     [Test "Straßen, Flächen, POIs"]
-    undefined Read() {
+    public undefined Read() {
         var osm = new Raser.OsmData()
         osm.Read(new Resource("data/osm_small.osm").Bytes())
         osm.Read(new Resource("data/osm_small.osm").Bytes())     // doppelt gelesen: zählt einmal
@@ -154,7 +154,7 @@ class OsmTests {
     }
 
     [Test "OSM in eine Kachel"]
-    undefined Tile() {
+    public undefined Tile() {
         var osm = new Raser.OsmData()
         osm.Read(new Resource("data/osm_small.osm").Bytes())
         var region = new Raser.Region()
@@ -175,7 +175,7 @@ class OsmTests {
 // Tunnel, Unterführungen und Tiefgaragen (Raser.TunnelSolver) auf einem künstlichen DGM.
 class TunnelTests {
     // Ein DGM von 600 x 300 m (1 m) ab der Südwest-Ecke der Kachel (1500, 22280), überall h außer wo dam es anders sagt.
-    static Raser.Region Region(defined float h, defined bool dam) {
+    public static Raser.Region Region(defined float h, defined bool dam) {
         var region = new Raser.Region()
         var r = new Raser.GeoRaster()
         r.width = 600
@@ -183,7 +183,8 @@ class TunnelTests {
         r.pixel = 1.0
         r.east = 1500 * 256.0 - 10.0
         r.north = 22280 * 256.0 + 290.0
-        r.values = new float[600 * 300]
+        float[32] fresh[600 * 300]
+        r.values = take fresh
         for (int y = 0; y < 300; y++) {
             for (int x = 0; x < 600; x++) {
                 float v = h
@@ -191,14 +192,14 @@ class TunnelTests {
                 float e = x + 0.5 - 10.0
                 float n = 290.0 - y - 0.5
                 if (dam && e >= 100.0 && e <= 130.0 && Math.Abs(n - 100.0) > 6.0) { v = h + 6.0 }
-                r.values[y * 600 + x] = v
+                r.values[y * 600 + x] = v$float[32]
             }
         }
         region.AddDgm(take r, "test")
         return region
     }
 
-    static undefined Road(Raser.Region region, string source, string kind, defined int layer, defined float x0, defined float y0, defined float x1, defined float y1) {
+    public static undefined Road(Raser.Region region, string source, string kind, defined int layer, defined float x0, defined float y0, defined float x1, defined float y1) {
         var f = new Raser.OsmFeature()
         f.source = source
         f.kind = kind
@@ -213,13 +214,13 @@ class TunnelTests {
         region.features.Add(take f)
     }
 
-    static Raser.Road Find(Raser.Tile tile, string source) {
+    public static Raser.Road Find(Raser.Tile tile, string source) {
         foreach (r in tile.data.roads) { if (r.source == source) { return r } }
         return undefined
     }
 
     [Test "Tunnel unter dem Gelände: Fahrbahn tief, Rampen davor"]
-    undefined UnderGround() {
+    public undefined UnderGround() {
         var region = TunnelTests.Region(100.0, false)
         TunnelTests.Road(region, "a", "highway=secondary", 0, 10.0, 100.0, 60.0, 100.0)
         TunnelTests.Road(region, "b", "highway=secondary", -1, 60.0, 100.0, 160.0, 100.0)
@@ -259,7 +260,7 @@ class TunnelTests {
     }
 
     [Test "Unterführung unter einem Damm: Fahrbahn auf dem DGM, der Damm läuft darüber"]
-    undefined UnderDam() {
+    public undefined UnderDam() {
         var region = TunnelTests.Region(100.0, true)
         TunnelTests.Road(region, "a", "highway=secondary", 0, 10.0, 100.0, 95.0, 100.0)
         TunnelTests.Road(region, "b", "highway=secondary", -1, 95.0, 100.0, 135.0, 100.0)
@@ -275,7 +276,7 @@ class TunnelTests {
     }
 
     [Test "Tiefgarage: Fahrgasse auf ihrem Boden"]
-    undefined Garage() {
+    public undefined Garage() {
         var region = TunnelTests.Region(100.0, false)
         TunnelTests.Road(region, "a", "highway=service", 0, 10.0, 100.0, 60.0, 100.0)
         TunnelTests.Road(region, "b", "highway=service", -1, 60.0, 100.0, 100.0, 100.0)

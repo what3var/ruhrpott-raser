@@ -7,9 +7,9 @@
 #import "raser.mesh"
 
 class TopView {
-    defined int size
-    int top[]
-    int color[]
+    public defined int size
+    public int top[]
+    public int color[]
 
     construct(defined int size) {
         this.size = size
@@ -22,7 +22,7 @@ class TopView {
     }
 
     // Die Draufsicht einer Kachel (1280 x 1280 Säulen, Zeile 0 im Norden) aus ihren gespeicherten Chunks.
-    static TopView OfTile(Raser.FileTileStore store, Raser.TileKey key) {
+    public static TopView OfTile(Raser.FileTileStore store, Raser.TileKey key) {
         var view = new TopView(1280)
         var manifest = store.LoadManifest(key)
         if (manifest == undefined) { return view }
@@ -62,7 +62,7 @@ class TopView {
     }
 
     // Die Farben mit Hangschattierung (Licht von Nordwesten), jede step-te Säule (step 1: volle Auflösung).
-    int[] Shaded(defined int step) {
+    public int[] Shaded(defined int step) {
         int n = this.size / step
         int result[] = new int[n * n]
         for (int y = 0; y < n; y++) {
@@ -94,15 +94,15 @@ class TopView {
 
 // Ein Ausschnitt als OBJ.
 class ObjExport {
-    Dictionary<string, Raser.Chunk> chunks
-    Raser.FileTileStore store
+    public Dictionary<string, Raser.Chunk> chunks
+    public Raser.FileTileStore store
 
     construct(Raser.FileTileStore store) {
         this.store = store
         this.chunks = new Dictionary<string, Raser.Chunk>()
     }
 
-    Raser.Chunk ChunkOf(defined int vx, defined int vy, defined int vz) {
+    public Raser.Chunk ChunkOf(defined int vx, defined int vy, defined int vz) {
         var key = Raser.ChunkKey.OfVoxel(vx, vy, vz)
         string name = key.ToString()
         if (this.chunks.ContainsKey(name)) { return this.chunks[name] }
@@ -112,26 +112,26 @@ class ObjExport {
         return c
     }
 
-    defined int MaterialAt(defined int vx, defined int vy, defined int vz) {
+    public defined int MaterialAt(defined int vx, defined int vy, defined int vz) {
         var c = this.ChunkOf(vx, vy, vz)
         if (c == undefined) { return 0 }
         return c.MaterialAt(Raser.Grid.FloorMod(vx, 64), Raser.Grid.FloorMod(vy, 64), Raser.Grid.FloorMod(vz, 64))
     }
 
-    defined int ShapeAt(defined int vx, defined int vy, defined int vz) {
+    public defined int ShapeAt(defined int vx, defined int vy, defined int vz) {
         var c = this.ChunkOf(vx, vy, vz)
         if (c == undefined) { return 255 }
         return c.ShapeAt(Raser.Grid.FloorMod(vx, 64), Raser.Grid.FloorMod(vy, 64), Raser.Grid.FloorMod(vz, 64))
     }
 
-    defined int ColorAt(defined int vx, defined int vy, defined int vz) {
+    public defined int ColorAt(defined int vx, defined int vy, defined int vz) {
         var c = this.ChunkOf(vx, vy, vz)
         if (c == undefined) { return 0 }
         return c.ColorAt(Raser.Grid.FloorMod(vx, 64), Raser.Grid.FloorMod(vy, 64), Raser.Grid.FloorMod(vz, 64))
     }
 
     // Verdeckt das Nachbarvoxel die Fläche? (Nur volle, feste Voxel; Glas und Wasser verdecken nichts.)
-    defined bool Hides(defined int vx, defined int vy, defined int vz) {
+    public defined bool Hides(defined int vx, defined int vy, defined int vz) {
         int m = this.MaterialAt(vx, vy, vz)
         if (m == 0 || m == Raser.Material.Glass!int || m == Raser.Material.Water!int) { return false }
         return Raser.Shape.IsFull(this.ShapeAt(vx, vy, vz))
@@ -139,7 +139,7 @@ class ObjExport {
 
     // Schreibt die Voxel (vx0..vx1, vy0..vy1, vz0..vz1) als OBJ-Datei (+ MTL daneben). Koordinaten in Metern relativ zur Südwest-Ecke unten,
     // y nach oben (wie die meisten Betrachter es erwarten). Gibt die Zahl der Flächen zurück.
-    defined int Write(string path, defined int vx0, defined int vy0, defined int vz0, defined int vx1, defined int vy1, defined int vz1) {
+    public defined int Write(string path, defined int vx0, defined int vy0, defined int vz0, defined int vx1, defined int vy1, defined int vz1) {
         var sb = new List<string>()
         string mtl = IO.Path.ChangeExtension(path, ".mtl")
         sb.Add("# Ruhrpott-Raser: Voxel " + vx0 + ".." + vx1 + ", " + vy0 + ".." + vy1 + ", " + vz0 + ".." + vz1)
@@ -206,7 +206,7 @@ class ObjExport {
     }
 
     // Die Chunks als Netze (Raser.Mesher: Greedy Meshing, Höhen-Schnitte) in eine OBJ-Datei; Ursprung bei (vx0, vy0, vz0). Gibt die Zahl der Flächen zurück.
-    defined int WriteMeshed(string path, List<Raser.ChunkKey> keys, defined int vx0, defined int vy0, defined int vz0) {
+    public defined int WriteMeshed(string path, List<Raser.ChunkKey> keys, defined int vx0, defined int vy0, defined int vz0) {
         var lines = new List<string>()
         string mtl = IO.Path.ChangeExtension(path, ".mtl")
         lines.Add("# Ruhrpott-Raser: " + keys.Count + " Chunks, Ursprung Voxel " + vx0 + ", " + vy0 + ", " + vz0)
@@ -256,7 +256,7 @@ class ObjExport {
         return faces
     }
 
-    static undefined Quad(List<float> q, defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz) {
+    public static undefined Quad(List<float> q, defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz) {
         q.Add(ax)
         q.Add(ay)
         q.Add(az)
@@ -271,5 +271,5 @@ class ObjExport {
         q.Add(dz)
     }
 
-    static string F(defined float v) { return $"{v:F3}" }
+    public static string F(defined float v) { return $"{v:F3}" }
 }

@@ -3,10 +3,10 @@
 namespace Raser {
     // Ein achsenparalleles Rechteck.
     class Box2 {
-        defined float minX
-        defined float minY
-        defined float maxX
-        defined float maxY
+        public defined float minX
+        public defined float minY
+        public defined float maxX
+        public defined float maxY
 
         construct(defined float minX, defined float minY, defined float maxX, defined float maxY) {
             this.minX = minX
@@ -15,7 +15,7 @@ namespace Raser {
             this.maxY = maxY
         }
 
-        static Box2 Of(float points[], defined int stride = 2) {
+        public static Box2 Of(float points[], defined int stride = 2) {
             var b = new Raser.Box2(1.0e30, 1.0e30, -1.0e30, -1.0e30)
             for (int i = 0; i + 1 < points.length; i = i + stride) {
                 b.Add(points[i], points[i + 1])
@@ -23,30 +23,30 @@ namespace Raser {
             return b
         }
 
-        undefined Add(defined float x, defined float y) {
+        public undefined Add(defined float x, defined float y) {
             if (x < this.minX) { this.minX = x }
             if (y < this.minY) { this.minY = y }
             if (x > this.maxX) { this.maxX = x }
             if (y > this.maxY) { this.maxY = y }
         }
 
-        undefined Grow(defined float d) {
+        public undefined Grow(defined float d) {
             this.minX = this.minX - d
             this.minY = this.minY - d
             this.maxX = this.maxX + d
             this.maxY = this.maxY + d
         }
 
-        defined bool Overlaps(defined float minX, defined float minY, defined float maxX, defined float maxY) {
+        public defined bool Overlaps(defined float minX, defined float minY, defined float maxX, defined float maxY) {
             return this.minX <= maxX && this.maxX >= minX && this.minY <= maxY && this.maxY >= minY
         }
 
-        defined bool Contains(defined float x, defined float y) { return x >= this.minX && x <= this.maxX && y >= this.minY && y <= this.maxY }
+        public defined bool Contains(defined float x, defined float y) { return x >= this.minX && x <= this.maxX && y >= this.minY && y <= this.maxY }
     }
 
     class Geo {
         // Liegt (x, y) im Ring? (Gerade-Ungerade-Regel; stride 2 für x, y und 3 für x, y, z.)
-        static defined bool Inside(float ring[], defined float x, defined float y, defined int stride = 2) {
+        public static defined bool Inside(float ring[], defined float x, defined float y, defined int stride = 2) {
             int n = ring.length / stride
             if (n < 3) { return false }
             bool inside = false
@@ -67,7 +67,7 @@ namespace Raser {
 
         // Die x-Werte, an denen die waagerechte Gerade y den Ring schneidet, aufsteigend (in out; dieselbe Regel wie Inside:
         // ein Punkt (x, y) liegt im Ring, wenn er in [out[0], out[1]), [out[2], out[3]), ... liegt).
-        static undefined Crossings(float ring[], defined int stride, defined float y, List<float> out) {
+        public static undefined Crossings(float ring[], defined int stride, defined float y, List<float> out) {
             out.Clear()
             int n = ring.length / stride
             if (n < 3) { return }
@@ -93,7 +93,7 @@ namespace Raser {
         }
 
         // Zerlegt einen einfachen Ring (stride 2 oder 3, x und y zählen) in Dreiecke (Ohren abschneiden). Gibt die Indizes der Punkte, je drei.
-        static int[] Triangulate(float ring[], defined int stride = 2) {
+        public static int[] Triangulate(float ring[], defined int stride = 2) {
             int n = ring.length / stride
             var order = new List<int>()
             for (int i = 0; i < n; i++) { order.Add(i) }
@@ -154,7 +154,7 @@ namespace Raser {
         }
 
         // Die Ebene eines Polygons (x, y, z je Punkt) als [a, b, c, gültig] mit z = a x + b y + c (Newell-Normale); gültig 0 für ein senkrechtes Polygon.
-        static float[] Plane(float poly[]) {
+        public static float[] Plane(float poly[]) {
             float result[] = [0.0, 0.0, 0.0, 0.0]
             int n = poly.length / 3
             if (n < 3) { return result }
@@ -192,7 +192,7 @@ namespace Raser {
         }
 
         // Der kleinste Abstand von (x, y) zu einer Linie aus Punkten (x0, y0, x1, y1, ...).
-        static defined float DistanceToLine(float line[], defined float x, defined float y) {
+        public static defined float DistanceToLine(float line[], defined float x, defined float y) {
             float best = 1.0e30
             int n = line.length / 2
             if (n == 1) { return Math.Sqrt((x - line[0]) * (x - line[0]) + (y - line[1]) * (y - line[1])) }
@@ -204,7 +204,7 @@ namespace Raser {
         }
 
         // Der kleinste Abstand von (x, y) zum Rand eines Rings (ohne wiederholten Endpunkt).
-        static defined float DistanceToRing(float ring[], defined float x, defined float y) {
+        public static defined float DistanceToRing(float ring[], defined float x, defined float y) {
             float best = 1.0e30
             int n = ring.length / 2
             for (int i = 0; i < n; i++) {
@@ -215,7 +215,7 @@ namespace Raser {
             return best
         }
 
-        static defined float DistanceToSegment(defined float px, defined float py, defined float ax, defined float ay, defined float bx, defined float by) {
+        public static defined float DistanceToSegment(defined float px, defined float py, defined float ax, defined float ay, defined float bx, defined float by) {
             float dx = bx - ax
             float dy = by - ay
             float len2 = dx * dx + dy * dy
@@ -232,7 +232,7 @@ namespace Raser {
 
         // Die vorzeichenbehaftete Fläche eines Rings (positiv: gegen den Uhrzeigersinn).
         // Der Ring um d nach außen versetzt (Gehrung an den Ecken, bei spitzen Ecken auf 2,5 d begrenzt).
-        static float[] Offset(float ring[], defined float d) {
+        public static float[] Offset(float ring[], defined float d) {
             int n = ring.length / 2
             float area2 = 0.0
             for (int k = 0; k < n; k++) {
@@ -266,7 +266,7 @@ namespace Raser {
             return out
         }
 
-        static defined float Area(float ring[], defined int stride = 2) {
+        public static defined float Area(float ring[], defined int stride = 2) {
             int n = ring.length / stride
             float a = 0.0
             int j = n - 1
@@ -278,7 +278,7 @@ namespace Raser {
         }
 
         // Die Richtung der längsten Kante eines Rings als Einheitsvektor (dx, dy) - die Firstrichtung eines Satteldachs ohne LoD2-Flächen.
-        static float[] LongestEdge(float ring[]) {
+        public static float[] LongestEdge(float ring[]) {
             int n = ring.length / 2
             float best = -1.0
             float dx = 1.0
@@ -300,7 +300,7 @@ namespace Raser {
         }
 
         // Die Höhe der Ebene eines Polygons (x, y, z je Punkt) an (x, y), aus der Newell-Normalen. undefined für ein senkrechtes Polygon.
-        static any PlaneHeight(float poly[], defined float x, defined float y) {
+        public static any PlaneHeight(float poly[], defined float x, defined float y) {
             int n = poly.length / 3
             if (n < 3) { return undefined }
             float nx = 0.0

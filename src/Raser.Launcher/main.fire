@@ -11,7 +11,7 @@
 #import "filesystem"
 
 class Main {
-    static int Run(string items[]) {
+    public static int Run(string items[]) {
         var args = new Launcher.Args(items)
         if (args.Has("check")) { return Launcher.Check.Run(args) }
         string configDir = args.Get("config", Launcher.Paths.ConfigDir())

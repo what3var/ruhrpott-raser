@@ -10,16 +10,16 @@
 #import "raser.core"
 
 class ItemModels {
-    static readonly defined int Colors = 64
+    public static readonly defined int Colors = 64
 
-    List<Model> ground             // je Gegenstand (Nummer) das Modell am Boden bzw. in der Hand
-    List<Model> worn               // je Rucksack das Modell auf dem Rücken (sonst undefined)
-    Texture palette
-    List<int> colors                // die Palette (0xAARRGGBB)
+    public List<Model> ground             // je Gegenstand (Nummer) das Modell am Boden bzw. in der Hand
+    public List<Model> worn               // je Rucksack das Modell auf dem Rücken (sonst undefined)
+    public Texture palette
+    public List<int> colors                // die Palette (0xAARRGGBB)
     // beim Bauen
-    List<float> pos
-    List<float> uv
-    List<int> idx
+    public List<float> pos
+    public List<float> uv
+    public List<int> idx
 
     construct() {
         this.colors = new List<int>()
@@ -47,7 +47,7 @@ class ItemModels {
     }
 
     // Ein Objekt für den Gegenstand (worn: der Rucksack auf dem Rücken); noch nicht in der Szene.
-    Object Make(defined int item, defined bool worn) {
+    public Object Make(defined int item, defined bool worn) {
         Model m = undefined
         if (item > 0 && item < this.ground.Count) { m = this.ground[item] }
         if (worn && item > 0 && item < this.worn.Count && this.worn[item] != undefined) { m = this.worn[item] }
@@ -59,7 +59,7 @@ class ItemModels {
     }
 
     // Die Nummer einer Farbe in der Palette (neu, wenn es sie noch nicht gibt).
-    defined int Ink(defined int argb) {
+    public defined int Ink(defined int argb) {
         int at = this.colors.IndexOf(argb)
         if (at >= 0) { return at }
         if (this.colors.Count >= ItemModels.Colors) { return 0 }
@@ -68,7 +68,7 @@ class ItemModels {
     }
 
     // Ein Quader von (x0, y0, z0) bis (x1, y1, z1) in einer Farbe (0xRRGGBB) - die Flächen gegen den Uhrzeigersinn von außen.
-    undefined Box(defined float x0, defined float y0, defined float z0, defined float x1, defined float y1, defined float z1, defined int rgb) {
+    public undefined Box(defined float x0, defined float y0, defined float z0, defined float x1, defined float y1, defined float z1, defined int rgb) {
         int k = this.Ink(rgb)
         float u = (k + 0.5) / ItemModels.Colors
         float xs[] = [x0, x1]
@@ -96,12 +96,12 @@ class ItemModels {
     }
 
     // Ein Quader um die Mitte (cx, cz) unten bei y0: Breite w, Höhe h, Tiefe d.
-    undefined Block(defined float cx, defined float y0, defined float cz, defined float w, defined float h, defined float d, defined int rgb) {
+    public undefined Block(defined float cx, defined float y0, defined float cz, defined float w, defined float h, defined float d, defined int rgb) {
         this.Box(cx - w / 2.0, y0, cz - d / 2.0, cx + w / 2.0, y0 + h, cz + d / 2.0, rgb)
     }
 
     // Das Netz eines Gegenstands (worn: Rucksack auf dem Rücken; andere Gegenstände: undefined).
-    Model Build(defined int item, defined bool worn) {
+    public Model Build(defined int item, defined bool worn) {
         this.pos.Clear()
         this.uv.Clear()
         this.idx.Clear()
@@ -200,7 +200,7 @@ class ItemModels {
 
     // Turnbeutel, Rucksack, Trekkingrucksack. Der Körper reicht von z 0 (am Rücken bzw. vorn) bis z d (hinten); worn: die Riemen gehen oben über die
     // Schultern nach vorn (-z) und vor der Brust hinunter; am Boden liegen sie als Schlaufen vor dem Rucksack.
-    undefined Backpack(defined int item, defined bool worn) {
+    public undefined Backpack(defined int item, defined bool worn) {
         float w = 0.32
         float h = 0.42
         float d = 0.17

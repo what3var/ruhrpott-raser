@@ -10,15 +10,15 @@
 
 namespace Raser {
     class TunnelMesher {
-        static readonly defined float Curb = 0.15         // Notgehweg (m)
-        static readonly defined float Parapet = 1.0       // Brüstung über der Oberfläche (m)
+        public static readonly defined float Curb = 0.15         // Notgehweg (m)
+        public static readonly defined float Parapet = 1.0       // Brüstung über der Oberfläche (m)
 
-        static defined bool Inside(defined float x, defined float y, defined float x0, defined float y0, defined float size) {
+        public static defined bool Inside(defined float x, defined float y, defined float x0, defined float y0, defined float size) {
             return x >= x0 && y >= y0 && x < x0 + size && y < y0 + size
         }
 
         // Alle Tunnel, Tiefgaragen und Rampen der Kachel im Block (x0, y0, Kantenlänge size) in part.
-        static undefined Add(MeshPart part, List<BridgeDeck> decks, List<Road> roads, defined float x0, defined float y0, defined float size) {
+        public static undefined Add(MeshPart part, List<BridgeDeck> decks, List<Road> roads, defined float x0, defined float y0, defined float size) {
             foreach (d in decks) {
                 if (!d.tunnel) { continue }
                 if (d.ring != undefined) { Raser.TunnelMesher.Garage(part, d, decks, x0, y0, size) } else { Raser.TunnelMesher.Tube(part, d, decks, x0, y0, size) }
@@ -30,7 +30,7 @@ namespace Raser {
 
         // Liegt (x, y) in einem anderen Tunnel derselben Höhe (bis 1 m)? before: nur die mit kleinerer ID bzw. Tiefgaragen (wer zeichnet, wo sie sich
         // überdecken).
-        static defined bool Other(List<BridgeDeck> decks, BridgeDeck self, defined float x, defined float y, defined float z, defined bool before) {
+        public static defined bool Other(List<BridgeDeck> decks, BridgeDeck self, defined float x, defined float y, defined float z, defined bool before) {
             foreach (o in decks) {
                 if (o == self || !o.tunnel) { continue }
                 if (before && !(o.ring != undefined || o.road < self.road)) { continue }
@@ -40,7 +40,7 @@ namespace Raser {
             return false
         }
 
-        static undefined Tube(MeshPart part, BridgeDeck d, List<BridgeDeck> decks, defined float x0, defined float y0, defined float size) {
+        public static undefined Tube(MeshPart part, BridgeDeck d, List<BridgeDeck> decks, defined float x0, defined float y0, defined float size) {
             int m = d.z.length
             if (m < 2) { return }
             int concrete = Raser.Palette.Concrete
@@ -195,7 +195,7 @@ namespace Raser {
         }
 
         // Eine Brüstung auf einer Wand von a nach b (Oberkante za, zb), außen in Richtung (nx, ny): 0,3 m dick, Parapet m hoch.
-        static undefined Parapet(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float za, defined float zb, defined float nx, defined float ny, defined int color, defined int material) {
+        public static undefined Parapet(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float za, defined float zb, defined float nx, defined float ny, defined int color, defined int material) {
             float h = Raser.TunnelMesher.Parapet
             float t = 0.3
             float cx = ax + nx * t
@@ -209,7 +209,7 @@ namespace Raser {
 
         // Die Rampe einer Straße auf dem Gelände (Raser.Road.profile): je Meter zu beiden Seiten eine Stützwand von der Fahrbahn bis zur Oberkante
         // mit Brüstung, wo sie mehr als 0,3 m darüber liegt. Wo ein Tunnel dasselbe Stück überdeckt, zeichnet er.
-        static undefined Ramp(MeshPart part, Road r, List<BridgeDeck> decks, defined float x0, defined float y0, defined float size) {
+        public static undefined Ramp(MeshPart part, Road r, List<BridgeDeck> decks, defined float x0, defined float y0, defined float size) {
             var line = Raser.Tunnels.Line(r.points)
             float hw = Raser.Tunnels.RampHalf(r)
             int m = r.profile.length
@@ -258,7 +258,7 @@ namespace Raser {
 
         // Eine Tiefgarage: Boden und Decke (aus dem Grundriss trianguliert, je Dreieck im Block seiner Mitte), die Außenwände (je Meter, offen, wo eine
         // Rampe oder Fahrgasse hinausführt), Stützen und Stellplatzlinien.
-        static undefined Garage(MeshPart part, BridgeDeck g, List<BridgeDeck> decks, defined float x0, defined float y0, defined float size) {
+        public static undefined Garage(MeshPart part, BridgeDeck g, List<BridgeDeck> decks, defined float x0, defined float y0, defined float size) {
             float ring[] = g.ring
             float z = g.z[0]
             float c = z + g.clearance
@@ -329,7 +329,7 @@ namespace Raser {
         }
 
         // Eine Linie am Boden (12 cm breit, weiß).
-        static undefined Line(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float z) {
+        public static undefined Line(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float z) {
             float dx = bx - ax
             float dy = by - ay
             float l = Math.Max(0.0001, Math.Sqrt(dx * dx + dy * dy))

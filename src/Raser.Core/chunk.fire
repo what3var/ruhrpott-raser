@@ -7,15 +7,15 @@
 // ist der Chunk veraltet und wird neu erzeugt.
 namespace Raser {
     class Chunk {
-        ChunkKey key
-        byte materials[]
-        byte colors[]
-        Dictionary<int, int> shapes
-        Dictionary<int, int> plans          // Grundriss-Formen (Raser.Plan: Bauelemente wie Diagonalen) - nur für die Voxel, die eine haben
-        Dictionary<int, int> damage
-        defined int generatorVersion
-        defined int overridesHash
-        defined int seed
+        public ChunkKey key
+        public byte materials[]
+        public byte colors[]
+        public Dictionary<int, int> shapes
+        public Dictionary<int, int> plans          // Grundriss-Formen (Raser.Plan: Bauelemente wie Diagonalen) - nur für die Voxel, die eine haben
+        public Dictionary<int, int> damage
+        public defined int generatorVersion
+        public defined int overridesHash
+        public defined int seed
 
         construct(ChunkKey key) {
             this.key = key
@@ -25,47 +25,47 @@ namespace Raser {
             this.damage = new Dictionary<int, int>()
         }
 
-        defined int PlanAt(defined int x, defined int y, defined int z) {
+        public defined int PlanAt(defined int x, defined int y, defined int z) {
             if (this.plans.Count == 0) { return 0 }
             return this.plans.Get(Raser.Chunk.Index(x, y, z), 0)
         }
 
-        undefined SetPlan(defined int x, defined int y, defined int z, defined int plan) {
+        public undefined SetPlan(defined int x, defined int y, defined int z, defined int plan) {
             int i = Raser.Chunk.Index(x, y, z)
             if (plan == 0) { this.plans.Remove(i) } else { this.plans[i] = plan }
         }
 
         // Der Index eines Voxels im Chunk (x, y, z jeweils 0..63).
-        static defined int Index(defined int x, defined int y, defined int z) { return x + (y << 6) + (z << 12) }
+        public static defined int Index(defined int x, defined int y, defined int z) { return x + (y << 6) + (z << 12) }
 
-        static defined bool Inside(defined int x, defined int y, defined int z) { return x >= 0 && y >= 0 && z >= 0 && x < 64 && y < 64 && z < 64 }
+        public static defined bool Inside(defined int x, defined int y, defined int z) { return x >= 0 && y >= 0 && z >= 0 && x < 64 && y < 64 && z < 64 }
 
         // Noch keine Puffer: nur Luft.
-        defined bool IsEmpty { get { return this.materials == undefined } }
+        public defined bool IsEmpty { get { return this.materials == undefined } }
 
-        undefined Allocate() {
+        public undefined Allocate() {
             if (this.materials != undefined) { return }
             this.materials = new byte[262144]
             this.colors = new byte[262144]
         }
 
-        defined int MaterialAt(defined int x, defined int y, defined int z) {
+        public defined int MaterialAt(defined int x, defined int y, defined int z) {
             if (this.materials == undefined) { return 0 }
             return this.materials[Raser.Chunk.Index(x, y, z)]
         }
 
-        defined int ColorAt(defined int x, defined int y, defined int z) {
+        public defined int ColorAt(defined int x, defined int y, defined int z) {
             if (this.colors == undefined) { return 0 }
             return this.colors[Raser.Chunk.Index(x, y, z)]
         }
 
-        defined int ShapeAt(defined int x, defined int y, defined int z) {
+        public defined int ShapeAt(defined int x, defined int y, defined int z) {
             if (this.shapes.Count == 0) { return 255 }
             return this.shapes.Get(Raser.Chunk.Index(x, y, z), 255)
         }
 
         // Setzt ein Voxel. Luft löscht Farbe, Form und Schaden.
-        undefined Set(defined int x, defined int y, defined int z, defined int material, defined int color, defined int shape = 255) {
+        public undefined Set(defined int x, defined int y, defined int z, defined int material, defined int color, defined int shape = 255) {
             int i = Raser.Chunk.Index(x, y, z)
             if (material == 0) {
                 if (this.materials == undefined) { return }
@@ -77,23 +77,23 @@ namespace Raser {
                 return
             }
             this.Allocate()
-            this.materials[i] = material
-            this.colors[i] = color
+            this.materials[i] = material$byte
+            this.colors[i] = color$byte
             if ((shape & 255) == 255) { this.shapes.Remove(i) } else { this.shapes[i] = shape & 255 }
         }
 
-        undefined SetShape(defined int x, defined int y, defined int z, defined int shape) {
+        public undefined SetShape(defined int x, defined int y, defined int z, defined int shape) {
             int i = Raser.Chunk.Index(x, y, z)
             if ((shape & 255) == 255) { this.shapes.Remove(i) } else { this.shapes[i] = shape & 255 }
         }
 
-        undefined SetColor(defined int x, defined int y, defined int z, defined int color) {
+        public undefined SetColor(defined int x, defined int y, defined int z, defined int color) {
             if (this.colors == undefined) { return }
-            this.colors[Raser.Chunk.Index(x, y, z)] = color
+            this.colors[Raser.Chunk.Index(x, y, z)] = color$byte
         }
 
         // Füllt einen Quader (Grenzen eingeschlossen, auf den Chunk beschnitten).
-        undefined Fill(defined int x0, defined int y0, defined int z0, defined int x1, defined int y1, defined int z1, defined int material, defined int color) {
+        public undefined Fill(defined int x0, defined int y0, defined int z0, defined int x1, defined int y1, defined int z1, defined int material, defined int color) {
             if (x0 < 0) { x0 = 0 }
             if (y0 < 0) { y0 = 0 }
             if (z0 < 0) { z0 = 0 }
@@ -108,7 +108,7 @@ namespace Raser {
         }
 
         // Wie viele Voxel nicht Luft sind.
-        defined int CountFilled() {
+        public defined int CountFilled() {
             if (this.materials == undefined) { return 0 }
             int n = 0
             for (int i = 0; i < 262144; i++) {
@@ -117,10 +117,10 @@ namespace Raser {
             return n
         }
 
-        defined int CountShaped() { return this.shapes.Count }
+        public defined int CountShaped() { return this.shapes.Count }
 
         // Die Daten als Bytes: Kopf, dann Material + Farbe als Lauflängen, dann Formen und Schaden als (Abstand zum vorigen Index, Wert).
-        byte[] Encode() {
+        public byte[] Encode() {
             var w = new ByteWriter(4096)
             w.Byte(82)    // "RRC3" (RRC1 ohne die Tabelle der Grundriss-Formen, RRC2 mit ihr als Bytes)
             w.Byte(82)
@@ -155,7 +155,7 @@ namespace Raser {
         }
 
         // wide: die Werte als Varint (Grundriss-Formen gehen über 255), sonst ein Byte
-        static undefined EncodeTable(ByteWriter w, Dictionary<int, int> table, defined bool wide) {
+        public static undefined EncodeTable(ByteWriter w, Dictionary<int, int> table, defined bool wide) {
             var keys = table.Keys
             keys.Sort()
             w.Varint(keys.Count)
@@ -167,7 +167,7 @@ namespace Raser {
             }
         }
 
-        static Chunk Decode(byte data[]) {
+        public static Chunk Decode(byte data[]) {
             var r = new ByteReader(data)
             if (r.Byte() != 82 || r.Byte() != 82 || r.Byte() != 67) { throw new DataException("Not a chunk (RRC).") }
             int format = r.Byte()
@@ -198,7 +198,7 @@ namespace Raser {
             return chunk
         }
 
-        static undefined DecodeTable(ByteReader r, Dictionary<int, int> table, defined bool wide) {
+        public static undefined DecodeTable(ByteReader r, Dictionary<int, int> table, defined bool wide) {
             int n = r.Varint()
             int k = 0
             for (int i = 0; i < n; i++) {
@@ -208,7 +208,7 @@ namespace Raser {
         }
 
         // Ein Hash über den Inhalt (ohne Kopf): gleiche Voxel, gleicher Hash - für Determinismus-Tests und Caches.
-        defined int ContentHash() {
+        public defined int ContentHash() {
             int h = Raser.Fnv.Start()
             if (this.materials != undefined) {
                 h = Raser.Fnv.AddBytes(h, this.materials)
@@ -233,20 +233,20 @@ namespace Raser {
     // Eine Randschicht eines Chunks (64 x 64 Zellen: Material und Form) - was ein Nachbar zum Vernetzen braucht, ohne den ganzen Chunk.
     // Seiten: 0 = x 0, 1 = x 63, 2 = y 0, 3 = y 63, 4 = z 0, 5 = z 63. Zelle: bei x-Seiten y + 64 z, bei y-Seiten x + 64 z, bei z-Seiten x + 64 y.
     class ChunkFace {
-        byte materials[4096]
-        byte shapes[4096]
-        defined bool solid      // jede Zelle fest, undurchsichtig und voll
+        public byte materials[4096]
+        public byte shapes[4096]
+        public defined bool solid      // jede Zelle fest, undurchsichtig und voll
 
         construct() { }
 
-        static defined int CellOf(defined int side, defined int x, defined int y, defined int z) {
+        public static defined int CellOf(defined int side, defined int x, defined int y, defined int z) {
             if (side < 2) { return y + (z << 6) }
             if (side < 4) { return x + (z << 6) }
             return x + (y << 6)
         }
 
         // Die Seite `side` eines Chunks (undefined ohne Chunk).
-        static ChunkFace Of(Chunk c, defined int side) {
+        public static ChunkFace Of(Chunk c, defined int side) {
             if (c == undefined) { return undefined }
             var f = new Raser.ChunkFace()
             bool hasShapes = c.shapes.Count > 0
@@ -270,7 +270,7 @@ namespace Raser {
                     }
                     int cell = a + (b << 6)
                     if (c.materials != undefined) { f.materials[cell] = c.materials[x + (y << 6) + (z << 12)] }
-                    if (hasShapes) { f.shapes[cell] = c.ShapeAt(x, y, z) } else { f.shapes[cell] = 255 }
+                    if (hasShapes) { f.shapes[cell] = c.ShapeAt(x, y, z)$byte } else { f.shapes[cell] = 255 }
                     // ein Voxel mit Grundriss-Form verdeckt den Nachbarn nicht ganz: als nicht voll vermerkt (Form 0: alle Ecken 1/4)
                     if (c.plans.Count > 0 && c.PlanAt(x, y, z) != 0) { f.shapes[cell] = 0 }
                 }
@@ -279,11 +279,11 @@ namespace Raser {
             return f
         }
 
-        undefined Check() {
+        public undefined Check() {
             this.solid = this.materials.IndexOf(0) < 0 && this.materials.IndexOf(6) < 0 && this.materials.IndexOf(11) < 0 && Raser.ChunkFace.AllFull(this.shapes)
         }
 
-        static defined bool AllFull(byte shapes[]) {
+        public static defined bool AllFull(byte shapes[]) {
             for (int i = 0; i < 4096; i++) {
                 if (shapes[i] != 255) { return false }
             }
@@ -291,7 +291,7 @@ namespace Raser {
         }
 
         // Alle sechs Seiten eines Chunks als Bytes ("RRB1", dann je Seite 4096 Materialien und 4096 Formen).
-        static byte[] EncodeAll(Chunk c) {
+        public static byte[] EncodeAll(Chunk c) {
             var w = new Raser.ByteWriter(6 * 8192 + 8)
             w.Byte(82)
             w.Byte(82)
@@ -306,7 +306,7 @@ namespace Raser {
         }
 
         // Eine Seite aus den Bytes von EncodeAll.
-        static ChunkFace Decode(byte data[], defined int side) {
+        public static ChunkFace Decode(byte data[], defined int side) {
             if (data.length < 4 + 6 * 8192 || data[0] != 82 || data[1] != 82 || data[2] != 66 || data[3] != 49) { throw new Raser.DataException("Not chunk faces (RRB1).") }
             var f = new Raser.ChunkFace()
             int at = 4 + side * 8192
