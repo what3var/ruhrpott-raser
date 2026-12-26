@@ -264,10 +264,11 @@ die Folge, in der Kacheln kommen, ändert nichts.
 7. Probe: `tools/server-smoke.sh` mit Welt lässt in Runde 3 zwei Bots am selben Ort stehen; beide drucken alle 2 s die NPCs (ID, Lage in cm)
    zum selben Takt - das Skript vergleicht sie.
 
-**Brücken:** Straßen mit OSM `layer` > 0 (Tunnel nimmt der Import nicht auf) gehören zum Graphen, auf ihrer Ebene: Knoten nur zwischen
+**Brücken:** Straßen mit OSM `layer` > 0 und Tunnel (`layer` < 0) gehören zum Graphen, auf ihrer Ebene: Knoten nur zwischen
 Straßen derselben Ebene, außer an den Enden einer Straße (Rampen) - eine Brücke über eine Straße ist keine Kreuzung. Ihre Spuren haben eine
 Höhe (zwischen dem Gelände an den Enden der Brücke, mindestens das Gelände darunter); NPCs auf einer Brücke tragen sie (`NpcState.z`,
-Entität `b` in cm) und kümmern sich nur um ihre Ebene (keine Bremsung für Autos und Spieler darunter, keine Stöße mit ihnen). Auf Brücken
+Entität `b` in cm) und kümmern sich nur um ihre Ebene: Der Server gibt dem Verkehr je Spieler und Fahrzeug die Ebene mit
+(`Traffic.playerLevels`), so bremsen NPCs für Spieler auf derselben Brücke und im selben Tunnel und stoßen nur dort mit ihnen zusammen. Auf Brücken
 erscheint nichts, es fährt nur darüber. Die Welt zeichnet Brücken noch nicht (eine Straße mit layer > 0 liegt als Belag auf dem Gelände); solange
 stellt das Spiel die NPCs dort auf das Gelände (`TrafficView.BridgesDrawn`). Der Import behält nur `layer`, nicht `bridge=yes`: Brücken ohne
 layer-Tag sind für den Verkehr ebenerdig.

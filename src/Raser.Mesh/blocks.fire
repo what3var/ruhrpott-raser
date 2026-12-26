@@ -577,11 +577,9 @@ namespace Raser {
                 var ground = fm.Block(east - tileKey.East, north - tileKey.North, 51.2, this.nearSpacing, false, skip, false, fine)
                 this.groundTicks = this.groundTicks + DateTime.Now.Ticks - tg
                 if (this.stats != undefined) { this.stats[256] = this.stats[256] + ground.count }
+                // der Spiegel der Gewässer (Raser.WaterMesher; undurchsichtig wie in der fernen Stufe)
+                Raser.WaterMesher.Add(ground, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, this.nearSpacing)
                 opaque.Add(take ground, tileKey.East - east, tileKey.North - north, 0.0)
-                // der Spiegel der Gewässer (Raser.WaterMesher)
-                var water = new Raser.MeshPart()
-                Raser.WaterMesher.Add(water, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, this.nearSpacing)
-                glass.Add(take water, tileKey.East - east, tileKey.North - north, 0.0)
                 // Möbel, Spielgeräte und Pflanzen: gedrehte Modelle (nach dem Gelände: der Fuß steht auf dem Gehweg, wo einer ist)
                 var models = new Raser.MeshPart()
                 int tp = DateTime.Now.Ticks

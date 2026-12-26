@@ -1,5 +1,6 @@
 // Raser.Mesh: der Wasserspiegel der Gewässer (Raser.Waters) - waagerechte Flächen über ihrem Bett. Zugeschnitten wird nichts: das Ufer ist höher als der
-// Spiegel und verdeckt den Rand (Raser.TerrainSolver.Carve). Nah liegt er im durchsichtigen Teil (man sieht den Grund), fern im undurchsichtigen.
+// Spiegel und verdeckt den Rand (Raser.TerrainSolver.Carve). Er ist in jeder Stufe undurchsichtig: durchsichtig sah man nah das helle Bett statt
+// Wasser und an der Grenze zur fernen Stufe eine Kante.
 // Koordinaten wie Raser.FarMesher: kachel-lokal in x, y, absolut in z.
 #import "raser.core"
 #import "raser.world"

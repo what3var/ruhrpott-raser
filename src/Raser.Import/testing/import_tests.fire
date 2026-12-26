@@ -342,8 +342,8 @@ class TerrainTests {
     [Test "Löcher im DGM: glatt zwischen dem Rand gefüllt, beide Kacheln an der Grenze gleich"]
     public undefined Holes() {
         var region = TunnelTests.Region(100.0, false)
-        // das Gelände steigt nach Osten 1 %; ein Loch über die Kachelgrenze (x = 256), eines am Westrand mit NaN, eines mit -9999
-        for (int y = -9; y < 289; y++) { for (int x = -9; x < 589; x++) { TerrainTests.Put(region, x, y, 100.0 + (x + 0.5) * 0.01) } }
+        // das Gelände steigt nach Osten 4 % (kein Teich); ein Loch über die Kachelgrenze (x = 256), eines am Westrand mit NaN, eines mit -9999
+        for (int y = -9; y < 289; y++) { for (int x = -9; x < 589; x++) { TerrainTests.Put(region, x, y, 100.0 + (x + 0.5) * 0.04) } }
         float nan = 0.0 / 0.0
         for (int y = 40; y < 70; y++) { for (int x = 240; x < 275; x++) { TerrainTests.Put(region, x, y, -9999.0) } }
         for (int y = 100; y < 120; y++) { for (int x = -9; x < 20; x++) { TerrainTests.Put(region, x, y, nan) } }
@@ -357,8 +357,8 @@ class TerrainTests {
             worst = Math.Max(worst, Math.Abs(a.heights.Get(257, r) - b.heights.Get(1, r)))
         }
         Testing.Assert.IsTrue(worst < 0.0001, "Naht " + worst)
-        for (int y = 41; y < 69; y = y + 3) { Testing.Assert.IsTrue(Math.Abs(a.heights.At(250.0, y) - 102.5) < 0.1, "Loch " + a.heights.At(250.0, y)) }
-        Testing.Assert.IsTrue(Math.Abs(a.heights.At(5.0, 110.0) - 100.05) < 0.15, "NaN " + a.heights.At(5.0, 110.0))
+        for (int y = 41; y < 69; y = y + 3) { Testing.Assert.IsTrue(Math.Abs(a.heights.At(250.0, y) - 110.0) < 0.1, "Loch " + a.heights.At(250.0, y)) }
+        Testing.Assert.IsTrue(Math.Abs(a.heights.At(5.0, 110.0) - 100.2) < 0.5, "NaN " + a.heights.At(5.0, 110.0))
         // jenseits des DGM die Höhe seines Rands, nicht 0
         var c = region.Build(new Raser.TileKey(1500, 22281))
         Testing.Assert.IsTrue(c.heights.At(100.0, 200.0) > 99.0)
@@ -397,6 +397,13 @@ class TerrainTests {
         Testing.Assert.IsTrue(Raser.Waters.Depth(tile, 120.0, 105.0) > 0.15, "Tiefe " + Raser.Waters.Depth(tile, 120.0, 105.0))
         Testing.Assert.IsTrue(Math.Abs(tile.heights.At(80.0, 103.2) - 108.4) < 0.05)
         Testing.Assert.AreEqual(0.0, Raser.Waters.Depth(tile, 80.0, 103.2))
+        // geht das Bett im DGM durch die Straße, hebt der Import sie auf einen Damm
+        for (int x = -9; x < 589; x++) { for (int y = 96; y < 111; y++) { TerrainTests.Put(region, x, y, 109.0 - (x + 0.5) * 0.02) } }
+        region.solved = false
+        region.waters = new List<Raser.RegionWater>()
+        tile = region.Build(new Raser.TileKey(1500, 22280))
+        Testing.Assert.AreEqual(0.0, Raser.Waters.Depth(tile, 80.0, 103.2))
+        Testing.Assert.IsTrue(tile.heights.At(80.0, 103.2) > tile.data.waters[0].LevelAt(80.0, 103.2) + 0.2)
     }
 
     [Test "Ohne OSM: glatter Boden in einer Senke ist ein Teich, eine tiefe Mulde verwildert, unter einer Straße nichts"]

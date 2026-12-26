@@ -479,22 +479,23 @@ namespace Raser {
             return seam
         }
 
-        // Darf das Gelände an (e, n) für ein Gewässer verändert werden? Nicht unter Straßen und Bahnen (Damm mit Durchlass) und Häusern.
-        public static defined bool Free(Tile tile, List<Box2> roads, List<Box2> houses, defined float x, defined float y) {
-            for (int i = 0; i < roads.Count; i++) {
+        // Darf das Gelände an (x, y) für ein Gewässer verändert werden? 0: ja; 1: nein, dort ist eine Straße oder Bahn (Damm mit Durchlass); 2: nein, ein Haus.
+        public static defined int Taken(Tile tile, List<Box2> roads, List<Box2> houses, defined float x, defined float y) {
+            int road = 0
+            for (int i = 0; i < roads.Count && road == 0; i++) {
                 if (!roads[i].Contains(x, y)) { continue }
                 var r = tile.data.roads[i]
                 if (r.layer != 0) { continue }
                 float rim = 0.8
                 if (!Raser.Tunnels.IsFoot(r.kind)) { rim = 2.2 }
-                if (Raser.Geo.DistanceToLine(r.points, x, y) < r.width / 2.0 + rim) { return false }
+                if (Raser.Geo.DistanceToLine(r.points, x, y) < r.width / 2.0 + rim) { road = 1 }
             }
             for (int i = 0; i < houses.Count; i++) {
                 if (!houses[i].Contains(x, y)) { continue }
                 var b = tile.data.buildings[i]
-                if (Raser.Geo.Inside(b.footprint, x, y) || Raser.Geo.DistanceToRing(b.footprint, x, y) < 1.2) { return false }
+                if (Raser.Geo.Inside(b.footprint, x, y) || Raser.Geo.DistanceToRing(b.footprint, x, y) < 1.2) { return 2 }
             }
-            return true
+            return road
         }
 
         // Gräbt die Betten der Gewässer in das Höhenraster der Kachel (Punkt für Punkt aus der absoluten Lage: Nachbarkacheln gleich) und gibt ihr
@@ -523,10 +524,12 @@ namespace Raser {
             int size = raster.cols * raster.rows
             float bed[] = new float[size]        // die Höhe des Betts bzw. so hoch darf das Ufer höchstens sein (1e30: egal)
             float dam[] = new float[size]        // so hoch muss das Ufer mindestens sein
+            float way[] = new float[size]        // so hoch liegt eine Straße hier mindestens: 30 cm über dem Spiegel, zu beiden Seiten mit 25 % hinab
             byte wet[] = new byte[size]          // im Wasser
             for (int k = 0; k < size; k++) {
                 bed[k] = 1.0e30
                 dam[k] = -1.0e30
+                way[k] = -1.0e30
             }
             foreach (i in near) {
                 var rw = region.waters[i]
@@ -548,6 +551,7 @@ namespace Raser {
                             float d = Raser.TerrainSolver.ShoreDistance(w.ring, seam, e, n)
                             if (!inside && d > Raser.TerrainSolver.Bank) { continue }
                             float level = w.LevelAt(e, n)
+                            if (rw.depth > 0.0) { way[k] = Math.Max(way[k], inside ? level + 0.3 : level + 0.3 - d * 0.25) }
                             if (inside) {
                                 wet[k] = 1
                                 if (rw.depth > 0.0) {
@@ -563,6 +567,7 @@ namespace Raser {
                             float d = Raser.Geo.DistanceToLine(w.points, e, n)
                             if (d > half + Raser.TerrainSolver.Bank) { continue }
                             float level = w.LevelAt(e, n)
+                            if (rw.depth > 0.0) { way[k] = Math.Max(way[k], level + 0.3 - Math.Max(0.0, d - half) * 0.25) }
                             if (d <= half) {
                                 wet[k] = 1
                                 float t = d / half
@@ -582,7 +587,15 @@ namespace Raser {
                     float z = Math.Min(h, bed[k])
                     // (ein Ufer, das im DGM tiefer liegt als der Spiegel: bis 0,6 m aufschütten, sonst stimmt etwas anderes nicht)
                     if (wet[k] == 0 && z < dam[k] && dam[k] - h < 0.6) { z = dam[k] }
-                    if (z == h || !Raser.TerrainSolver.Free(tile, roads, houses, raster.x0 + c, raster.y0 + r)) { continue }
+                    if (z == h && way[k] <= h) { continue }
+                    int taken = Raser.TerrainSolver.Taken(tile, roads, houses, raster.x0 + c, raster.y0 + r)
+                    if (taken == 2) { continue }
+                    if (taken == 1) {
+                        // eine Straße ohne Brücke, die im DGM durch das Bett geht (das Bauwerk ist herausgerechnet): bis 1,5 m auf den Damm heben
+                        if (way[k] <= h || way[k] - h > 1.5) { continue }
+                        z = way[k]
+                    }
+                    if (z == h) { continue }
                     raster.Set(c, r, z)
                 }
             }

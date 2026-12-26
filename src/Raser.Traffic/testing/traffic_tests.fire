@@ -787,8 +787,11 @@ class TunnelTrafficTests {
             if (run == 1) { levels[0] = -1 }
             t.playerLevels = levels
             bool deep = false
+            float held = 0.0
             for (int i = 0; i < 600; i++) {
                 t.Step(1.0 / 30.0, players)
+                // (nach 3 s Stand fährt es links an ihm vorbei: es zählt, wo es zuerst hält)
+                if (held == 0.0 && c.speed < 0.3 && c.east > 100.0) { held = c.east }
                 if (c.level == -1 && c.east > 105.0 && c.east < 155.0) {
                     deep = true
                     Testing.Assert.IsTrue(Math.Abs(c.z - 44.0) < 0.5, "Höhe " + c.z)
@@ -796,7 +799,7 @@ class TunnelTrafficTests {
                 if (c.east > 200.0) { break }
             }
             Testing.Assert.IsTrue(deep)
-            if (run == 1) { Testing.Assert.IsTrue(c.east < 128.0 && c.speed < 0.3, "hält bei " + c.east) } else { Testing.Assert.IsTrue(c.east > 200.0, "kommt bis " + c.east) }
+            if (run == 1) { Testing.Assert.IsTrue(held > 105.0 && held < 128.0, "hält bei " + held) } else { Testing.Assert.IsTrue(c.east > 200.0, "kommt bis " + c.east) }
         }
     }
 }
