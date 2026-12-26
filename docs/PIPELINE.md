@@ -101,6 +101,10 @@ Zellen an einer solchen Kante fein. Neben den Portalen stehen Flügelmauern, wo 
 3. Was OSM nicht kennt (`Raser.SinkFinder`): geschlossene Senke mit spiegelglattem Boden oder ein großes Loch mit ebenem Rand = Teich; tiefe Mulde =
    verwildert; Hang ab 27° = Böschung. Nie an Straßen, Häusern oder bekannten Flächen. Die Quelle heißt `dgm:...`.
 
+Eine Straße ohne Brücke, die im DGM durch das Bett geht, liegt auf einem Damm (bis 1,5 m). Fahrbahnen enden an einem Portal gerade
+(`Raser.StreetField.Butts`), und in seiner Öffnung zeichnet `Raser.FarMesher` kein Gelände. Der Spiegel ist in jeder Stufe undurchsichtig; bei schmalen
+Läufen liegt er im Bild nie tiefer als das gröber abgetastete Gelände (`Raser.WaterMesher.Drawn`), gerechnet wird mit dem echten Spiegel.
+
 Der Spiegel (`Raser.WaterMesher`) ist eine eigene Fläche über dem Bett, `Raser.Waters.Depth` die Wassertiefe für Spiel und Server: Wasser bremst
 Fahrzeuge und Fußgänger (`Raser.Physics.Wade`). Multipolygone werden aus offenen Wegen zusammengesetzt, Inseln bleiben frei.
 
