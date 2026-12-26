@@ -120,10 +120,22 @@ class Ground {
     public any At(defined float e, defined float n) {
         var key = Raser.TileKey.Of(e, n)
         string name = key + ""
+        // die Hindernisse haben die Kachel meist schon: dasselbe Gelände wie in der Fahrphysik
+        if (this.bridges != undefined) {
+            var tile = this.bridges.tiles.Get(name, undefined)
+            if (tile != undefined && tile.heights != undefined) { return tile.heights.At(e - key.East, n - key.North) }
+        }
         if (!this.rasters.ContainsKey(name)) {
             string path = this.store.TilePath(key, ".rrh")
             if (IO.File.Exists(path)) {
-                this.rasters[name] = Raser.HeightRaster.Decode(IO.File.ReadAllBytes(path))
+                var raster = Raser.HeightRaster.Decode(IO.File.ReadAllBytes(path))
+                // Rampen und Einschnitte der Tunnel stehen nicht im Raster (Raser.GroundPatch)
+                string jp = this.store.TilePath(key, ".json")
+                if (IO.File.Exists(jp)) {
+                    string text = IO.File.ReadAllText(jp)
+                    if (text.Contains("\"patches\"")) { raster.SetPatches(Json.Deserialize<Raser.TileData>(text).patches) }
+                }
+                this.rasters[name] = take raster
             } else {
                 this.rasters[name] = undefined
             }
