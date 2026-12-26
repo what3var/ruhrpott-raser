@@ -68,13 +68,49 @@ Merkmale, die über den Rand reichen, stehen in jeder Kachel, die ihr Rechteck b
 
 - Gebäude: aus jedem `bldg:Building`/`bldg:BuildingPart` mit eigener Geometrie, je Grundfläche eines. `footprint` (Ring), `ground` (tiefster Punkt der Grundfläche),
   `eaves`/`ridge` (tiefster/höchster Dachpunkt), `roofs` (die LoD2-Dachflächen), `roofType` (ALKIS-Dachform), `function` (`alkis=<code>`, oder ein OSM-POI im Grundriss: `amenity=fuel` ...), `name`.
-- Straßen: OSM `highway=*` (ohne Tunnel, ohne `proposed`/`construction`), Bahnen (`railway=rail|light_rail|subway|tram`, ohne eingebettete Straßenbahn); Breite aus `width` oder nach Art.
+- Straßen: OSM `highway=*` (mit Brücken und Tunneln: `layer`; ohne `proposed`/`construction`), Bahnen (`railway=rail|light_rail|subway|tram`, ohne eingebettete Straßenbahn); Breite aus `width` oder nach Art.
 - Flächen: Wasser, Parkplätze, Plätze, Sport- und Spielplätze, Wald, Grün, Felder, Bahngelände, Gewerbe/Handel - mit Priorität bei Überlappung.
 - Props (Stadtmöbel und Vegetation): OSM-Knoten `natural=tree` (Höhe aus `height`, Laub/Nadel aus `leaf_type`), `highway=street_lamp`, `amenity=bench`,
   `amenity=waste_basket`, `traffic_sign=*` (das Zeichen in `detail`), `highway=traffic_signals`. Laternen, Bänke und Schilder zeigen zur nächsten Straße;
   eine Ampel auf der Fahrbahn rückt an den rechten Rand. Wälder werden alle 5 m mit einem Baum bestreut (30 % Nadelbäume), Parks alle 12 m mit jedem
   zweiten - verrückt, aus der ID der Fläche, nicht in Gebäuden und nicht auf Straßen.
+- Tunnel und Rampen: `profile` (Höhe der Fahrbahn je Meter), `top` (Oberfläche darüber bzw. Oberkante der Stützwand) und `clearance` an der Straße,
+  Tiefgaragen in `garages`, die Schnitte im Gelände in `patches` - siehe "Tunnel und Tiefgaragen".
+- Gewässer: `waters` mit Fläche oder Lauf und Wasserspiegel - siehe "Gelände und Gewässer".
 - `.rrh`: das Höhenraster, 258 × 258 Höhen im Abstand von 1 m auf den Pixelmitten des DGM1 (-0,5 .. 256,5 m), in Zentimetern als Differenzen (Varints).
+
+### Tunnel und Tiefgaragen
+
+`Raser.TunnelSolver` rechnet einmal für die ganze Region (Straßen mit `layer` < 0, `parking=underground`) die Höhe jeder Röhre, ihrer Rampen und
+Garagenböden aus dem DGM. Zeigt das DGM eine Senke (unter Bahndämmen ist das Bauwerk herausgerechnet), liegt die Fahrbahn darin und der Damm wird
+darüber aufgefüllt; sonst liegt die Röhre unter dem Gelände, und die Straße davor bekommt eine Rampe.
+
+Das Raster hat einen Punkt je Meter und kann eine senkrechte Wand nicht zeigen. Rampen, Einschnitte und Dämme stehen deshalb als Schnitte daneben
+(`Raser.GroundPatch`); `HeightRaster.At` rechnet sie genau ein. Voxelizer, Netze, Fahrphysik und Verkehr fragen alle dort. Das glatte Netz teilt die
+Zellen an einer solchen Kante fein. Neben den Portalen stehen Flügelmauern, wo der Damm abfällt (`Raser.Tunnels.Wings`), auch als Hindernis.
+
+### Gelände und Gewässer
+
+`Region.Solve` läuft einmal vor der ersten Kachel - Nachbarkacheln sehen dasselbe:
+
+1. Löcher im DGM (`GDAL_NODATA`, NaN) füllt `Raser.TerrainSolver.Fill` glatt zwischen ihrem Rand, auch über Rastergrenzen. Jenseits des DGM gilt die
+   Höhe seines Rands.
+2. Gewässer (`natural=water`, `landuse=basin|reservoir`, `leisure=swimming_pool`, `waterway=river|canal|stream|ditch|drain`; nicht verrohrt): ein
+   waagerechter Spiegel unter dem niedrigsten Ufer, bei Läufen je Meter und flussabwärts nie steigend. `Carve` gräbt Bett und Ufer ins Raster, nicht
+   unter Straßen (Durchlass) und Häusern.
+3. Was OSM nicht kennt (`Raser.SinkFinder`): geschlossene Senke mit spiegelglattem Boden oder ein großes Loch mit ebenem Rand = Teich; tiefe Mulde =
+   verwildert; Hang ab 27° = Böschung. Nie an Straßen, Häusern oder bekannten Flächen. Die Quelle heißt `dgm:...`.
+
+Eine Straße ohne Brücke, die im DGM durch das Bett geht, liegt auf einem Damm (bis 1,5 m). Fahrbahnen enden an einem Portal gerade
+(`Raser.StreetField.Butts`), und in seiner Öffnung zeichnet `Raser.FarMesher` kein Gelände. Der Spiegel ist in jeder Stufe undurchsichtig; bei schmalen
+Läufen liegt er im Bild nie tiefer als das gröber abgetastete Gelände (`Raser.WaterMesher.Drawn`), gerechnet wird mit dem echten Spiegel.
+
+Der Spiegel (`Raser.WaterMesher`) ist eine eigene Fläche über dem Bett, `Raser.Waters.Depth` die Wassertiefe für Spiel und Server: Wasser bremst
+Fahrzeuge und Fußgänger (`Raser.Physics.Wade`). Multipolygone werden aus offenen Wegen zusammengesetzt, Inseln bleiben frei.
+
+Mit PostGIS stehen Tunnelverläufe, Schnitte, Garagen, Gewässer und Gebiete als JSON in `tile.extra`.
+
+Blöcke verschiedener Detailstufen haben Raster von 0,8, 3,2 und 6,4 m; `FarMesher.Skirts` schließt den Spalt an ihren Rändern mit Schürzen.
 
 ## Voxel-Chunks: `world/chunks/<x>_<y>/<cx>_<cy>_<cz>.rrc`
 
@@ -246,5 +282,5 @@ liest der Netz-Cache die Kacheln noch aus den Dateien.
 
 ## Offen (für M1 und danach)
 
-- Brücken und Tunnel (`layer`), Gebäudeteile über Durchfahrten, Fassaden-Grammatik (M2), Viertel-Typen aus den Daten.
+- Gebäudeteile über Durchfahrten, Fassaden-Grammatik (M2), Viertel-Typen aus den Daten.
 - Kacheln am Rand der Region kommen erst mit den Daten der Nachbarregion.

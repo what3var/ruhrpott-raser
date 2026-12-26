@@ -1,0 +1,631 @@
+// Raser.Import: das Gelände der Region in Ordnung bringen, bevor die Kacheln entstehen - einmal für alle, so sehen Nachbarkacheln dasselbe.
+//
+// 1. Löcher (Raser.TerrainSolver.Fill): Pixel ohne Daten im DGM (GDAL_NODATA, NaN - Wasserflächen, Landesgrenze, fehlende Messung) bekommen Höhen,
+//    die sich glatt zwischen den Rand des Lochs spannen. (Früher füllte jede Kachel zeilenweise mit dem letzten Wert auf und begann bei 0 m über
+//    NHN: Zacken, Abstürze um die ganze Geländehöhe und Lücken an der Kachelgrenze.)
+// 2. Gewässer (Raser.TerrainSolver.Waters): je Fläche und Lauf aus OSM ein Wasserspiegel aus dem DGM, das Bett darunter gräbt Carve in das Raster
+//    jeder Kachel, mit flachem Ufer; unter Straßen und Häusern bleibt das Gelände (ein Durchlass).
+// 3. Was OSM nicht kennt (Raser.SinkFinder): eine geschlossene Senke mit spiegelglattem Boden ist ein Teich, eine tiefe ohne ihn eine verwilderte
+//    Mulde, ein steiler Hang eine Böschung - nur, wo weder Straße noch Haus noch eine andere Fläche liegt.
+#import "raser.core"
+#import "raser.world"
+
+namespace Raser {
+    // Ein Gewässer der Region (absolute Koordinaten) mit dem, was nur der Import braucht.
+    class RegionWater {
+        public Water water
+        public Box2 box                 // mit dem Ufer
+        public defined float depth      // so tief ist das Bett in der Mitte (0: das Gelände bleibt, wie es ist)
+        public string tag               // OSM water= bzw. waterway=
+
+        construct() { }
+    }
+
+    class TerrainSolver {
+        public static readonly defined float Bank = 5.0        // so weit neben dem Wasser formt Carve das Ufer (m)
+
+        // ---- Löcher ----
+
+        // Füllt alle Pixel ohne Daten; danach hat jedes Raster überall Höhen. Pixel gelten als ausgerichtet (DGM1: 1 m, ganze Meter).
+        public static undefined Fill(List<GeoRaster> dgm) {
+            for (int start = 0; start < dgm.Count; start++) {
+                var r = dgm[start]
+                int size = r.width * r.height
+                for (int i = 0; i < size; i++) {
+                    if (r.Valid(r.values[i])) { continue }
+                    Raser.TerrainSolver.FillHole(dgm, start, i)
+                }
+                r.noData = -1.0e29
+            }
+        }
+
+        // Ein Loch (über die Grenzen der Raster hinweg): die Zellen vom Rand nach innen, jede zuerst mit dem Mittel ihrer schon bekannten Nachbarn, dann
+        // geglättet, bis es sich wie eine Haut zwischen den Rand spannt.
+        public static undefined FillHole(List<GeoRaster> dgm, defined int raster, defined int index) {
+            var cells = new List<int>()          // je Zelle Raster und Index
+            var at = new Dictionary<int, int>()
+            cells.Add(raster)
+            cells.Add(index)
+            at[raster * 1000000000 + index] = 0
+            var next = new List<int>()           // je Zelle die vier Nachbarn: >= 0 eine Zelle des Lochs, -1 keiner, -2 - k: der bekannte Wert known[k]
+            var known = new List<float>()
+            float sum = 0.0
+            for (int c = 0; c * 2 < cells.Count; c++) {
+                int ri = cells[c * 2]
+                var r = dgm[ri]
+                int i = cells[c * 2 + 1]
+                int x = i % r.width
+                int y = i / r.width
+                for (int d = 0; d < 4; d++) {
+                    int nx = x
+                    int ny = y
+                    if (d == 0) { nx = x + 1 }
+                    if (d == 1) { ny = y + 1 }
+                    if (d == 2) { nx = x - 1 }
+                    if (d == 3) { ny = y - 1 }
+                    int nr = ri
+                    int ni = -1
+                    if (nx >= 0 && ny >= 0 && nx < r.width && ny < r.height) {
+                        ni = nx + ny * r.width
+                    } else {
+                        // im Nachbarraster
+                        float e = r.east + (nx + 0.5) * r.pixel
+                        float n = r.north - (ny + 0.5) * r.pixel
+                        for (int k = 0; k < dgm.Count; k++) {
+                            if (k == ri || !dgm[k].Covers(e, n)) { continue }
+                            nr = k
+                            int cx = Math.Clamp(Math.Floor((e - dgm[k].east) / dgm[k].pixel)!int, 0, dgm[k].width - 1)
+                            int cy = Math.Clamp(Math.Floor((dgm[k].north - n) / dgm[k].pixel)!int, 0, dgm[k].height - 1)
+                            ni = cx + cy * dgm[k].width
+                            break
+                        }
+                    }
+                    if (ni < 0) {
+                        next.Add(-1)
+                        continue
+                    }
+                    float v = dgm[nr].values[ni]
+                    if (dgm[nr].Valid(v)) {
+                        next.Add(-2 - known.Count)
+                        known.Add(v)
+                        sum = sum + v
+                        continue
+                    }
+                    int key = nr * 1000000000 + ni
+                    if (!at.ContainsKey(key)) {
+                        at[key] = cells.Count / 2
+                        cells.Add(nr)
+                        cells.Add(ni)
+                    }
+                    next.Add(at[key])
+                }
+            }
+            int count = cells.Count / 2
+            float mean = 0.0
+            if (known.Count > 0) { mean = sum / known.Count }
+            float h[] = new float[count]
+            int state[] = new int[count]         // 0 unbekannt, 1 bekannt
+            var front = new List<int>()
+            for (int c = 0; c < count; c++) {
+                h[c] = mean
+                bool rim = false
+                for (int d = 0; d < 4; d++) { if (next[c * 4 + d] <= -2) { rim = true } }
+                if (rim) {
+                    front.Add(c)
+                    state[c] = 1
+                }
+            }
+            for (int f = 0; f < front.Count; f++) {
+                int c = front[f]
+                float s = 0.0
+                int m = 0
+                for (int d = 0; d < 4; d++) {
+                    int o = next[c * 4 + d]
+                    if (o <= -2) {
+                        s = s + known[-2 - o]
+                        m++
+                    } else if (o >= 0) {
+                        if (state[o] == 2) {
+                            s = s + h[o]
+                            m++
+                        } else if (state[o] == 0) {
+                            state[o] = 1
+                            front.Add(o)
+                        }
+                    }
+                }
+                if (m > 0) { h[c] = s / m }
+                state[c] = 2
+            }
+            // glätten (überrelaxiert; große Löcher sind nach dem ersten Füllen schon nah genug)
+            int rounds = Math.Min(400, 20 + Math.Round(3.0 * Math.Sqrt(count))!int)
+            if (count > 200000) { rounds = 60 }
+            for (int round = 0; round < rounds; round++) {
+                for (int c = 0; c < count; c++) {
+                    float s = 0.0
+                    int m = 0
+                    for (int d = 0; d < 4; d++) {
+                        int o = next[c * 4 + d]
+                        if (o == -1) { continue }
+                        if (o <= -2) { s = s + known[-2 - o] } else { s = s + h[o] }
+                        m++
+                    }
+                    if (m > 0) { h[c] = h[c] + (s / m - h[c]) * 1.7 }
+                }
+            }
+            for (int c = 0; c < count; c++) {
+                var r = dgm[cells[c * 2]]
+                r.values[cells[c * 2 + 1]] = h[c]$float[32]
+                r.MarkFilled(cells[c * 2 + 1])
+            }
+        }
+
+        // ---- Gewässer ----
+
+        // Die Gewässer der Region aus den OSM-Merkmalen (Flächen "natural=water", Läufe "waterway=...").
+        public static undefined Waters(Region region) {
+            var feats = region.features
+            for (int i = 0; i < feats.Count; i++) {
+                var f = feats[i]
+                if (f.points == undefined || f.kind == undefined || !f.kind.StartsWith("waterway=") || f.area) { continue }
+                var w = Raser.TerrainSolver.Course(region, f)
+                if (w != undefined) { region.waters.Add(take w) }
+            }
+            Raser.TerrainSolver.Connect(region.waters)
+            int lines = region.waters.Count
+            for (int i = 0; i < feats.Count; i++) {
+                var f = feats[i]
+                if (!f.area || f.kind != "natural=water" || f.points == undefined || f.points.length < 6 || f.layer < 0) { continue }
+                var w = Raser.TerrainSolver.Basin(region, f, lines)
+                if (w != undefined) { region.waters.Add(take w) }
+            }
+        }
+
+        // Ein Wert aus einer Liste nach Rang (share 0 .. 1; die Liste wird sortiert).
+        public static defined float Rank(List<float> list, defined float share) {
+            list.Sort()
+            return list[Math.Clamp(Math.Round((list.Count - 1) * share)!int, 0, list.Count - 1)]
+        }
+
+        public static defined float CourseWidth(string kind) {
+            if (kind == "river") { return 10.0 }
+            if (kind == "canal") { return 15.0 }
+            if (kind == "stream") { return 2.0 }
+            return 1.4
+        }
+
+        // Ein Lauf: je Meter der Spiegel. Zeigt das DGM ein Bett (die Linie liegt tiefer als das Gelände daneben), liegt er dort, sonst knapp unter dem
+        // Gelände; flussabwärts (die Richtung der OSM-Linie; steigt das Gelände dabei deutlich, andersherum) steigt er nie.
+        public static RegionWater Course(Region region, OsmFeature f) {
+            var line = Raser.Tunnels.Line(f.points)
+            if (line.length < 2.0) { return undefined }
+            string kind = f.kind.Substring(9)
+            int m = Math.Ceiling(line.length)!int + 1
+            float half = f.width / 2.0
+            float p[] = new float[4]
+            float want[] = new float[m]
+            for (int k = 0; k < m; k++) {
+                line.PointAt(Math.Min(k * 1.0, line.length), p)
+                float g = 1.0e30
+                foreach (o in [0.0, 0.5, -0.5]) {
+                    any h = region.HeightAt(p[0] + p[3] * half * o, p[1] - p[2] * half * o)
+                    if (h != undefined && h < g) { g = h }
+                }
+                if (g > 1.0e29) { g = region.HeightNear(p[0], p[1]) }
+                float bank = 1.0e30
+                foreach (o in [1.5, -1.5, 3.0, -3.0]) {
+                    float side = half + Math.Abs(o)
+                    if (o < 0.0) { side = -side }
+                    any h = region.HeightAt(p[0] + p[3] * side, p[1] - p[2] * side)
+                    if (h != undefined && h < bank) { bank = h }
+                }
+                if (bank > 1.0e29) { bank = g }
+                want[k] = Math.Min(g + 0.05, bank - 0.25)
+            }
+            bool up = false
+            int part = Math.Max(1, m / 5)
+            float head = 0.0
+            float tail = 0.0
+            for (int k = 0; k < part; k++) {
+                head = head + want[k]
+                tail = tail + want[m - 1 - k]
+            }
+            if (tail / part > head / part + 0.5) { up = true }
+            float level[] = new float[m]
+            float low = 1.0e30
+            for (int t = 0; t < m; t++) {
+                int k = t
+                if (up) { k = m - 1 - t }
+                // (höchstens 2,5 m unter dem Gelände: sonst stimmt die Linie nicht - dann ein Absturz statt einer Schlucht)
+                low = Math.Max(Math.Min(low, want[k]), want[k] - 2.5)
+                level[k] = low
+            }
+            var w = new Raser.RegionWater()
+            w.tag = kind
+            w.water = new Raser.Water()
+            w.water.id = Raser.Ids.Stable(Raser.IdKind.Area, f.source)
+            w.water.source = f.source
+            w.water.kind = kind
+            if (kind == "drain") { w.water.kind = "ditch" }
+            w.water.points = copy f.points
+            w.water.width = f.width
+            w.water.profile = take level
+            w.depth = 0.35
+            if (w.water.kind == "ditch") { w.depth = 0.2 }
+            if (kind == "river") { w.depth = 1.2 }
+            if (kind == "canal") { w.depth = 1.4 }
+            // ein Graben, der nur nach Regen Wasser führt: trocken
+            if (f.dry) {
+                for (int k = 0; k < m; k++) { w.water.profile[k] = w.water.profile[k] - w.depth - 0.1 }
+                w.depth = 0.0 - 0.1
+            }
+            w.box = w.water.Box()
+            w.box.Grow(Raser.TerrainSolver.Bank + 1.0)
+            return w
+        }
+
+        // Läufe, die ineinander münden (ein Ende auf einem Punkt des anderen), an der Mündung auf eine Höhe: der obere fällt höchstens bis zum unteren.
+        public static undefined Connect(List<RegionWater> list) {
+            for (int round = 0; round < 6; round++) {
+                bool changed = false
+                foreach (a in list) {
+                    var pa = a.water.points
+                    int n = pa.length
+                    foreach (b in list) {
+                        if (a == b || !a.box.Overlaps(b.box.minX, b.box.minY, b.box.maxX, b.box.maxY)) { continue }
+                        for (int end = 0; end < 2; end++) {
+                            float x = pa[0]
+                            float y = pa[1]
+                            int at = 0
+                            if (end == 1) {
+                                x = pa[n - 2]
+                                y = pa[n - 1]
+                                at = a.water.profile.length - 1
+                            }
+                            if (Raser.TunnelSolver.VertexAt(b.water.points, x, y) < 0) { continue }
+                            float lb = b.water.LevelAt(x, y)
+                            float la = a.water.profile[at]
+                            if (la <= lb + 0.02) { continue }
+                            // a endet höher als b: sein letztes Stück bis dorthin absenken (höchstens 2,5 m)
+                            if (la - lb > 2.5) { continue }
+                            int step = 1
+                            if (end == 1) { step = -1 }
+                            float z = lb
+                            for (int k = at; k >= 0 && k < a.water.profile.length; k = k + step) {
+                                if (a.water.profile[k] <= z) { break }
+                                a.water.profile[k] = z
+                                z = z + 0.02
+                            }
+                            changed = true
+                        }
+                    }
+                }
+                if (!changed) { break }
+            }
+        }
+
+        // Eine Wasserfläche: der Spiegel ist die Höhe, auf der die Fläche im DGM überwiegend liegt, aber nirgends höher als ihr Ufer. Ein Fluss mit
+        // Gefälle nimmt den Spiegel der Läufe darin (die ersten lines Gewässer der Region).
+        public static RegionWater Basin(Region region, OsmFeature f, defined int lines) {
+            var ring = f.points
+            float area = Math.Abs(Raser.Geo.Area(ring))
+            if (area < 4.0) { return undefined }
+            var box = Raser.Box2.Of(ring)
+            float step = Math.Max(1.0, Math.Sqrt(area) / 40.0)
+            var inside = new List<float>()
+            for (float y = box.minY + step / 2.0; y < box.maxY; y = y + step) {
+                for (float x = box.minX + step / 2.0; x < box.maxX; x = x + step) {
+                    if (!Raser.Geo.Inside(ring, x, y)) { continue }
+                    any h = region.HeightAt(x, y)
+                    if (h != undefined) { inside.Add(h) }
+                }
+            }
+            var rim = new List<float>()
+            int n = ring.length / 2
+            float turn = 1.0
+            if (Raser.Geo.Area(ring) < 0.0) { turn = -1.0 }
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n
+                float ex = ring[j * 2] - ring[i * 2]
+                float ey = ring[j * 2 + 1] - ring[i * 2 + 1]
+                float len = Math.Sqrt(ex * ex + ey * ey)
+                if (len < 0.01) { continue }
+                for (float s = Math.Min(1.0, len / 2.0); s < len; s = s + 2.0) {
+                    // 1 m außerhalb (rechts der Kante bei einem Ring gegen den Uhrzeigersinn)
+                    float x = ring[i * 2] + ex / len * s + ey / len * turn
+                    float y = ring[i * 2 + 1] + ey / len * s - ex / len * turn
+                    if (Raser.Geo.Inside(ring, x, y)) { continue }
+                    any h = region.HeightAt(x, y)
+                    if (h != undefined) { rim.Add(h) }
+                }
+            }
+            if (inside.Count == 0 || rim.Count == 0) { return undefined }
+            var w = new Raser.RegionWater()
+            w.tag = f.water
+            w.water = new Raser.Water()
+            w.water.id = Raser.Ids.Stable(Raser.IdKind.Area, f.source)
+            w.water.source = f.source
+            w.water.ring = copy ring
+            w.water.kind = "pond"
+            if (area > 5000.0) { w.water.kind = "lake" }
+            w.depth = 1.0
+            if (area > 2000.0) { w.depth = 1.4 }
+            if (f.water == "river" || f.water == "stream" || f.water == "canal") { w.water.kind = f.water }
+            if (f.water == "pool" || f.water == "fountain") {
+                w.water.kind = "pool"
+                w.depth = Math.Min(1.0, Math.Sqrt(area) / 6.0)
+            }
+            float shore = Raser.TerrainSolver.Rank(rim, 0.05) - 0.12
+            w.water.level = Math.Min(Raser.TerrainSolver.Rank(inside, 0.5), shore)
+            if (f.water == "basin" || f.water == "retention" || f.water == "detention" || f.water == "infiltration" || f.dry) {
+                // ein Rückhaltebecken: meist fast leer - nur in der Tiefe steht Wasser, das Gelände bleibt
+                w.water.kind = "basin"
+                float low = Raser.TerrainSolver.Rank(inside, 0.05)
+                if (shore - low > 0.6) {
+                    w.depth = 0.0
+                    w.water.level = Math.Min(low + 0.3, shore)
+                    if (f.dry) { w.water.level = low - 1.0 }
+                } else {
+                    w.depth = 0.6
+                }
+            }
+            // ein Fluss: fällt er in der Fläche, der Spiegel aus den Läufen darin
+            float fall = Raser.TerrainSolver.Rank(inside, 0.9) - Raser.TerrainSolver.Rank(inside, 0.1)
+            if (w.water.kind == "river" || w.water.kind == "canal" || w.water.kind == "stream" || (area > 3000.0 && fall > 0.8)) { Raser.TerrainSolver.Flow(region.waters, w, lines) }
+            w.box = Raser.Box2.Of(ring)
+            w.box.Grow(Raser.TerrainSolver.Bank + 1.0)
+            return w
+        }
+
+        // Verkettet die Läufe, die durch die Fläche gehen (mindestens die Hälfte ihrer Punkte darin), zu einem Lauf mit Spiegel.
+        public static undefined Flow(List<RegionWater> list, RegionWater w, defined int lines) {
+            var parts = new List<int>()
+            for (int i = 0; i < lines; i++) {
+                var o = list[i]
+                if (!o.water.Flows || !o.box.Overlaps(w.water.Box().minX, w.water.Box().minY, w.water.Box().maxX, w.water.Box().maxY)) { continue }
+                int hits = 0
+                int n = o.water.points.length / 2
+                for (int k = 0; k < n; k++) { if (Raser.Geo.Inside(w.water.ring, o.water.points[k * 2], o.water.points[k * 2 + 1])) { hits++ } }
+                if (hits * 2 >= n) { parts.Add(i) }
+            }
+            if (parts.Count == 0) { return }
+            // von dem Lauf aus, in den keiner der anderen mündet, flussabwärts
+            var order = new List<int>()
+            int at = parts[0]
+            foreach (i in parts) {
+                bool fed = false
+                foreach (j in parts) {
+                    if (i == j) { continue }
+                    var q = list[j].water.points
+                    if (Raser.TerrainSolver.Same(q[q.length - 2], q[q.length - 1], list[i].water.points[0], list[i].water.points[1])) { fed = true }
+                }
+                if (!fed) {
+                    at = i
+                    break
+                }
+            }
+            while (at >= 0) {
+                order.Add(at)
+                var q = list[at].water.points
+                int next = -1
+                foreach (j in parts) {
+                    if (order.Contains(j)) { continue }
+                    if (Raser.TerrainSolver.Same(q[q.length - 2], q[q.length - 1], list[j].water.points[0], list[j].water.points[1])) { next = j }
+                }
+                at = next
+            }
+            // die Punkte hintereinander, der Spiegel je Meter der ganzen Linie
+            var pts = new List<float>()
+            foreach (i in order) {
+                var q = list[i].water.points
+                for (int k = 0; k < q.length; k = k + 2) {
+                    if (k == 0 && pts.Count > 0) { continue }
+                    pts.Add(q[k])
+                    pts.Add(q[k + 1])
+                }
+            }
+            float line[] = new float[pts.Count]
+            for (int k = 0; k < pts.Count; k++) { line[k] = pts[k] }
+            var deck = Raser.Tunnels.Line(line)
+            int m = Math.Ceiling(deck.length)!int + 1
+            float level[] = new float[m]
+            float p[] = new float[4]
+            for (int k = 0; k < m; k++) {
+                deck.PointAt(Math.Min(k * 1.0, deck.length), p)
+                float best = 1.0e30
+                float z = w.water.level
+                foreach (i in order) {
+                    float d = Raser.Geo.DistanceToLine(list[i].water.points, p[0], p[1])
+                    if (d < best) {
+                        best = d
+                        z = list[i].water.LevelAt(p[0], p[1])
+                    }
+                }
+                level[k] = z
+            }
+            w.water.points = take line
+            w.water.profile = take level
+        }
+
+        public static defined bool Same(defined float ax, defined float ay, defined float bx, defined float by) { return (ax - bx) * (ax - bx) + (ay - by) * (ay - by) < 0.09 }
+
+        // Der Abstand zum Ufer einer Fläche: zum Ring ohne die Schnitte, die ihre Inseln an den Außenring hängen (Raser.OsmData.Rings: dieselbe Kante
+        // hin und zurück).
+        public static defined float ShoreDistance(float ring[], byte seam[], defined float x, defined float y) {
+            float best = 1.0e30
+            int n = ring.length / 2
+            for (int i = 0; i < n; i++) {
+                if (seam[i] != 0) { continue }
+                int j = (i + 1) % n
+                float d = Raser.Geo.DistanceToSegment(x, y, ring[i * 2], ring[i * 2 + 1], ring[j * 2], ring[j * 2 + 1])
+                if (d < best) { best = d }
+            }
+            return best
+        }
+
+        public static byte[] Seams(float ring[]) {
+            int n = ring.length / 2
+            byte seam[] = new byte[n]
+            var seen = new Dictionary<string, int>()
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n
+                string back = ring[j * 2] + "," + ring[j * 2 + 1] + "," + ring[i * 2] + "," + ring[i * 2 + 1]
+                if (seen.ContainsKey(back)) {
+                    seam[i] = 1
+                    seam[seen[back]] = 1
+                }
+                seen[ring[i * 2] + "," + ring[i * 2 + 1] + "," + ring[j * 2] + "," + ring[j * 2 + 1]] = i
+            }
+            return seam
+        }
+
+        // Darf das Gelände an (x, y) für ein Gewässer verändert werden? 0: ja; 1: nein, dort ist eine Straße oder Bahn (Damm mit Durchlass); 2: nein, ein Haus.
+        public static defined int Taken(Tile tile, List<Box2> roads, List<Box2> houses, defined float x, defined float y) {
+            int road = 0
+            for (int i = 0; i < roads.Count && road == 0; i++) {
+                if (!roads[i].Contains(x, y)) { continue }
+                var r = tile.data.roads[i]
+                if (r.layer != 0) { continue }
+                float rim = 0.8
+                if (!Raser.Tunnels.IsFoot(r.kind)) { rim = 2.2 }
+                if (Raser.Geo.DistanceToLine(r.points, x, y) < r.width / 2.0 + rim) { road = 1 }
+            }
+            for (int i = 0; i < houses.Count; i++) {
+                if (!houses[i].Contains(x, y)) { continue }
+                var b = tile.data.buildings[i]
+                if (Raser.Geo.Inside(b.footprint, x, y) || Raser.Geo.DistanceToRing(b.footprint, x, y) < 1.2) { return 2 }
+            }
+            return road
+        }
+
+        // Gräbt die Betten der Gewässer in das Höhenraster der Kachel (Punkt für Punkt aus der absoluten Lage: Nachbarkacheln gleich) und gibt ihr
+        // die Gewässer mit.
+        public static undefined Carve(Region region, Tile tile) {
+            var raster = tile.heights
+            float e0 = tile.key.East
+            float n0 = tile.key.North
+            var near = new List<int>()
+            for (int i = 0; i < region.waters.Count; i++) {
+                if (region.waters[i].box.Overlaps(e0 - 1.0, n0 - 1.0, e0 + 257.0, n0 + 257.0)) { near.Add(i) }
+            }
+            if (near.Count == 0) { return }
+            var roads = new List<Box2>()
+            foreach (r in tile.data.roads) {
+                var b = Raser.Box2.Of(r.points)
+                b.Grow(r.width / 2.0 + 2.5)
+                roads.Add(take b)
+            }
+            var houses = new List<Box2>()
+            foreach (h in tile.data.buildings) {
+                var b = Raser.Box2.Of(h.footprint)
+                b.Grow(1.5)
+                houses.Add(take b)
+            }
+            int size = raster.cols * raster.rows
+            float bed[] = new float[size]        // die Höhe des Betts bzw. so hoch darf das Ufer höchstens sein (1e30: egal)
+            float dam[] = new float[size]        // so hoch muss das Ufer mindestens sein
+            float way[] = new float[size]        // so hoch liegt eine Straße hier mindestens: 30 cm über dem Spiegel, zu beiden Seiten mit 25 % hinab
+            byte wet[] = new byte[size]          // im Wasser
+            for (int k = 0; k < size; k++) {
+                bed[k] = 1.0e30
+                dam[k] = -1.0e30
+                way[k] = -1.0e30
+            }
+            foreach (i in near) {
+                var rw = region.waters[i]
+                var w = rw.water
+                byte seam[] = undefined
+                if (w.ring != undefined) { seam = Raser.TerrainSolver.Seams(w.ring) }
+                int c0 = Math.Max(0, Math.Floor(rw.box.minX - e0 - raster.x0)!int)
+                int c1 = Math.Min(raster.cols - 1, Math.Ceiling(rw.box.maxX - e0 - raster.x0)!int)
+                int r0 = Math.Max(0, Math.Floor(rw.box.minY - n0 - raster.y0)!int)
+                int r1 = Math.Min(raster.rows - 1, Math.Ceiling(rw.box.maxY - n0 - raster.y0)!int)
+                float half = w.width / 2.0
+                for (int r = r0; r <= r1; r++) {
+                    for (int c = c0; c <= c1; c++) {
+                        float e = e0 + raster.x0 + c
+                        float n = n0 + raster.y0 + r
+                        int k = r * raster.cols + c
+                        if (w.ring != undefined) {
+                            bool inside = Raser.Geo.Inside(w.ring, e, n)
+                            float d = Raser.TerrainSolver.ShoreDistance(w.ring, seam, e, n)
+                            if (!inside && d > Raser.TerrainSolver.Bank) { continue }
+                            float level = w.LevelAt(e, n)
+                            if (rw.depth > 0.0) { way[k] = Math.Max(way[k], inside ? level + 0.3 : level + 0.3 - d * 0.25) }
+                            if (inside) {
+                                wet[k] = 1
+                                if (rw.depth > 0.0) {
+                                    float slope = 0.45
+                                    if (w.kind == "pool") { slope = 2.0 }
+                                    bed[k] = Math.Min(bed[k], level - Math.Min(rw.depth, 0.15 + d * slope))
+                                }
+                            } else if (rw.depth > 0.0) {
+                                bed[k] = Math.Min(bed[k], level + 0.15 + d * 0.8)
+                                if (d < 2.0) { dam[k] = Math.Max(dam[k], level + 0.12) }
+                            }
+                        } else {
+                            float d = Raser.Geo.DistanceToLine(w.points, e, n)
+                            if (d > half + Raser.TerrainSolver.Bank) { continue }
+                            float level = w.LevelAt(e, n)
+                            if (rw.depth > 0.0) { way[k] = Math.Max(way[k], level + 0.3 - Math.Max(0.0, d - half) * 0.25) }
+                            if (d <= half) {
+                                wet[k] = 1
+                                float t = d / half
+                                bed[k] = Math.Min(bed[k], level - rw.depth * (1.0 - t * t * 0.6))
+                            } else {
+                                bed[k] = Math.Min(bed[k], level + 0.1 + (d - half) * 0.9)
+                            }
+                        }
+                    }
+                }
+            }
+            for (int r = 0; r < raster.rows; r++) {
+                for (int c = 0; c < raster.cols; c++) {
+                    int k = r * raster.cols + c
+                    if (bed[k] > 1.0e29 && dam[k] < -1.0e29) { continue }
+                    float h = raster.Get(c, r)
+                    float z = Math.Min(h, bed[k])
+                    // (ein Ufer, das im DGM tiefer liegt als der Spiegel: bis 0,6 m aufschütten, sonst stimmt etwas anderes nicht)
+                    if (wet[k] == 0 && z < dam[k] && dam[k] - h < 0.6) { z = dam[k] }
+                    if (z == h && way[k] <= h) { continue }
+                    int taken = Raser.TerrainSolver.Taken(tile, roads, houses, raster.x0 + c, raster.y0 + r)
+                    if (taken == 2) { continue }
+                    if (taken == 1) {
+                        // eine Straße ohne Brücke, die im DGM durch das Bett geht (das Bauwerk ist herausgerechnet): bis 1,5 m auf den Damm heben
+                        if (way[k] <= h || way[k] - h > 1.5) { continue }
+                        z = way[k]
+                    }
+                    if (z == h) { continue }
+                    raster.Set(c, r, z)
+                }
+            }
+            foreach (i in near) {
+                var w = region.waters[i].water
+                if (!w.Box().Overlaps(e0 - 1.0, n0 - 1.0, e0 + 257.0, n0 + 257.0)) { continue }
+                var t = new Raser.Water()
+                t.id = w.id
+                t.source = w.source
+                t.kind = w.kind
+                t.width = w.width
+                t.level = Math.Round(w.level * 100.0) / 100.0
+                if (w.ring != undefined) { t.ring = Raser.TerrainSolver.Local(w.ring, e0, n0) }
+                if (w.points != undefined) { t.points = Raser.TerrainSolver.Local(w.points, e0, n0) }
+                if (w.profile != undefined) {
+                    float pr[] = new float[w.profile.length]
+                    for (int k = 0; k < pr.length; k++) { pr[k] = Math.Round(w.profile[k] * 100.0) / 100.0 }
+                    t.profile = take pr
+                }
+                tile.data.waters.Add(take t)
+            }
+        }
+
+        public static float[] Local(float points[], defined float e0, defined float n0) {
+            float out[] = new float[points.length]
+            for (int k = 0; k + 1 < points.length; k = k + 2) {
+                out[k] = points[k] - e0
+                out[k + 1] = points[k + 1] - n0
+            }
+            return out
+        }
+    }
+}

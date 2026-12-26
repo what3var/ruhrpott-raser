@@ -43,6 +43,7 @@ namespace Raser {
         public defined float roadWidth         // die Breite der Fahrbahn darin
         public defined bool startLinked        // am Anfang bzw. Ende schließt ein anderer Tunnel an
         public defined bool endLinked
+        public List<float> wings               // Tunnel: Flügelmauern neben den Portalen, wo das Gelände dort springt (Raser.Tunnels.Wings): je Stück 10 Zahlen
         public List<float> pillars             // Tiefgarage: die Stützen (Raser.Tunnels.Bays, bei Bedarf)
 
         construct() { this.piers = new List<float>() }
@@ -128,6 +129,38 @@ namespace Raser {
         // Liegt (x, y) (kachel-lokal) auf dem Deck (bis margin m über den Rand)? Setzt dann hitS (m entlang) und hitSide (m quer, links positiv).
         public defined float hitS
         public defined float hitSide
+        // Tunnel: steht (x, y) dicht vor einem offenen Ende (höchstens reach m davor, zwischen den Wänden)? Dann ist hitS dieses Ende. Das Gelände springt
+        // genau am Portal (Raser.GroundPatch): wer hineinfährt, muss vorher auf der Ebene des Tunnels sein.
+        public defined bool AtMouth(defined float x, defined float y, defined float reach) {
+            if (!this.tunnel || this.ring != undefined) { return false }
+            int n = this.pts.length / 2
+            if (n < 2) { return false }
+            for (int end = 0; end < 2; end++) {
+                int a = 0
+                int b = 1
+                if (end == 0 && !this.startJoined) { continue }
+                if (end == 1) {
+                    if (!this.endJoined) { continue }
+                    a = n - 1
+                    b = n - 2
+                }
+                // (die Richtung aus dem Tunnel hinaus)
+                float ex = this.pts[a * 2] - this.pts[b * 2]
+                float ey = this.pts[a * 2 + 1] - this.pts[b * 2 + 1]
+                float len = Math.Sqrt(ex * ex + ey * ey)
+                if (len < 0.0001) { continue }
+                float px = x - this.pts[a * 2]
+                float py = y - this.pts[a * 2 + 1]
+                float along = (px * ex + py * ey) / len
+                float across = Math.Abs(px * ey - py * ex) / len
+                if (along < -0.01 || along > reach || across > this.half) { continue }
+                this.hitS = 0.0
+                if (end == 1) { this.hitS = this.length }
+                return true
+            }
+            return false
+        }
+
         public defined bool Covers(defined float x, defined float y, defined float margin) {
             if (this.ring != undefined) {
                 this.hitS = 0.0

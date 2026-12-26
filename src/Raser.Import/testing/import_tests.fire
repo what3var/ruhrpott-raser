@@ -312,3 +312,164 @@ class TunnelTests {
         Testing.Assert.IsTrue(pillars.Count > 0)
     }
 }
+
+// Löcher im DGM, Gewässer und was das Gelände ohne OSM zeigt (Raser.TerrainSolver, Raser.SinkFinder) auf einem künstlichen DGM.
+class TerrainTests {
+    public static readonly defined float E = 1500 * 256.0
+    public static readonly defined float N = 22280 * 256.0
+
+    // Setzt die Höhe an (x, y) der Kachel (1500, 22280) im Raster von TunnelTests.Region.
+    public static undefined Put(Raser.Region region, defined int x, defined int y, defined float h) {
+        var r = region.dgm[0]
+        r.values[(289 - y) * r.width + x + 10] = h$float[32]
+    }
+
+    public static undefined Feature(Raser.Region region, string source, string kind, defined bool area, float points[], defined float width) {
+        var f = new Raser.OsmFeature()
+        f.source = source
+        f.kind = kind
+        f.area = area
+        f.width = width
+        float abs[] = new float[points.length]
+        for (int k = 0; k + 1 < points.length; k = k + 2) {
+            abs[k] = points[k] + TerrainTests.E
+            abs[k + 1] = points[k + 1] + TerrainTests.N
+        }
+        f.points = take abs
+        region.AddFeature(take f)
+    }
+
+    [Test "Löcher im DGM: glatt zwischen dem Rand gefüllt, beide Kacheln an der Grenze gleich"]
+    public undefined Holes() {
+        var region = TunnelTests.Region(100.0, false)
+        // das Gelände steigt nach Osten 4 % (kein Teich); ein Loch über die Kachelgrenze (x = 256), eines am Westrand mit NaN, eines mit -9999
+        for (int y = -9; y < 289; y++) { for (int x = -9; x < 589; x++) { TerrainTests.Put(region, x, y, 100.0 + (x + 0.5) * 0.04) } }
+        float nan = 0.0 / 0.0
+        for (int y = 40; y < 70; y++) { for (int x = 240; x < 275; x++) { TerrainTests.Put(region, x, y, -9999.0) } }
+        for (int y = 100; y < 120; y++) { for (int x = -9; x < 20; x++) { TerrainTests.Put(region, x, y, nan) } }
+        var a = region.Build(new Raser.TileKey(1500, 22280))
+        var b = region.Build(new Raser.TileKey(1501, 22280))
+        float worst = 0.0
+        for (int r = 0; r < 258; r++) {
+            float y = r - 0.5
+            // (Spalten 256 und 257 der einen sind 0 und 1 der anderen)
+            worst = Math.Max(worst, Math.Abs(a.heights.Get(256, r) - b.heights.Get(0, r)))
+            worst = Math.Max(worst, Math.Abs(a.heights.Get(257, r) - b.heights.Get(1, r)))
+        }
+        Testing.Assert.IsTrue(worst < 0.0001, "Naht " + worst)
+        for (int y = 41; y < 69; y = y + 3) { Testing.Assert.IsTrue(Math.Abs(a.heights.At(250.0, y) - 110.0) < 0.1, "Loch " + a.heights.At(250.0, y)) }
+        Testing.Assert.IsTrue(Math.Abs(a.heights.At(5.0, 110.0) - 100.2) < 0.5, "NaN " + a.heights.At(5.0, 110.0))
+        // jenseits des DGM die Höhe seines Rands, nicht 0
+        var c = region.Build(new Raser.TileKey(1500, 22281))
+        Testing.Assert.IsTrue(c.heights.At(100.0, 200.0) > 99.0)
+    }
+
+    [Test "Teich aus OSM: waagerechter Spiegel unter dem Ufer, darunter das Bett"]
+    public undefined Pond() {
+        var region = TunnelTests.Region(100.0, false)
+        TerrainTests.Feature(region, "t", "natural=water", true, [100.0, 100.0, 140.0, 100.0, 140.0, 130.0, 100.0, 130.0], 0.0)
+        TerrainTests.Feature(region, "w", "highway=residential", false, [120.0, 60.0, 120.0, 99.0], 6.0)
+        var tile = region.Build(new Raser.TileKey(1500, 22280))
+        Testing.Assert.AreEqual(1, tile.data.waters.Count)
+        float level = tile.data.waters[0].level
+        Testing.Assert.IsTrue(level < 99.95 && level > 99.7, "Spiegel " + level)
+        Testing.Assert.IsTrue(Raser.Waters.Depth(tile, 120.0, 115.0) > 0.8)
+        Testing.Assert.AreEqual(0.0, Raser.Waters.Depth(tile, 90.0, 115.0))
+        // das Ufer ringsum ist höher als der Spiegel
+        for (float s = 100.0; s <= 140.0; s = s + 2.0) {
+            Testing.Assert.IsTrue(tile.heights.At(s, 98.5) > level && tile.heights.At(s, 131.5) > level)
+        }
+        // die Straße bleibt, wie sie ist
+        Testing.Assert.IsTrue(Math.Abs(tile.heights.At(120.0, 97.0) - 100.0) < 0.01)
+    }
+
+    [Test "Bach: der Spiegel fällt flussabwärts, ein Damm bleibt Durchlass"]
+    public undefined Stream() {
+        var region = TunnelTests.Region(100.0, false)
+        for (int y = -9; y < 289; y++) { for (int x = -9; x < 589; x++) { TerrainTests.Put(region, x, y, 110.0 - (x + 0.5) * 0.02) } }
+        TerrainTests.Feature(region, "b", "waterway=stream", false, [10.0, 100.0, 120.0, 105.0, 230.0, 100.0], 2.0)
+        TerrainTests.Feature(region, "s", "highway=residential", false, [80.0, 50.0, 80.0, 150.0], 6.0)
+        var tile = region.Build(new Raser.TileKey(1500, 22280))
+        Testing.Assert.AreEqual(1, tile.data.waters.Count)
+        Testing.Assert.AreEqual(1, tile.data.roads.Count)
+        var w = tile.data.waters[0]
+        for (int k = 1; k < w.profile.length; k++) { Testing.Assert.IsTrue(w.profile[k] <= w.profile[k - 1] + 0.001) }
+        Testing.Assert.IsTrue(Raser.Waters.Depth(tile, 120.0, 105.0) > 0.15, "Tiefe " + Raser.Waters.Depth(tile, 120.0, 105.0))
+        Testing.Assert.IsTrue(Math.Abs(tile.heights.At(80.0, 103.2) - 108.4) < 0.05)
+        Testing.Assert.AreEqual(0.0, Raser.Waters.Depth(tile, 80.0, 103.2))
+        // geht das Bett im DGM durch die Straße, hebt der Import sie auf einen Damm
+        for (int x = -9; x < 589; x++) { for (int y = 96; y < 111; y++) { TerrainTests.Put(region, x, y, 109.0 - (x + 0.5) * 0.02) } }
+        region.solved = false
+        region.waters = new List<Raser.RegionWater>()
+        tile = region.Build(new Raser.TileKey(1500, 22280))
+        Testing.Assert.AreEqual(0.0, Raser.Waters.Depth(tile, 80.0, 103.2))
+        Testing.Assert.IsTrue(tile.heights.At(80.0, 103.2) > tile.data.waters[0].LevelAt(80.0, 103.2) + 0.2)
+    }
+
+    [Test "Ohne OSM: glatter Boden in einer Senke ist ein Teich, eine tiefe Mulde verwildert, unter einer Straße nichts"]
+    public undefined Sinks() {
+        for (int run = 0; run < 2; run++) {
+            var region = TunnelTests.Region(100.0, false)
+            for (int y = 0; y < 256; y++) {
+                for (int x = 0; x < 256; x++) {
+                    // ein Becken mit ebenem Boden um (60, 60), ein Trichter um (180, 180)
+                    float a = Math.Sqrt((x - 60.0) * (x - 60.0) + (y - 60.0) * (y - 60.0))
+                    float b = Math.Sqrt((x - 180.0) * (x - 180.0) + (y - 180.0) * (y - 180.0))
+                    if (a < 15.0) { TerrainTests.Put(region, x, y, 100.0 - Math.Min(1.0, (15.0 - a) * 0.5)) }
+                    if (b < 20.0) { TerrainTests.Put(region, x, y, 100.0 - (20.0 - b) * 0.15) }
+                }
+            }
+            if (run == 1) { TerrainTests.Feature(region, "s", "highway=residential", false, [60.0, 20.0, 60.0, 120.0], 6.0) }
+            var tile = region.Build(new Raser.TileKey(1500, 22280))
+            int wild = 0
+            foreach (ar in tile.data.areas) { if (ar.kind == "natural=scrub") { wild++ } }
+            Testing.Assert.AreEqual(1, wild)
+            Testing.Assert.AreEqual(1 - run, tile.data.waters.Count)
+            if (run == 0) {
+                Testing.Assert.IsTrue(Math.Abs(tile.data.waters[0].level - 99.0) < 0.05, "Spiegel " + tile.data.waters[0].level)
+                Testing.Assert.IsTrue(Raser.Waters.Depth(tile, 60.0, 60.0) > 0.5)
+            }
+        }
+    }
+
+    [Test "Multipolygon: Außenring aus offenen Wegen, die Insel bleibt trocken"]
+    public undefined Rings() {
+        string x = "<osm version=\"0.6\">"
+        // ein Quadrat aus zwei Wegen (der zweite andersherum), eine Insel darin
+        float lat[] = [51.480, 51.480, 51.482, 51.482, 51.4805, 51.4805, 51.4815, 51.4815]
+        float lon[] = [7.210, 7.214, 7.214, 7.210, 7.211, 7.213, 7.213, 7.211]
+        for (int k = 0; k < 8; k++) { x = x + "<node id=\"" + (k + 1) + "\" lat=\"" + lat[k] + "\" lon=\"" + lon[k] + "\"/>" }
+        x = x + "<way id=\"20\"><nd ref=\"1\"/><nd ref=\"2\"/><nd ref=\"3\"/></way><way id=\"21\"><nd ref=\"1\"/><nd ref=\"4\"/><nd ref=\"3\"/></way>"
+        x = x + "<way id=\"22\"><nd ref=\"5\"/><nd ref=\"6\"/><nd ref=\"7\"/><nd ref=\"8\"/><nd ref=\"5\"/></way>"
+        x = x + "<relation id=\"30\"><member type=\"way\" ref=\"20\" role=\"outer\"/><member type=\"way\" ref=\"21\" role=\"outer\"/><member type=\"way\" ref=\"22\" role=\"inner\"/><tag k=\"type\" v=\"multipolygon\"/><tag k=\"natural\" v=\"water\"/></relation></osm>"
+        var osm = new Raser.OsmData()
+        osm.Read(x.ToBytes())
+        var list = osm.Features()
+        Testing.Assert.AreEqual(1, list.Count)
+        Testing.Assert.AreEqual("natural=water", list[0].kind)
+        var ring = list[0].points
+        Testing.Assert.AreEqual(2 * (4 + 4 + 2), ring.length)
+        var box = Raser.Box2.Of(ring)
+        Testing.Assert.IsFalse(Raser.Geo.Inside(ring, (box.minX + box.maxX) / 2.0 + 0.3, (box.minY + box.maxY) / 2.0 + 0.7))
+        Testing.Assert.IsTrue(Raser.Geo.Inside(ring, box.minX + 30.0, (box.minY + box.maxY) / 2.0 + 0.7))
+    }
+
+    [Test "Die Kante einer Rampe liegt genau an der Wand, auch nach dem Speichern"]
+    public undefined Edge() {
+        var region = TunnelTests.Region(100.0, false)
+        TunnelTests.Road(region, "a", "highway=secondary", 0, 10.0, 100.0, 60.0, 100.0)
+        TunnelTests.Road(region, "b", "highway=secondary", -1, 60.0, 100.0, 160.0, 100.0)
+        var tile = region.Build(new Raser.TileKey(1500, 22280))
+        // halbe Breite 3,5 + 1 m, dazu 0,4 m unter die Wand; am Portal 0,3 m
+        Testing.Assert.IsTrue(tile.heights.At(55.0, 104.85) < 96.0)
+        Testing.Assert.IsTrue(Math.Abs(tile.heights.At(55.0, 104.95) - 100.0) < 0.001)
+        Testing.Assert.IsTrue(tile.heights.At(60.25, 100.0) < 96.0)
+        Testing.Assert.IsTrue(Math.Abs(tile.heights.At(60.35, 100.0) - 100.0) < 0.001)
+        Testing.Assert.IsTrue(tile.data.patches.Count > 0)
+        var again = new Raser.Tile(new Raser.TileKey(1500, 22280))
+        again.data = Json.Deserialize<Raser.TileData>(Json.Serialize(tile.data, new JsonOptions(false)))
+        again.heights = Raser.HeightRaster.Decode(tile.heights.Encode())
+        again.Bind()
+        foreach (x in [30.3, 55.0, 60.25, 60.35, 100.0]) { Testing.Assert.IsTrue(Math.Abs(again.heights.At(x, 101.0) - tile.heights.At(x, 101.0)) < 0.02) }
+    }
+}

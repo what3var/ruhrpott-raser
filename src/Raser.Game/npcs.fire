@@ -159,6 +159,9 @@ class TrafficView {
     public defined int steps
     public defined int worstTicks      // das längste Update (Ticks: Graph holen, Simulation, Modelle)
     public defined int worstFeed       // das längste Holen des Graphen (Ticks; Poll und Übernahme)
+    public List<int> wreckLevels
+    public List<int> playerLevels             // die Ebene je Eintrag von players (Raser.Traffic.playerLevels)
+    public defined float playerZ              // die Höhe des Spielers auf einer Brücke bzw. im Tunnel, 0: auf dem Gelände (Contact)
     public List<Raser.Vehicle> wreckBodies     // für Raser.Physics.Wrecks (Verweise, je Schritt neu)
     public List<bool> wreckLoose
     public List<bool> wreckDriven
@@ -275,8 +278,18 @@ class TrafficView {
         }
         // die Spieler für die Simulation: Ost, Nord, Richtung, Tempo, Radius, spread, Art
         this.players.Clear()
+        if (this.playerLevels == undefined) { this.playerLevels = new List<int>() }
+        this.playerLevels.Clear()
+        if (this.wreckLevels == undefined) { this.wreckLevels = new List<int>() }
+        int bridge = car.bridge
+        if (onFoot) { bridge = walker.bridge }
+        this.playerZ = 0.0
+        any deck = undefined
+        if (bridge != 0) { deck = obstacles.DeckHeight(e, n, bridge) }
+        if (deck != undefined) { this.playerZ = deck }
         if (onFoot) {
             foreach (v in [walker.east, walker.north, walker.heading, walker.speed, 0.35, 0.0, 0.0]) { this.players.Add(v) }
+            this.playerLevels.Add(obstacles.LevelAt(walker.east, walker.north, walker.bridge))
         }
         foreach (v in vehicles) {
             float de = v.east - e
@@ -285,15 +298,17 @@ class TrafficView {
             float kind = 2.0
             if (v == car && !onFoot) { kind = 1.0 }
             foreach (x in [v.east, v.north, v.heading, v.speed, v.radius, v.spread, kind]) { this.players.Add(x) }
+            this.playerLevels.Add(obstacles.LevelAt(v.east, v.north, v.bridge))
         }
         this.traffic.wetness = wetness
+        this.traffic.playerLevels = this.playerLevels
         this.traffic.Step(dt, this.players)
         // Unfallwagen gegen die Wände, gegeneinander und gegen die Fahrzeuge des Spiels, abgestellte Fahrzeuge gegen die Autos des Verkehrs
         // (Raser.Physics.Wrecks - wie auf dem Server)
-        this.traffic.Bodies(this.wreckBodies, this.wreckLoose)
+        this.traffic.Bodies(this.wreckBodies, this.wreckLoose, this.wreckLevels)
         this.wreckDriven.Clear()
         foreach (v in vehicles) { this.wreckDriven.Add(v == car && !onFoot) }
-        Raser.Physics.Wrecks(this.wreckBodies, this.wreckLoose, vehicles, this.wreckDriven, obstacles)
+        Raser.Physics.Wrecks(this.wreckBodies, this.wreckLoose, vehicles, this.wreckDriven, obstacles, this.wreckLevels)
         this.traffic.Follow()
     }
 
@@ -318,6 +333,8 @@ class TrafficView {
             float de = st.east - px
             float dn = st.north - py
             if (de * de + dn * dn > 144.0) { continue }
+            // (auf einer anderen Ebene: über oder unter ihm)
+            if ((st.z != 0.0) != (this.playerZ != 0.0) || Math.Abs(st.z - this.playerZ) > 2.5) { continue }
             // die Maße wie Raser.Vehicle.Of: Auto 4,2 x 1,8 m, Transporter 5,6 x 2,0 m
             float radius = 1.0
             float spread = 1.1

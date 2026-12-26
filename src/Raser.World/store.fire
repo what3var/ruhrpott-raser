@@ -92,6 +92,7 @@ namespace Raser {
             if (this.source != undefined) {
                 var stored = this.source.Load(key)
                 if (stored != undefined) {
+                    stored.Bind()
                     Raser.Plots.Apply(stored, this.Plots())
                     Raser.Footprints.Clean(stored)
                 }
@@ -105,10 +106,9 @@ namespace Raser {
             if (!IO.File.Exists(path)) { return undefined }
             var tile = new Raser.Tile(new Raser.TileKey(key.x, key.y))
             tile.data = Json.Deserialize<TileData>(IO.File.ReadAllText(path))
-            // Kacheln von vor den Gebieten (Generator 31) haben keine
-            if (tile.data.zones == undefined) { tile.data.zones = new List<Area>() }
             string hp = this.TilePath(key, ".rrh")
             if (IO.File.Exists(hp)) { tile.heights = Raser.HeightRaster.Decode(IO.File.ReadAllBytes(hp)) }
+            tile.Bind()
             Raser.Plots.Apply(tile, this.Plots())
             Raser.Footprints.Clean(tile)
             Raser.Greens.Build(tile)

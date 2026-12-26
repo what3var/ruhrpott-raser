@@ -435,3 +435,128 @@ class PostTests {
         Testing.Assert.IsTrue(!o.Push(hx, hy, 0.2))
     }
 }
+
+// Tunnel mit Rampen und Wasser in der Fahrphysik: dieselben Schnitte (Raser.GroundPatch) und Gewässer (Raser.Water) wie im Bild.
+class UndergroundTests {
+    // Kachel 0_0 auf 50 m: eine Straße nach Osten (y = 100): Rampe x 40 .. 100 hinab auf 44 m, Tunnel 100 .. 150, Rampe 150 .. 210 hinauf;
+    // ein Teich x 20 .. 60, y 180 .. 220 mit dem Spiegel 49,9 und dem Bett auf 48,7.
+    public static Raser.Obstacles Make() {
+        var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+        var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+        for (int r = 182; r < 219; r++) { for (int c = 22; c < 59; c++) { raster.Set(c, r, 48.7) } }
+        tile.heights = take raster
+        for (int k = 0; k < 3; k++) {
+            var r = new Raser.Road()
+            r.id = 11 + k
+            r.source = "test:" + k
+            r.kind = "highway=secondary"
+            r.width = 7.0
+            float x0 = 40.0
+            float len = 60.0
+            if (k == 1) {
+                x0 = 100.0
+                len = 50.0
+                r.layer = -1
+                r.clearance = 4.5
+            }
+            if (k == 2) { x0 = 150.0 }
+            r.points = [x0, 100.0, x0 + len, 100.0]
+            int m = len!int + 1
+            float prof[] = new float[m]
+            float top[] = new float[m]
+            for (int i = 0; i < m; i++) {
+                top[i] = 50.0
+                prof[i] = 44.0
+                if (k == 0) { prof[i] = 50.0 - i * 0.1 }
+                if (k == 2) { prof[i] = 44.0 + i * 0.1 }
+            }
+            r.profile = take prof
+            r.top = take top
+            tile.data.roads.Add(take r)
+        }
+        tile.data.patches.Add(Raser.GroundPatch.Make(40.0, 100.0, 100.0, 100.0, 50.0, 44.0, 4.75, 4.75, 0.3, 0.3, false))
+        tile.data.patches.Add(Raser.GroundPatch.Make(150.0, 100.0, 210.0, 100.0, 44.0, 50.0, 4.75, 4.75, 0.3, 0.3, false))
+        var w = new Raser.Water()
+        w.source = "test:teich"
+        w.kind = "pond"
+        w.ring = [20.0, 180.0, 60.0, 180.0, 60.0, 220.0, 20.0, 220.0]
+        w.level = 49.9
+        tile.data.waters.Add(take w)
+        tile.Bind()
+        var o = new Raser.Obstacles("")
+        o.Install(new Raser.TileKey(0, 0), "0_0", take tile)
+        return o
+    }
+
+    [Test "Durch den Tunnel: hinein, hindurch und wieder hinaus, langsam und schnell, in beide Richtungen"]
+    public undefined Drive() {
+        foreach (v in [3.0, 9.0, 14.7, 22.0, 41.3]) {
+            for (int way = 0; way < 2; way++) {
+                var o = UndergroundTests.Make()
+                var car = Raser.Vehicle.Of("auto")
+                car.east = 50.0
+                car.heading = -90.0
+                if (way == 1) {
+                    car.east = 200.0
+                    car.heading = 90.0
+                }
+                car.north = 100.0
+                var all = new List<Raser.Vehicle>()
+                bool inside = false
+                bool hit = false
+                for (int i = 0; i < 2400; i++) {
+                    car.speed = v
+                    if (Raser.Physics.Advance(car, all, o, 1.0 / 30.0, 0.0, 0.0, 0.0, false, 0.0)) { hit = true }
+                    if (car.east > 102.0 && car.east < 148.0) {
+                        inside = true
+                        Testing.Assert.AreEqual(12, car.bridge)
+                    }
+                    if (car.east < 45.0 || car.east > 205.0) { break }
+                }
+                Testing.Assert.IsTrue(inside && !hit, "Tempo " + v)
+                Testing.Assert.AreEqual(0, car.bridge)
+                Testing.Assert.IsTrue(Math.Abs(car.north - 100.0) < 0.1, "Nord " + car.north)
+                if (way == 0) { Testing.Assert.IsTrue(car.east > 200.0, "Ost " + car.east) } else { Testing.Assert.IsTrue(car.east < 50.0, "Ost " + car.east) }
+            }
+        }
+    }
+
+    [Test "Über dem Tunnel bleibt man oben, in den Einschnitt hält die Stützwand"]
+    public undefined Above() {
+        var o = UndergroundTests.Make()
+        var walker = new Raser.Walker()
+        walker.east = 125.0
+        walker.north = 80.0
+        var none = new List<Raser.Vehicle>()
+        for (int i = 0; i < 600; i++) {
+            Raser.Physics.Walk(walker, none, o, 1.0 / 30.0, 1.0, 0.0, false)
+            Testing.Assert.AreEqual(0, walker.bridge)
+        }
+        Testing.Assert.IsTrue(walker.north > 115.0)
+        // neben der Rampe (6 m tief) kommt man nicht hinein
+        walker.east = 95.0
+        walker.north = 90.0
+        for (int i = 0; i < 300; i++) { Raser.Physics.Walk(walker, none, o, 1.0 / 30.0, 1.0, 0.0, false) }
+        Testing.Assert.IsTrue(walker.north < 95.6, "Nord " + walker.north)
+    }
+
+    [Test "Wasser bremst, hält aber nicht fest"]
+    public undefined Water() {
+        var o = UndergroundTests.Make()
+        Testing.Assert.IsTrue(Math.Abs(o.WaterDepth(40.0, 200.0, 0) - 1.2) < 0.01)
+        Testing.Assert.AreEqual(0.0, o.WaterDepth(40.0, 170.0, 0))
+        Testing.Assert.AreEqual(0.0, o.WaterDepth(40.0, 200.0, 12))
+        var car = Raser.Vehicle.Of("auto")
+        car.east = 40.0
+        car.north = 170.0
+        car.speed = 20.0
+        var all = new List<Raser.Vehicle>()
+        float slow = 99.0
+        for (int i = 0; i < 1500 && car.north < 230.0; i++) {
+            Raser.Physics.Advance(car, all, o, 1.0 / 30.0, 1.0, 0.0, 0.0, false, 0.0)
+            if (car.north > 185.0 && car.north < 215.0) { slow = Math.Min(slow, car.speed) }
+        }
+        Testing.Assert.IsTrue(slow < 5.0 && slow > 1.0, "im Wasser " + slow)
+        Testing.Assert.IsTrue(car.north > 229.0, "Nord " + car.north)
+    }
+}

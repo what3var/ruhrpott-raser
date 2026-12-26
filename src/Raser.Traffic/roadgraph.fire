@@ -10,7 +10,7 @@
 // - Gehwege: an Straßen mit Gehweg (Raser.StreetField.WalkWidth, wie im Netz gezeichnet) beidseitig auf der Mitte des Gehwegs, hinter einem
 //   Grünstreifen (Raser.Strips); dazu Fuß- und Wanderwege, Fußgängerzonen. An Knoten enden sie, wo die Fahrbahn beginnt; kurze Stücke verbinden
 //   sie an den Ecken, Überwege führen über die Fahrbahn (Fußgänger warten dort, Autos bremsen).
-// Brücken (OSM layer > 0; Tunnel nimmt der Import gar nicht erst auf) gehören dazu, auf ihrer Ebene: Knoten nur zwischen Straßen derselben
+// Brücken (OSM layer > 0) und Tunnel (< 0, Raser.Tunnels) gehören dazu, auf ihrer Ebene: Knoten nur zwischen Straßen derselben
 // Ebene, außer an den Enden einer Straße (dort schließt die Rampe an) - eine Brücke über eine Straße ist keine Kreuzung. Die Spuren einer Brücke
 // haben eine Höhe (z je Punkt, absolut): zwischen dem Gelände an den Enden der Brücke, mindestens das Gelände darunter.
 // Einbahnstraßen kennt der Zwischenlayer nicht (kein oneway-Tag): lanes=1, Auffahrten (_link), Autobahnen und die Hälften zweibahniger Straßen

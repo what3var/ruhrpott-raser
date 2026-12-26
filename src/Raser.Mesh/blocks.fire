@@ -442,7 +442,7 @@ namespace Raser {
         public defined int propTicks
         public defined int loadTicks
         public defined int columnTicks
-        public static readonly defined int CacheVersion = 26     // (26: Grenzen der Flächen auch am Haus geschnitten, Kantensteine zwischen Grün und Belag; 25: Gebäude aus ihren eigenen Gittern, Raser.FrameMesher; 24: Muster an Dach, Wand, Weg und Platz ausgerichtet, die Texturkoordinaten im Cache; 23: Tunnel, Tiefgaragen und Rampen, Raser.TunnelMesher; 22: die glatten Dächer am Chunk-Raster geschnitten, mit Ziegelmuster; 21: Steildächer nah glatt aus dem Dachmodell (FarMesher.SmoothRoofs), ihre Ziegel-Voxel ohne Flächen; 20: Möbel, Spielgeräte und Pflanzen als gedrehte Modelle (Raser.PropMesher), Grenzen im öffentlichen Raum geschnitten; 19: keine Seiten ohne Fläche an schrägen und geschnittenen Voxeln; 18: Autobahnen und Rastplätze, Raser.MotorwayMesher; 17: geschnittene Voxel übereinander als eine Seitenfläche (Mesher.PlanFaces); 16: Bäume in Wald und Park ohne Baumscheibe, Arten, Wald fern zusammengefasst; 15: Brücken, Raser.BridgeMesher) das Format und alles, was das Netz ändert, ohne dass sich die Chunks ändern (Mesher, Gelände)
+        public static readonly defined int CacheVersion = 27     // (27: Gewässer mit Spiegel, Stützwände und Portale genau an der Kante (Raser.GroundPatch), Schürzen an den Rändern der Blöcke, steile Böschungen glatt; 26: Grenzen der Flächen auch am Haus geschnitten, Kantensteine zwischen Grün und Belag; 25: Gebäude aus ihren eigenen Gittern, Raser.FrameMesher; 24: Muster an Dach, Wand, Weg und Platz ausgerichtet, die Texturkoordinaten im Cache; 23: Tunnel, Tiefgaragen und Rampen, Raser.TunnelMesher; 22: die glatten Dächer am Chunk-Raster geschnitten, mit Ziegelmuster; 21: Steildächer nah glatt aus dem Dachmodell (FarMesher.SmoothRoofs), ihre Ziegel-Voxel ohne Flächen; 20: Möbel, Spielgeräte und Pflanzen als gedrehte Modelle (Raser.PropMesher), Grenzen im öffentlichen Raum geschnitten; 19: keine Seiten ohne Fläche an schrägen und geschnittenen Voxeln; 18: Autobahnen und Rastplätze, Raser.MotorwayMesher; 17: geschnittene Voxel übereinander als eine Seitenfläche (Mesher.PlanFaces); 16: Bäume in Wald und Park ohne Baumscheibe, Arten, Wald fern zusammengefasst; 15: Brücken, Raser.BridgeMesher) das Format und alles, was das Netz ändert, ohne dass sich die Chunks ändern (Mesher, Gelände)
 
         construct(string root, defined float e, defined float n, defined float z, defined bool opaqueOnly) {
             this.store = new Raser.FileTileStore(root)
@@ -631,6 +631,8 @@ namespace Raser {
                 var ground = fm.Block(east - tileKey.East, north - tileKey.North, 51.2, this.nearSpacing, false, skip, false, fine)
                 this.groundTicks = this.groundTicks + DateTime.Now.Ticks - tg
                 if (this.stats != undefined) { this.stats[256] = this.stats[256] + ground.count }
+                // der Spiegel der Gewässer (Raser.WaterMesher; undurchsichtig wie in der fernen Stufe)
+                Raser.WaterMesher.Add(ground, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, this.nearSpacing, this.nearSpacing)
                 opaque.Add(take ground, tileKey.East - east, tileKey.North - north, 0.0)
                 // Möbel, Spielgeräte und Pflanzen: gedrehte Modelle (nach dem Gelände: der Fuß steht auf dem Gehweg, wo einer ist)
                 var models = new Raser.MeshPart()
@@ -699,6 +701,7 @@ namespace Raser {
             var fm = this.FarFor(tileKey)
             if (fm != undefined) {
                 var part = fm.Block(east - tileKey.East, north - tileKey.North, 51.2, sp, true, undefined, windows)
+                Raser.WaterMesher.Add(part, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, 1.6, sp)
                 Raser.BridgeMesher.Add(part, this.DecksFor(tileKey, fm), fm.tile.data.roads, east - tileKey.East, north - tileKey.North, 51.2)
                 Raser.MotorwayMesher.Add(part, fm.tile, this.MotorwaysFor(tileKey, fm), east - tileKey.East, north - tileKey.North, 51.2)
                 mesh.Add(take part, tileKey.East - this.originE, tileKey.North - this.originN, -this.originZ)

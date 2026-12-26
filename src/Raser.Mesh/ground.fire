@@ -7,7 +7,9 @@
 // Eine Säule (20 x 20 cm) ist hart, wenn
 // - ein Voxel, das nicht Gelände ist (Material ab 9: Beton, Holz, Glas, Metall, Ziegel, Putz, Dach), bis auf 20 cm über die Rasterhöhe herunterreicht
 //   (eine Brücke darüber nicht), oder
-// - die Oberkante des Geländes in der Säule mehr als `tolerance` von der Rasterhöhe abweicht (abgegraben oder aufgeschüttet), oder sie gar kein Gelände hat.
+// - die Oberkante des Geländes in der Säule um mehr als `tolerance` Voxel von der abweicht, die der Voxelizer aus dem Raster macht (abgegraben oder
+//   aufgeschüttet), oder sie gar kein Gelände hat. (Verglichen wird mit dem Voxel der höchsten Ecke, nicht mit der Höhe der Mitte: sonst wäre jede
+//   Böschung ab etwa 45° "abgewichen" und stünde als Treppe mit Ritzen im glatten Hang.)
 // Weicht das Gelände ab, wird die ganze Zelle von 4 x 4 Säulen (80 cm) hart; steht nur etwas darauf, bleibt es bei der Säule (siehe Hard).
 #import "raser.core"
 #import "raser.world"
@@ -16,10 +18,10 @@ namespace Raser {
     class GroundCut {
         public defined int terrainTop[4096]        // je Säule das oberste Voxel aus Gelände (absolut); -1000000: keines
         public defined int structureLow[4096]      // je Säule das unterste Voxel, das nicht Gelände ist; 1000000: keines
-        public defined float tolerance
+        public defined int tolerance
 
         construct() {
-            this.tolerance = 0.45
+            this.tolerance = 2
             defined int top[] = this.terrainTop
             defined int low[] = this.structureLow
             for (int k = 0; k < 4096; k++) {
@@ -28,7 +30,7 @@ namespace Raser {
             }
         }
 
-        public static defined bool IsTerrain(defined int m) { return m >= 1 && m <= 8 }
+        public static defined bool IsTerrain(defined int m) { return m >= 1 && m <= 8 && m != 6 }          // (Wasser, 6, steht über dem Gelände)
 
         // Nimmt einen Chunk der Säule auf (die Chunks einer Säule in beliebiger Reihenfolge). Gesucht wird je Säule nur bis zum ersten Treffer -
         // Gelände von oben, das andere von unten -, geschrieben wird nur dann (ein Merker je Säule in einem Byte-Puffer).
@@ -45,7 +47,7 @@ namespace Raser {
                 for (int k = 0; k < 4096; k++) {
                     if (done[k] != 0) { continue }
                     defined int m = mats[at + k]
-                    if (m >= 1 && m <= 8) {
+                    if (m >= 1 && m <= 8 && m != 6) {
                         done[k] = 1
                         left--
                         defined int v = vz0 + z
@@ -81,11 +83,16 @@ namespace Raser {
             byte result[] = new byte[4096]
             defined int tops[] = this.terrainTop
             defined int lows[] = this.structureLow
+            defined float ground[] = new float[4225]
+            for (int y = 0; y <= 64; y++) {
+                for (int x = 0; x <= 64; x++) { ground[x + y * 65] = fm.GroundAt(x0 + x * 0.2, y0 + y * 0.2) }
+            }
             for (int y = 0; y < 64; y++) {
                 for (int x = 0; x < 64; x++) {
                     int k = x + (y << 6)
                     int cell = (x >> 2) + ((y >> 2) << 4)
-                    float g = fm.GroundAt(x0 + x * 0.2 + 0.1, y0 + y * 0.2 + 0.1)
+                    int c = x + y * 65
+                    float g = (ground[c] + ground[c + 1] + ground[c + 65] + ground[c + 66]) * 0.25
                     if (lows[k] * 0.2 <= g + 0.2) {
                         result[k] = 1
                         continue
@@ -94,8 +101,8 @@ namespace Raser {
                     if (tops[k] < -999999) {
                         cells[cell] = 1
                     } else {
-                        float top = (tops[k] + 1) * 0.2
-                        if (top > g + this.tolerance || top < g - this.tolerance) { cells[cell] = 1 }
+                        int off = tops[k] - Raser.Voxelizer.TopVoxel(ground[c], ground[c + 1], ground[c + 65], ground[c + 66])
+                        if (off > this.tolerance || off < -this.tolerance) { cells[cell] = 1 }
                     }
                 }
             }

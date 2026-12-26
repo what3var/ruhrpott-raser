@@ -13,9 +13,23 @@ namespace Raser {
         public defined float north         // obere Kante des ersten Pixels
         public defined float pixel         // Pixelgröße in Metern
         public defined float noData
+        public defined float noDataHigh    // ein Wert für "keine Daten" ab 0 (z. B. 0 oder 9999); -1: keiner
         public float[32] values[]          // Zeile für Zeile von Norden nach Süden
 
-        construct() { this.noData = -9999.0 }
+        public byte filled[]               // Pixel, die keine Daten hatten und aufgefüllt sind (Raser.TerrainSolver.Fill); undefined: keine
+
+        construct() {
+            this.noData = -9999.0
+            this.noDataHigh = -1.0
+        }
+
+        // Ist v eine Höhe (nicht noData, NaN, unendlich)?
+        public defined bool Valid(defined float v) { return v > this.noData && v > -9000.0 && v < 9000.0 && (this.noDataHigh < 0.0 || v != this.noDataHigh) }
+
+        public undefined MarkFilled(defined int i) {
+            if (this.filled == undefined) { this.filled = new byte[this.width * this.height] }
+            this.filled[i] = 1
+        }
 
         public defined bool Covers(defined float e, defined float n) {
             return e >= this.east && n <= this.north && e < this.east + this.width * this.pixel && n > this.north - this.height * this.pixel
@@ -43,10 +57,10 @@ namespace Raser {
             float b = this.Pixel(c + 1, r)
             float d = this.Pixel(c, r + 1)
             float f = this.Pixel(c + 1, r + 1)
-            if (a <= this.noData || b <= this.noData || d <= this.noData || f <= this.noData) {
+            if (!this.Valid(a) || !this.Valid(b) || !this.Valid(d) || !this.Valid(f)) {
                 // Keine Daten in einer Ecke: der nächste Pixel, wenn er welche hat.
                 float near = this.Pixel(Math.Round(fx)!int, Math.Round(fy)!int)
-                if (near <= this.noData) { return undefined }
+                if (!this.Valid(near)) { return undefined }
                 return near
             }
             return (a * (1.0 - tx) + b * tx) * (1.0 - ty) + (d * (1.0 - tx) + f * tx) * ty
@@ -187,7 +201,9 @@ namespace Raser {
             raster.values = take fresh
             if (this.noData != undefined) {
                 any nd = this.noData.Trim().TryToFloat()
-                if (nd != undefined) { raster.noData = nd }
+                // (ein großer positiver Wert oder "nan" kommt auch vor: nur als Grenze nach unten taugt er nicht - Valid prüft die Höhen selbst)
+                if (nd != undefined && nd == nd && nd < 0.0) { raster.noData = nd }
+                if (nd != undefined && nd == nd && nd >= 0.0) { raster.noDataHigh = nd }
             }
             if (this.scale != undefined && this.tiepoint != undefined && this.tiepoint.Count >= 6) {
                 raster.pixel = this.scale[0]

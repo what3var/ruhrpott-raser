@@ -17,6 +17,8 @@ namespace Raser {
 
         public List<Road> roads                // die Straßen nahe dem Block (Fahrbahnen)
         public List<float[]> lines             // ihre geglätteten Mittellinien
+        public List<float[]> butts             // je Straße und Weg (erst roads, dann paths): die Portale an ihren Enden (Butts); dort endet sie gerade
+        public List<float[]> pathButts
         public List<Road> paths                // Fuß- und Radwege, Wege, Gleise: flach, ohne Bordstein, mit derselben glatten Kante
         public List<float[]> pathLines
         public defined float dp                // nach PathAt: der Abstand zum Rand des nächsten Wegs (negativ darauf)
@@ -32,6 +34,8 @@ namespace Raser {
         construct() {
             this.roads = new List<Road>()
             this.lines = new List<float[]>()
+            this.butts = new List<float[]>()
+            this.pathButts = new List<float[]>()
             this.paths = new List<Road>()
             this.pathLines = new List<float[]>()
             this.strips = new List<Strip>()
@@ -112,6 +116,8 @@ namespace Raser {
             this.lines.Clear()
             this.paths.Clear()
             this.pathLines.Clear()
+            this.butts.Clear()
+            this.pathButts.Clear()
             this.strips.Clear()
             this.stripLines.Clear()
             foreach (r in all) {
@@ -122,6 +128,7 @@ namespace Raser {
                     if (!pbox.Overlaps(minX, minY, maxX, maxY)) { continue }
                     this.paths.Add(r)
                     this.pathLines.Add(Raser.StreetField.Smooth(r.points))
+                    this.pathButts.Add(Raser.StreetField.Butts(r, all))
                     continue
                 }
                 var box = Raser.Box2.Of(r.points)
@@ -129,6 +136,7 @@ namespace Raser {
                 if (!box.Overlaps(minX, minY, maxX, maxY)) { continue }
                 this.roads.Add(r)
                 this.lines.Add(Raser.StreetField.Smooth(r.points))
+                this.butts.Add(Raser.StreetField.Butts(r, all))
                 if (strips != undefined) {
                     foreach (st in strips) {
                         if (st.road != r.id) { continue }
@@ -137,6 +145,56 @@ namespace Raser {
                     }
                 }
             }
+        }
+
+        // Die Enden einer Straße an einem Tunnelportal: je Ende x, y und die Richtung in den Tunnel hinein (leer: keins). Straßen enden sonst rund - über
+        // dem Portal läge die Rundung als Asphalt auf dem Damm.
+        public static float[] Butts(Road r, List<Road> all) {
+            var out = new List<float>()
+            int n = r.points.length
+            for (int end = 0; end < 2 && n >= 4; end++) {
+                float x = r.points[0]
+                float y = r.points[1]
+                if (end == 1) {
+                    x = r.points[n - 2]
+                    y = r.points[n - 1]
+                }
+                foreach (o in all) {
+                    if (o.layer >= 0 || o.profile == undefined || o.top == undefined || o.points.length < 4) { continue }
+                    int last = o.points.length
+                    int m = o.profile.length
+                    bool first = Math.Abs(o.points[0] - x) < 0.3 && Math.Abs(o.points[1] - y) < 0.3
+                    bool final = Math.Abs(o.points[last - 2] - x) < 0.3 && Math.Abs(o.points[last - 1] - y) < 0.3
+                    if (!first && !final) { continue }
+                    // das Portal: der erste überdeckte Punkt ab diesem Ende (davor ist der Tunnel ein offener Einschnitt)
+                    var line = Raser.Tunnels.Line(o.points)
+                    float p[] = new float[4]
+                    for (int k = 0; k < m && k < 20; k++) {
+                        int at = k
+                        if (!first) { at = m - 1 - k }
+                        if (!Raser.Tunnels.Covered(o.profile[at], o.top[at])) { continue }
+                        line.PointAt(Math.Min(at * Raser.BridgeDeck.Step, line.length), p)
+                        float turn = 1.0
+                        if (!first) { turn = -1.0 }
+                        foreach (v in [p[0], p[1], p[2] * turn, p[3] * turn]) { out.Add(v) }
+                        break
+                    }
+                    break
+                }
+            }
+            float list[] = new float[out.Count]
+            for (int k = 0; k < out.Count; k++) { list[k] = out[k] }
+            return list
+        }
+
+        // Liegt (x, y) hinter einem dieser Portale (30 cm: so weit reicht der Einschnitt unter die Stirnwand)?
+        public static defined bool Behind(float butt[], defined float x, defined float y) {
+            for (int k = 0; k + 3 < butt.length; k = k + 4) {
+                float dx = x - butt[k]
+                float dy = y - butt[k + 1]
+                if (dx * dx + dy * dy < 225.0 && dx * butt[k + 2] + dy * butt[k + 3] > 0.3) { return true }
+            }
+            return false
         }
 
         public defined bool Empty { get { return this.roads.Count == 0 && this.paths.Count == 0 } }
@@ -167,6 +225,7 @@ namespace Raser {
             this.pathNearest = -1
             for (int i = 0; i < this.paths.Count; i++) {
                 float di = Raser.Geo.DistanceToLine(this.pathLines[i], x, y) - this.paths[i].width / 2.0
+                if (this.pathButts[i].length > 0 && di < this.dp && Raser.StreetField.Behind(this.pathButts[i], x, y)) { continue }
                 if (di < this.dp) {
                     this.dp = di
                     this.pathNearest = i
@@ -190,6 +249,7 @@ namespace Raser {
             float k = Raser.StreetField.Blend
             for (int i = 0; i < this.roads.Count; i++) {
                 var r = this.roads[i]
+                if (this.butts[i].length > 0 && Raser.StreetField.Behind(this.butts[i], x, y)) { continue }
                 float di = Raser.Geo.DistanceToLine(this.lines[i], x, y) - r.width / 2.0
                 if (di < best) {
                     best = di

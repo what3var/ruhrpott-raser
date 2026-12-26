@@ -378,7 +378,169 @@ class FarTests {
         for (int k = 0; k < 4096; k++) {
             if (hard[k] != 0) { skip[(k & 63) / 4 + ((k >> 6) / 4) * 16] = 1 }
         }
-        Testing.Assert.AreEqual(254, far.Block(0.0, 0.0, 12.8, 0.8, false, skip).Count)
+        // (dazu je Kante zur glatten Nachbarzelle eine Schürze)
+        Testing.Assert.AreEqual(254 + 8, far.Block(0.0, 0.0, 12.8, 0.8, false, skip).Count)
+    }
+
+    [Test "Steile Böschung bleibt glatt: kein hartes Gelände, wo die Voxel dem Raster folgen"]
+    public undefined SteepSlope() {
+        var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+        var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258)
+        for (int r = 0; r < 258; r++) { for (int c = 0; c < 258; c++) { raster.Set(c, r, 40.0 + Math.Clamp((c - 3.0) * 2.0, 0.0, 8.0)) } }
+        tile.heights = take raster
+        var far = new Raser.FarMesher(tile, 1)
+        var c = new Raser.Chunk(new Raser.ChunkKey(0, 0, 3))
+        for (int y = 0; y < 64; y++) {
+            for (int x = 0; x < 64; x++) {
+                int top = Raser.Voxelizer.TopVoxel(tile.heights.At(x * 0.2, y * 0.2), tile.heights.At(x * 0.2 + 0.2, y * 0.2), tile.heights.At(x * 0.2 + 0.2, y * 0.2 + 0.2), tile.heights.At(x * 0.2, y * 0.2 + 0.2)) - 192
+                if (top >= 0) { c.Fill(x, y, 0, x, y, Math.Min(top, 63), Raser.Material.Soil!int, Raser.Palette.Soil) }
+            }
+        }
+        var cut = new Raser.GroundCut()
+        cut.Add(c)
+        var hard = cut.Hard(far, 0.0, 0.0)
+        int count = 0
+        for (int k = 0; k < 4096; k++) { count = count + hard[k] }
+        Testing.Assert.AreEqual(0, count)
+    }
+
+    [Test "Blöcke verschiedener Stufen: Schürzen decken den Spalt auf einer Kuppe, auf ebenem Boden gibt es keine"]
+    public undefined Skirts() {
+        var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+        var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258)
+        for (int r = 0; r < 258; r++) { for (int c = 0; c < 258; c++) { raster.Set(c, r, 50.0 + 2.0 * Math.Sin(r * 0.9)) } }
+        tile.heights = take raster
+        var far = new Raser.FarMesher(tile, 1)
+        var part = far.Block(0.0, 0.0, 51.2, 0.8)
+        var plain = new Raser.FarMesher(FarTests.Sample(), 1)
+        Testing.Assert.AreEqual(4096, plain.Block(102.4, 102.4, 51.2, 0.8).Count)
+        // an jedem Punkt der Ostkante reicht der Rand mindestens bis zur Geraden des groben Nachbarn (3,2 m) hinab
+        Testing.Assert.IsTrue(part.Count > 4096)
+        for (int j = 1; j < 64; j++) {
+            float y = j * 0.8
+            float from = Math.Floor(y / 3.2 + 0.001) * 3.2
+            float t = (y - from) / 3.2
+            float line = tile.heights.At(51.2, from) * (1.0 - t) + tile.heights.At(51.2, from + 3.2) * t
+            float low = far.EdgeLow(0.0, 0.0, 51.2, y, true)
+            Testing.Assert.IsTrue(low <= line + 0.0001)
+        }
+    }
+
+    [Test "Portal: kein Gelände in der Öffnung, keins fehlt daneben, und die Straße davor endet dort gerade"]
+    public undefined Portal() {
+        // eine Straße nach Osten (y = 20): Rampe x 0 .. 20 auf 44 m, Tunnel ab x = 20, das Gelände auf 50 m
+        foreach (spacing in [0.8, 3.2]) {
+            var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+            var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+            tile.heights = take raster
+            for (int k = 0; k < 2; k++) {
+                var r = new Raser.Road()
+                r.id = 11 + k
+                r.source = "test:" + k
+                r.kind = "highway=secondary"
+                r.width = 7.0
+                r.points = [0.0, 20.0, 20.0, 20.0]
+                if (k == 1) {
+                    r.points = [20.0, 20.0, 40.0, 20.0]
+                    r.layer = -1
+                    r.clearance = 4.5
+                }
+                float prof[] = new float[21]
+                float top[] = new float[21]
+                for (int i = 0; i < 21; i++) {
+                    prof[i] = 44.0
+                    top[i] = 50.0
+                }
+                r.profile = take prof
+                r.top = take top
+                tile.data.roads.Add(take r)
+            }
+            tile.data.patches.Add(Raser.GroundPatch.Make(0.0, 20.0, 20.0, 20.0, 44.0, 44.0, 4.9, 4.9, 0.0, 0.3, false))
+            tile.Bind()
+            var far = new Raser.FarMesher(tile, 1)
+            var part = far.Block(0.0, 0.0, 51.2, spacing)
+            int blocked = 0
+            int beside = 0
+            int above = 0
+            string where = ""
+            for (int q = 0; q < part.Count; q++) {
+                float lo = 1.0e30
+                float hi = -1.0e30
+                float x = 0.0
+                float y = 0.0
+                for (int c = 0; c < 4; c++) {
+                    float z = part.positions[q * 12 + c * 3 + 2]
+                    lo = Math.Min(lo, z)
+                    hi = Math.Max(hi, z)
+                    x = x + part.positions[q * 12 + c * 3] / 4.0
+                    y = y + part.positions[q * 12 + c * 3 + 1] / 4.0
+                }
+                bool steep = hi - lo > 2.0
+                // (bei x = 0 beginnt die Rampe am Rand des Blocks mit einer Stufe; die Schürze dort gehört nicht zum Portal)
+                if (steep && x > 1.0 && Math.Abs(y - 20.0) < 4.3) {
+                    blocked++
+                    where = where + " (" + x + ", " + y + ": " + lo + " bis " + hi + ")"
+                }
+                if (steep && x < 19.0 && Math.Abs(y - 20.0) > 4.5) { beside++ }
+                // über dem Tunnel liegt nichts von der Straße
+                if (x > 21.0 && lo > 49.0 && part.materials[q] == Raser.Material.Asphalt!int) { above++ }
+            }
+            Testing.Assert.IsTrue(blocked == 0, "Raster " + spacing + ", in der Öffnung:" + where)
+            Testing.Assert.IsTrue(beside > 10, "daneben " + beside)
+            Testing.Assert.AreEqual(0, above)
+        }
+    }
+
+    [Test "Gewässer: eine waagerechte Fläche nur, wo das Bett tiefer liegt"]
+    public undefined Water() {
+        var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+        var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+        for (int r = 10; r < 30; r++) { for (int c = 10; c < 30; c++) { raster.Set(c, r, 48.0) } }
+        tile.heights = take raster
+        var w = new Raser.Water()
+        w.kind = "pond"
+        w.ring = [10.0, 10.0, 29.0, 10.0, 29.0, 29.0, 10.0, 29.0]
+        w.level = 49.5
+        tile.data.waters.Add(take w)
+        var part = new Raser.MeshPart()
+        Raser.WaterMesher.Add(part, tile, 0.0, 0.0, 51.2, 0.8, 0.8)
+        Testing.Assert.IsTrue(part.Count >= 23 && part.Count <= 26, "Bänder " + part.Count)
+        var empty = new Raser.MeshPart()
+        Raser.WaterMesher.Add(empty, tile, 51.2, 0.0, 51.2, 0.8, 0.8)
+        Testing.Assert.AreEqual(0, empty.Count)
+    }
+
+    [Test "Bach: auch im groben Raster ohne Unterbrechung, der Spiegel nie unter dem gezeichneten Gelände"]
+    public undefined CourseCoarse() {
+        // ein schräger Graben, 1,4 m breit und 1,5 m tief: das Bett fällt zwischen die Punkte eines groben Rasters
+        var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+        var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+        var w = new Raser.Water()
+        w.kind = "ditch"
+        w.width = 1.4
+        w.points = [4.0, 6.0, 44.0, 31.0]
+        w.profile = [48.7, 48.7]
+        for (int r = 0; r < 60; r++) {
+            for (int c = 0; c < 60; c++) {
+                float d = Raser.Geo.DistanceToLine(w.points, c - 0.5, r - 0.5)
+                raster.Set(c, r, Math.Min(50.0, 48.5 + Math.Max(0.0, d - 0.7) * 0.9))
+            }
+        }
+        tile.heights = take raster
+        tile.data.waters = new List<Raser.Water>()
+        tile.data.waters.Add(take w)
+        foreach (grid in [0.8, 1.6, 3.2, 6.4]) {
+            var part = new Raser.MeshPart()
+            Raser.WaterMesher.Add(part, tile, 0.0, 0.0, 51.2, 1.6, grid)
+            Testing.Assert.IsTrue(part.Count >= 47, "Raster " + grid + ": Bänder " + part.Count)
+            for (int q = 0; q < part.Count; q++) {
+                float x = (part.positions[q * 12] + part.positions[q * 12 + 3]) * 0.5
+                float y = (part.positions[q * 12 + 1] + part.positions[q * 12 + 4]) * 0.5
+                float z = part.positions[q * 12 + 2]
+                Testing.Assert.IsTrue(z > Raser.WaterMesher.Drawn(tile, x, y, 0.0, 0.0, grid) + 0.04, "Raster " + grid + " bei " + x + ", " + y)
+                Testing.Assert.IsTrue(z < 50.06, "über dem Ufer: " + z)
+            }
+        }
     }
 
     [Test "Netz-Cache: Bytes und zurück, verschoben in Szenen-Koordinaten"]

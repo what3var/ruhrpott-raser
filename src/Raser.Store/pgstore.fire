@@ -9,6 +9,28 @@
 #import "raser.world"
 
 namespace Raser {
+    // Was zu einer Kachel gehört und in keiner eigenen Tabelle steht (Spalte tile.extra als JSON, kachel-lokal). Ohne das fehlten einer Kachel aus der
+    // Datenbank Tunnelrampen, Tiefgaragen und Wasserspiegel - das Höhenraster allein zeigt sie nicht.
+    class TileExtra {
+        public List<Area> zones
+        public List<Garage> garages
+        public List<GroundPatch> patches
+        public List<Water> waters
+        public List<RoadExtra> roads
+
+        construct() { }
+    }
+
+    // Der Verlauf einer Straße im Tunnel oder auf seiner Rampe (Raser.Road.profile, top, clearance).
+    class RoadExtra {
+        public string source
+        public float profile[]
+        public float top[]
+        public defined float clearance
+
+        construct() { }
+    }
+
     class PostgresTileStore : ITileStore {
         public Data.Connection db
 
@@ -40,8 +62,8 @@ namespace Raser {
             if (tile.heights != undefined) { heights = tile.heights.Encode() }
             this.db.Execute("begin")
             try {
-                this.db.Execute("insert into tile (x, y, format, quarter, mood, sources, heights) values (?, ?, ?, ?, ?, ?, ?) on conflict (x, y) do update set format = excluded.format, quarter = excluded.quarter, mood = excluded.mood, sources = excluded.sources, heights = excluded.heights, imported_at = now()",
-                    [tile.key.x, tile.key.y, d.format, d.quarter, d.mood, "\n".Join(d.sources), heights])
+                this.db.Execute("insert into tile (x, y, format, quarter, mood, sources, heights, extra) values (?, ?, ?, ?, ?, ?, ?, ?) on conflict (x, y) do update set format = excluded.format, quarter = excluded.quarter, mood = excluded.mood, sources = excluded.sources, heights = excluded.heights, extra = excluded.extra, imported_at = now()",
+                    [tile.key.x, tile.key.y, d.format, d.quarter, d.mood, "\n".Join(d.sources), heights, Raser.PostgresTileStore.Extra(d)])
                 foreach (b in d.buildings) {
                     any roofs = undefined
                     if (b.roofs.Count > 0) { roofs = Raser.Wkb.MultiPolygonZ(Raser.PostgresTileStore.Shift(b.roofs, e0, n0)) }
@@ -71,8 +93,33 @@ namespace Raser {
             }
         }
 
+        public static string Extra(TileData d) {
+            var x = new Raser.TileExtra()
+            x.zones = Raser.PostgresTileStore.Copy<Area>(d.zones)
+            x.garages = Raser.PostgresTileStore.Copy<Garage>(d.garages)
+            x.patches = Raser.PostgresTileStore.Copy<GroundPatch>(d.patches)
+            x.waters = Raser.PostgresTileStore.Copy<Water>(d.waters)
+            x.roads = new List<RoadExtra>()
+            foreach (r in d.roads) {
+                if (r.profile == undefined) { continue }
+                var e = new Raser.RoadExtra()
+                e.source = r.source
+                e.profile = copy r.profile
+                if (r.top != undefined) { e.top = copy r.top }
+                e.clearance = r.clearance
+                x.roads.Add(take e)
+            }
+            return Json.Serialize(x, new JsonOptions(false))
+        }
+
+        // Eine eigene Kopie der Liste (über JSON: so steht sie auch in der Spalte).
+        public static List<T> Copy<T>(List<T> list) {
+            if (list == undefined) { return new List<T>() }
+            return Json.Deserialize<List<T>>(Json.Serialize(list, new JsonOptions(false)))
+        }
+
         public Tile Load(TileKey key) {
-            var head = this.db.Rows("select format, quarter, mood, sources, heights from tile where x = ? and y = ?", [key.x, key.y])
+            var head = this.db.Rows("select format, quarter, mood, sources, heights, extra from tile where x = ? and y = ?", [key.x, key.y])
             if (head.Count == 0) { return undefined }
             var tile = new Raser.Tile(new Raser.TileKey(key.x, key.y))
             float e0 = key.East
@@ -178,6 +225,22 @@ namespace Raser {
                 prop.angle = r.Float("angle")
                 prop.detail = r.Text("detail")
                 tile.data.props.Add(take prop)
+            }
+            string extra = row.Text("extra")
+            if (extra != undefined && extra != "") {
+                var x = Json.Deserialize<TileExtra>(extra)
+                tile.data.zones = Raser.PostgresTileStore.Copy<Area>(x.zones)
+                tile.data.garages = Raser.PostgresTileStore.Copy<Garage>(x.garages)
+                tile.data.patches = Raser.PostgresTileStore.Copy<GroundPatch>(x.patches)
+                tile.data.waters = Raser.PostgresTileStore.Copy<Water>(x.waters)
+                foreach (e in x.roads) {
+                    foreach (r in tile.data.roads) {
+                        if (r.source != e.source) { continue }
+                        r.profile = copy e.profile
+                        if (e.top != undefined) { r.top = copy e.top }
+                        r.clearance = e.clearance
+                    }
+                }
             }
             return tile
         }

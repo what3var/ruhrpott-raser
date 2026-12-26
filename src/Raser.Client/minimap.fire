@@ -99,7 +99,7 @@ class Minimap {
         if (kind == undefined) { return 0 }
         if (kind == "natural=water" || kind == "landuse=reservoir" || kind == "landuse=basin") { return 0xFFE6B48C }
         if (kind == "landuse=forest" || kind == "natural=wood") { return 0xFF82BE94 }
-        if (kind == "landuse=grass" || kind.StartsWith("leisure=") || kind == "landuse=meadow" || kind == "landuse=allotments" || kind == "landuse=cemetery") { return 0xFF9AD3B4 }
+        if (kind == "landuse=grass" || kind.StartsWith("leisure=") || kind == "landuse=meadow" || kind == "natural=scrub" || kind == "natural=embankment" || kind == "natural=wetland" || kind == "landuse=allotments" || kind == "landuse=cemetery") { return 0xFF9AD3B4 }
         if (kind == "amenity=parking") { return 0xFFD2CDCD }
         if (kind == "landuse=commercial" || kind == "landuse=retail") { return 0xFFD2D6E8 }
         if (kind == "landuse=industrial" || kind == "landuse=railway") { return 0xFFDAD0D6 }
@@ -134,6 +134,14 @@ class Minimap {
         foreach (a in order) {
             paint.Color = Minimap.AreaColor(a.kind)
             r.FillPolygon(Minimap.Flip(a.ring, t), paint)
+        }
+        // Bäche, Gräben und Flüsse (Raser.Water: Läufe)
+        if (tile.data.waters != undefined) {
+            foreach (w in tile.data.waters) {
+                if (w.ring != undefined || w.points == undefined) { continue }
+                paint.Color = Minimap.AreaColor("natural=water")
+                Minimap.Band(r, w.points, Math.Max(2.0, w.width), t, paint)
+            }
         }
         // Wege und Gleise (schmal), dann die Straßen: erst der Rand, dann die Fahrbahn darüber
         foreach (road in tile.data.roads) {

@@ -82,6 +82,14 @@ namespace Raser {
             var rails = Raser.Motorways.Rails(loaded)
             // die Stützwände an den Rampen der Tunnel (Raser.Tunnels.Walls, dieselbe Form)
             foreach (v in Raser.Tunnels.Walls(loaded)) { rails.Add(v) }
+            // ... und die Flügelmauern neben ihren Portalen
+            foreach (d in this.decks[name]) {
+                if (d.wings == undefined) { continue }
+                for (int k = 0; k + 9 < d.wings.Count; k = k + 10) {
+                    for (int c = 0; c < 4; c++) { rails.Add(d.wings[k + c]) }
+                    rails.Add(2.0)
+                }
+            }
             this.rails[name] = rails
             rails.TakeTo(this.rails)
             this.tiles[name] = loaded
@@ -376,7 +384,7 @@ namespace Raser {
                 foreach (d in list) {
                     if (d.road == current) { cur = d }
                 }
-                if (cur != undefined && cur.Covers(x, y, 0.3)) { return current }
+                if (cur != undefined && (cur.Covers(x, y, 0.3) || cur.AtMouth(x, y, 0.75))) { return current }
             }
             // die Höhe, auf der man ist
             float ground = 0.0
@@ -390,7 +398,7 @@ namespace Raser {
             int found = 0
             float bestDiff = 0.7
             foreach (d in list) {
-                if (d == cur || !d.Covers(x, y, 0.0)) { continue }
+                if (d == cur || (!d.Covers(x, y, 0.0) && !d.AtMouth(x, y, 0.7))) { continue }
                 float z = d.HeightHit()
                 float diff = Math.Abs(z - h)
                 if (!d.tunnel) {
@@ -398,9 +406,9 @@ namespace Raser {
                     if (d.hitS > 3.0 && d.hitS < d.length - 3.0) { continue }
                     if (cur == undefined) { diff = Math.Abs(z - d.GroundAt(d.hitS)) }
                 } else if (cur == undefined && d.ring == undefined) {
-                    // vom Gelände in einen Tunnel: nur durch das Portal (das offene Ende; das Raster springt dort auf die Oberfläche)
+                    // vom Gelände in einen Tunnel: nur durch das Portal (das offene Ende; das Gelände springt dort auf die Oberfläche)
                     bool portal = (d.startJoined && d.hitS <= 3.0) || (d.endJoined && d.hitS >= d.length - 3.0)
-                    // (wer oben über dem Portal steht, ist höher als die Decke; das Raster mischt im ersten Meter Graben und Oberfläche)
+                    // (wer oben über dem Portal steht, ist höher als die Decke; wer hineinfährt, ist es schon davor: AtMouth)
                     if (!portal || h > z + d.clearance + 0.5) { continue }
                     diff = 0.0
                 }
@@ -411,6 +419,41 @@ namespace Raser {
             }
             if (found != 0) { return found }
             if (cur != undefined && cur.tunnel && ground - h > 1.5) { return current }
+            return 0
+        }
+
+        // Wie tief das Wasser an (e, n) steht (m, Raser.Waters - derselbe Spiegel und dasselbe Bett wie im Bild); 0 auf Brücken und im Tunnel.
+        public defined float WaterDepth(defined float e, defined float n, defined int level) {
+            if (level != 0) { return 0.0 }
+            var key = Raser.TileKey.Of(e, n)
+            var tile = this.tiles.Get(key + "", undefined)
+            if (tile == undefined || tile.data.waters == undefined || tile.data.waters.Count == 0) { return 0.0 }
+            return Raser.Waters.Depth(tile, e - key.East, n - key.North)
+        }
+
+        // Die Ebene (OSM layer) der Brücke bzw. des Tunnels bridge an (e, n), wie die Spuren des Verkehrs sie haben; 0: auf dem Gelände. In einer Tiefgarage
+        // die der Fahrgasse dort.
+        public defined int LevelAt(defined float e, defined float n, defined int bridge) {
+            if (bridge == 0) { return 0 }
+            var list = this.DecksAt(e, n)
+            if (list == undefined) { return 0 }
+            var key = Raser.TileKey.Of(e, n)
+            foreach (d in list) {
+                if (d.road != bridge) { continue }
+                if (!d.garage) { return d.level }
+                foreach (o in list) { if (o.tunnel && !o.garage && o.Covers(e - key.East, n - key.North, 0.5)) { return o.level } }
+                return d.level
+            }
+            return 0
+        }
+
+        // Umgekehrt: das Deck der Ebene level an (e, n) (seine ID); 0: keins (oder level 0).
+        public defined int DeckOfLevel(defined float e, defined float n, defined int level) {
+            if (level == 0) { return 0 }
+            var list = this.DecksAt(e, n)
+            if (list == undefined) { return 0 }
+            var key = Raser.TileKey.Of(e, n)
+            foreach (d in list) { if (d.level == level && !d.garage && d.Covers(e - key.East, n - key.North, 0.5)) { return d.road } }
             return 0
         }
 

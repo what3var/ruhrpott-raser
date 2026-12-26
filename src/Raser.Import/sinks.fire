@@ -1,0 +1,419 @@
+// Raser.Import: was das Gelände zeigt und OSM nicht kennt (Raser.TerrainSolver, Punkt 3) - vorsichtig: nur, wo es eindeutig ist und nichts anderes liegt.
+//
+// Je DGM-Raster (1 m): die geschlossenen Senken (Priority-Flood: so hoch stünde das Wasser, bis es überläuft), dazu die Löcher ohne Daten.
+// - Teich: der Boden der Senke ist über mindestens 80 m² und die Hälfte ihrer Fläche spiegelglatt (Nachbarn bis 2 cm: so zeigt das DGM Wasser),
+//   oder ein Loch ab 150 m² mit fast ebenem Rand (Laserpulse kommen von Wasser nicht zurück).
+// - verwilderte Mulde (natural=scrub): mindestens 1,5 m tief, ab 60 m², in keiner bekannten Fläche.
+// - Böschung (natural=embankment): Hang ab 27° auf mindestens 120 m², in keiner bekannten Fläche.
+// Nie, wo Straßen, Bahnen, Häuser, Wasser, Plätze oder Gewerbe liegen (Rand 2 m), und nicht an Tunneln (Raser.TunnelSolver).
+#import "raser.core"
+#import "raser.world"
+
+namespace Raser {
+    class SinkFinder {
+        public GeoRaster r
+        public byte hard[]          // belegt: Straße, Haus, Wasser, Platz ...
+        public byte soft[]          // eine grüne Fläche (Park, Wiese, Wald, Feld): sie hat ihr Aussehen schon, darf aber einen Teich bekommen
+        public float flood[]        // die Höhe, auf der eine Senke überläuft
+
+        construct() { }
+
+        public static undefined Find(Region region) {
+            foreach (r in region.dgm) {
+                if (Math.Abs(r.pixel - 1.0) > 0.01) { continue }
+                var s = new Raser.SinkFinder()
+                s.r = r
+                s.Mask(region)
+                s.Flood()
+                s.Classify(region)
+            }
+        }
+
+        public defined int ColumnOf(defined float e) { return Math.Floor((e - this.r.east) / this.r.pixel)!int }
+
+        public defined int RowOf(defined float n) { return Math.Floor((this.r.north - n) / this.r.pixel)!int }
+
+        // Trägt ein Polygon in eine Maske ein.
+        public undefined Paint(byte mask[], float ring[], Box2 box) {
+            int w = this.r.width
+            int r0 = Math.Max(0, this.RowOf(box.maxY))
+            int r1 = Math.Min(this.r.height - 1, this.RowOf(box.minY))
+            var xs = new List<float>()
+            for (int y = r0; y <= r1; y++) {
+                Raser.Geo.Crossings(ring, 2, this.r.north - (y + 0.5) * this.r.pixel, xs)
+                for (int q = 0; q + 1 < xs.Count; q = q + 2) {
+                    int c0 = Math.Max(0, Math.Ceiling((xs[q] - this.r.east) / this.r.pixel - 0.5)!int)
+                    int c1 = Math.Min(w - 1, Math.Floor((xs[q + 1] - this.r.east) / this.r.pixel - 0.5)!int)
+                    for (int c = c0; c <= c1; c++) { mask[y * w + c] = 1 }
+                }
+            }
+        }
+
+        // Trägt eine Linie (bis d m daneben) in die Maske ein.
+        public undefined PaintLine(byte mask[], float line[], defined float d, defined bool closed = false) {
+            int w = this.r.width
+            int n = line.length / 2
+            for (int k = 0; k < n; k++) {
+                int l = k + 1
+                if (l == n) {
+                    if (!closed) { break }
+                    l = 0
+                }
+                float ax = line[k * 2]
+                float ay = line[k * 2 + 1]
+                float bx = line[l * 2]
+                float by = line[l * 2 + 1]
+                int c0 = Math.Max(0, this.ColumnOf(Math.Min(ax, bx) - d))
+                int c1 = Math.Min(w - 1, this.ColumnOf(Math.Max(ax, bx) + d))
+                int r0 = Math.Max(0, this.RowOf(Math.Max(ay, by) + d))
+                int r1 = Math.Min(this.r.height - 1, this.RowOf(Math.Min(ay, by) - d))
+                for (int y = r0; y <= r1; y++) {
+                    float py = this.r.north - (y + 0.5) * this.r.pixel
+                    for (int c = c0; c <= c1; c++) {
+                        if (mask[y * w + c] != 0) { continue }
+                        if (Raser.Geo.DistanceToSegment(this.r.east + (c + 0.5) * this.r.pixel, py, ax, ay, bx, by) <= d) { mask[y * w + c] = 1 }
+                    }
+                }
+            }
+        }
+
+        public undefined Mask(Region region) {
+            int size = this.r.width * this.r.height
+            this.hard = new byte[size]
+            this.soft = new byte[size]
+            float e1 = this.r.east + this.r.width * this.r.pixel
+            float n0 = this.r.north - this.r.height * this.r.pixel
+            foreach (b in region.buildings) {
+                if (!b.box.Overlaps(this.r.east - 3.0, n0 - 3.0, e1 + 3.0, this.r.north + 3.0)) { continue }
+                int n = b.ground.length / 3
+                float ring[] = new float[n * 2]
+                for (int k = 0; k < n; k++) {
+                    ring[k * 2] = b.ground[k * 3]
+                    ring[k * 2 + 1] = b.ground[k * 3 + 1]
+                }
+                this.Paint(this.hard, ring, b.box)
+                this.PaintLine(this.hard, ring, 2.0, true)
+            }
+            for (int i = 0; i < region.features.Count; i++) {
+                var f = region.features[i]
+                var box = region.featureBoxes[i]
+                if (f.points == undefined || f.kind == undefined || !box.Overlaps(this.r.east - 12.0, n0 - 12.0, e1 + 12.0, this.r.north + 12.0)) { continue }
+                if (f.kind.StartsWith("zone:")) { continue }
+                if (!f.area) {
+                    float d = f.width / 2.0 + 2.0
+                    if (f.layer != 0) { d = d + 8.0 }           // an Brücken und Tunneln ist das Gelände, wie es sein soll
+                    this.PaintLine(this.hard, f.points, d)
+                    continue
+                }
+                if (f.kind == "parking=underground") { continue }
+                bool green = f.kind.StartsWith("landuse=") && f.priority >= 8 || f.kind == "leisure=park" || f.kind == "leisure=garden" || f.kind == "natural=scrub" || f.kind == "natural=heath"
+                if (green) {
+                    this.Paint(this.soft, f.points, box)
+                } else {
+                    this.Paint(this.hard, f.points, box)
+                    this.PaintLine(this.hard, f.points, 1.0, true)
+                }
+            }
+        }
+
+        // Priority-Flood: vom Rand des Rasters nach innen, immer die niedrigste Zelle zuerst; jede liegt mindestens so hoch wie der Weg zu ihr.
+        public undefined Flood() {
+            int w = this.r.width
+            int h = this.r.height
+            float z[] = new float[w * h]
+            byte done[] = new byte[w * h]
+            // ein binärer Haufen: Höhe und Zelle
+            float key[] = new float[w * h + 1]
+            int cell[] = new int[w * h + 1]
+            int count = 0
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    if (x > 0 && y > 0 && x < w - 1 && y < h - 1) { continue }
+                    int i = y * w + x
+                    done[i] = 1
+                    z[i] = this.r.values[i]
+                    count = Raser.SinkFinder.PushHeap(key, cell, count, z[i], i)
+                }
+            }
+            while (count > 0) {
+                int i = cell[1]
+                count = Raser.SinkFinder.PopHeap(key, cell, count)
+                int x = i % w
+                int y = i / w
+                for (int d = 0; d < 4; d++) {
+                    int nx = x
+                    int ny = y
+                    if (d == 0) { nx = x + 1 }
+                    if (d == 1) { ny = y + 1 }
+                    if (d == 2) { nx = x - 1 }
+                    if (d == 3) { ny = y - 1 }
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) { continue }
+                    int j = ny * w + nx
+                    if (done[j] != 0) { continue }
+                    done[j] = 1
+                    float own = this.r.values[j]
+                    z[j] = Math.Max(own, z[i])
+                    count = Raser.SinkFinder.PushHeap(key, cell, count, z[j], j)
+                }
+            }
+            this.flood = take z
+        }
+
+        public static defined int PushHeap(float key[], int cell[], defined int count, defined float k, defined int c) {
+            int i = count + 1
+            while (i > 1 && key[i / 2] > k) {
+                key[i] = key[i / 2]
+                cell[i] = cell[i / 2]
+                i = i / 2
+            }
+            key[i] = k
+            cell[i] = c
+            return count + 1
+        }
+
+        public static defined int PopHeap(float key[], int cell[], defined int count) {
+            float k = key[count]
+            int c = cell[count]
+            int n = count - 1
+            int i = 1
+            while (i * 2 <= n) {
+                int j = i * 2
+                if (j < n && key[j + 1] < key[j]) { j++ }
+                if (key[j] >= k) { break }
+                key[i] = key[j]
+                cell[i] = cell[j]
+                i = j
+            }
+            key[i] = k
+            cell[i] = c
+            return n
+        }
+
+        // Ist der Boden an i spiegelglatt (alle Nachbarn bis 2 cm)?
+        public defined bool Flat(defined int x, defined int y) {
+            int w = this.r.width
+            if (x < 1 || y < 1 || x >= w - 1 || y >= this.r.height - 1) { return false }
+            float v = this.r.values[y * w + x]
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) { if (Math.Abs(this.r.values[(y + dy) * w + x + dx] - v) > 0.02) { return false } }
+            }
+            return true
+        }
+
+        // Die zusammenhängenden Zellen (Seiten) mit want[i] == 1 ab der Zelle first; sie werden auf 2 gesetzt.
+        public List<int> Region(byte want[], defined int first) {
+            var out = new List<int>()
+            int w = this.r.width
+            out.Add(first)
+            want[first] = 2
+            for (int k = 0; k < out.Count; k++) {
+                int i = out[k]
+                int x = i % w
+                int y = i / w
+                if (x > 0 && want[i - 1] == 1) {
+                    want[i - 1] = 2
+                    out.Add(i - 1)
+                }
+                if (x < w - 1 && want[i + 1] == 1) {
+                    want[i + 1] = 2
+                    out.Add(i + 1)
+                }
+                if (y > 0 && want[i - w] == 1) {
+                    want[i - w] = 2
+                    out.Add(i - w)
+                }
+                if (y < this.r.height - 1 && want[i + w] == 1) {
+                    want[i + w] = 2
+                    out.Add(i + w)
+                }
+            }
+            return out
+        }
+
+        public undefined Classify(Region region) {
+            int w = this.r.width
+            int size = w * this.r.height
+            // Senken
+            byte want[] = new byte[size]
+            for (int i = 0; i < size; i++) { if (this.flood[i] - this.r.values[i] > 0.3) { want[i] = 1 } }
+            for (int i = 0; i < size; i++) {
+                if (want[i] != 1) { continue }
+                var cells = this.Region(want, i)
+                if (cells.Count < 60) { continue }
+                int hard = 0
+                int soft = 0
+                var glassy = new List<int>()
+                float deep = 0.0
+                foreach (c in cells) {
+                    if (this.hard[c] != 0) { hard++ }
+                    if (this.soft[c] != 0) { soft++ }
+                    deep = Math.Max(deep, this.flood[c] - this.r.values[c])
+                    if (this.Flat(c % w, c / w)) { glassy.Add(c) }
+                }
+                if (hard * 50 > cells.Count) { continue }
+                if (glassy.Count >= 80 && glassy.Count * 2 >= cells.Count && deep >= 0.4) {
+                    var hs = new List<float>()
+                    foreach (c in glassy) { hs.Add(this.r.values[c]) }
+                    float level = Raser.TerrainSolver.Rank(hs, 0.5)
+                    // das Wasser: was höchstens 5 cm über dem glatten Boden liegt
+                    var pool = new List<int>()
+                    foreach (c in cells) { if (this.r.values[c] <= level + 0.05) { pool.Add(c) } }
+                    this.AddPond(region, pool, level)
+                    continue
+                }
+                if (deep >= 1.5 && soft * 10 < cells.Count * 3) { this.AddArea(region, cells, "natural=scrub") }
+            }
+            // Löcher ohne Daten
+            if (this.r.filled != undefined) {
+                for (int i = 0; i < size; i++) {
+                    want[i] = 0
+                    if (this.r.filled[i] != 0) { want[i] = 1 }
+                }
+                for (int i = 0; i < size; i++) {
+                    if (want[i] != 1) { continue }
+                    var cells = this.Region(want, i)
+                    if (cells.Count < 150) { continue }
+                    int hard = 0
+                    float low = 1.0e30
+                    float high = -1.0e30
+                    foreach (c in cells) {
+                        if (this.hard[c] != 0) { hard++ }
+                        low = Math.Min(low, this.r.values[c])
+                        high = Math.Max(high, this.r.values[c])
+                    }
+                    if (hard * 50 > cells.Count || high - low > 0.8) { continue }
+                    this.AddPond(region, cells, low - 0.1)
+                }
+            }
+            // steile Hänge
+            for (int y = 0; y < this.r.height; y++) {
+                for (int x = 0; x < w; x++) {
+                    int i = y * w + x
+                    want[i] = 0
+                    if (x < 1 || y < 1 || x >= w - 1 || y >= this.r.height - 1 || this.hard[i] != 0 || this.soft[i] != 0) { continue }
+                    float gx = (this.r.values[i + 1] - this.r.values[i - 1]) / 2.0
+                    float gy = (this.r.values[i + w] - this.r.values[i - w]) / 2.0
+                    if (gx * gx + gy * gy > 0.25) { want[i] = 1 }
+                }
+            }
+            for (int i = 0; i < size; i++) {
+                if (want[i] != 1) { continue }
+                var cells = this.Region(want, i)
+                if (cells.Count >= 120) { this.AddArea(region, cells, "natural=embankment") }
+            }
+        }
+
+        public undefined AddPond(Region region, List<int> cells, defined float level) {
+            var ring = this.Outline(cells)
+            if (ring == undefined) { return }
+            var w = new Raser.RegionWater()
+            w.water = new Raser.Water()
+            w.water.source = this.Name("pond", ring)
+            w.water.id = Raser.Ids.Stable(Raser.IdKind.Area, w.water.source)
+            w.water.kind = "pond"
+            w.water.level = level
+            w.depth = 1.0
+            w.box = Raser.Box2.Of(ring)
+            w.box.Grow(Raser.TerrainSolver.Bank + 1.0)
+            var f = new Raser.OsmFeature()
+            f.source = w.water.source
+            f.area = true
+            f.derived = true
+            Raser.OsmData.Area(f, "natural=water", Raser.Material.Sand, Raser.Palette.Sand, 40)
+            f.points = copy ring
+            region.AddFeature(take f)
+            w.water.ring = take ring
+            region.waters.Add(take w)
+        }
+
+        public undefined AddArea(Region region, List<int> cells, string kind) {
+            var ring = this.Outline(cells)
+            if (ring == undefined) { return }
+            var f = new Raser.OsmFeature()
+            f.source = this.Name(kind.Substring(kind.IndexOf("=") + 1), ring)
+            f.area = true
+            f.derived = true
+            Raser.OsmData.Area(f, kind, Raser.Material.Grass, Raser.Palette.Grass, 5)
+            f.points = take ring
+            region.AddFeature(take f)
+        }
+
+        // Ein stabiler Name aus Art und Lage ("dgm:pond/376776_5705160").
+        public string Name(string kind, float ring[]) { return "dgm:" + kind + "/" + Math.Round(ring[0])!int + "_" + Math.Round(ring[1])!int }
+
+        // Der Umriss der Zellen (außen herum, Löcher bleiben unbeachtet), geglättet auf 0,7 m; undefined: zu klein.
+        public float[] Outline(List<int> cells) {
+            if (cells.Count < 4) { return undefined }
+            int w = this.r.width
+            var inside = new HashSet<int>()
+            int first = cells[0]
+            foreach (c in cells) {
+                inside.Add(c)
+                if (c < first) { first = c }
+            }
+            // an den Kanten entlang, die Zellen rechts (Spalten nach Osten, Zeilen nach Süden; Richtung 0 Ost, 1 Süd, 2 West, 3 Nord)
+            int sx = first % w
+            int sy = first / w
+            int x = sx
+            int y = sy
+            int d = 0
+            var pts = new List<float>()
+            int guard = 0
+            while (guard < 4000000) {
+                guard++
+                int nx = x
+                int ny = y
+                if (d == 0) { nx = x + 1 }
+                if (d == 1) { ny = y + 1 }
+                if (d == 2) { nx = x - 1 }
+                if (d == 3) { ny = y - 1 }
+                pts.Add(this.r.east + (x + nx) * 0.5 * this.r.pixel)
+                pts.Add(this.r.north - (y + ny) * 0.5 * this.r.pixel)
+                x = nx
+                y = ny
+                int rx = x
+                int ry = y
+                int lx = x
+                int ly = y
+                if (d == 0) { ly = y - 1 }
+                if (d == 1) { rx = x - 1 }
+                if (d == 2) {
+                    rx = x - 1
+                    ry = y - 1
+                    lx = x - 1
+                }
+                if (d == 3) {
+                    ry = y - 1
+                    lx = x - 1
+                    ly = y - 1
+                }
+                bool right = rx >= 0 && ry >= 0 && rx < w && inside.Contains(ry * w + rx)
+                bool left = lx >= 0 && ly >= 0 && lx < w && inside.Contains(ly * w + lx)
+                if (!right) { d = (d + 1) % 4 } else if (left) { d = (d + 3) % 4 }
+                if (x == sx && y == sy && d == 0) { break }
+            }
+            // ausdünnen: Punkte weglassen, solange die Gerade höchstens 0,7 m abweicht
+            var keep = new List<float>()
+            int n = pts.Count / 2
+            int i = 0
+            while (i < n) {
+                keep.Add(pts[i * 2])
+                keep.Add(pts[i * 2 + 1])
+                int j = i + 1
+                while (j + 1 < n && j - i < 40) {
+                    bool ok = true
+                    for (int k = i + 1; k <= j && ok; k++) {
+                        if (Raser.Geo.DistanceToSegment(pts[k * 2], pts[k * 2 + 1], pts[i * 2], pts[i * 2 + 1], pts[(j + 1) * 2], pts[(j + 1) * 2 + 1]) > 0.7) { ok = false }
+                    }
+                    if (!ok) { break }
+                    j++
+                }
+                i = j
+            }
+            if (keep.Count < 6) { return undefined }
+            float ring[] = new float[keep.Count]
+            for (int k = 0; k < keep.Count; k++) { ring[k] = keep[k] }
+            return ring
+        }
+    }
+}

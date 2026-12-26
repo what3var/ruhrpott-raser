@@ -149,7 +149,7 @@ namespace Raser {
 
         // Stadtmöbel, Spielgeräte und Pflanzen im öffentlichen Raum sind keine Voxel mehr, sondern Modelle im Netz der nahen Stufe
         // (Raser.PropMesher in Raser.Mesh): in jedem Winkel gedreht, wenige Flächen. Voxel bleiben nur Sandkasten, Laube, Grab - und alles in
-        // Kleingärten (Grundstücke: dort bleibt es im Raster, wie gewünscht).
+        // Kleingärten.
         public static defined bool AsModel(string kind, string source) {
             if (kind == undefined) { return false }
             if (source != undefined && source.Contains("landuse=allotments")) { return false }

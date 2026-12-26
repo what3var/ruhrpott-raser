@@ -121,7 +121,19 @@ namespace Raser {
                 if (Raser.Physics.Walls(car, obstacles)) { hit = true }
                 if (Raser.Physics.Bump(car, near, obstacles)) { hit = true }
             }
+            Raser.Physics.Wade(car, obstacles.WaterDepth(car.east, car.north, car.bridge), dt)
             return hit
+        }
+
+        // Wasser bremst: ab 15 cm Tiefe geht das Tempo auf eine Grenze zurück, bei 1 m und mehr auf 2,5 m/s - so kommt jeder wieder ans Ufer.
+        public static undefined Wade(Raser.Vehicle car, defined float depth, defined float dt) {
+            if (depth <= 0.15) { return }
+            float t = Math.Clamp((depth - 0.15) / 0.85, 0.0, 1.0)
+            float limit = 14.0 - 11.5 * t
+            float keep = Math.Exp(-(1.0 + 4.0 * t) * dt)
+            if (Math.Abs(car.speed) > limit) { car.speed = Math.Sign(car.speed) * (limit + (Math.Abs(car.speed) - limit) * keep) }
+            car.pushE = car.pushE * keep
+            car.pushN = car.pushN * keep
         }
 
         // Die zwei Kreise (vorn, hinten) eines Fahrzeugs gegen die Wände: Gebäude und Pfosten (auf einer Brücke ohne die Pfosten), auf der Brücke
@@ -208,24 +220,29 @@ namespace Raser {
             }
         }
 
-        // Die Unfallwagen des Verkehrs (Raser.Traffic: npc, loose[i] - sie rollen frei, nach Raser.Vehicle.Step) gegen die Wände (auf dem
-        // Gelände), gegen die anderen Autos des Verkehrs und gegen die Fahrzeuge der Spieler (vehicles); dazu die abgestellten Fahrzeuge der
+        // Die Unfallwagen des Verkehrs (Raser.Traffic: npc, loose[i] - sie rollen frei, nach Raser.Vehicle.Step) gegen die Wände (auf ihrer
+        // Ebene: levels je Auto, undefined: alle auf dem Gelände), gegen die anderen Autos des Verkehrs und gegen die Fahrzeuge der Spieler (vehicles); dazu die abgestellten Fahrzeuge der
         // Spieler (driven[k] false), die sich bewegen, gegen alle Autos des Verkehrs. Je ein Stoß am Berührpunkt (Raser.Vehicle.Impact): ein Auto
         // des Verkehrs, das so einen Stoß bekommt, rutscht los (Raser.Traffic macht im nächsten Schritt einen Unfallwagen daraus). Die
         // gefahrenen prallen an den Autos des Verkehrs selbst ab (dort, wo sie gerechnet werden).
-        public static undefined Wrecks(List<Raser.Vehicle> npc, List<bool> loose, List<Raser.Vehicle> vehicles, List<bool> driven, Raser.Obstacles obstacles) {
+        public static undefined Wrecks(List<Raser.Vehicle> npc, List<bool> loose, List<Raser.Vehicle> vehicles, List<bool> driven, Raser.Obstacles obstacles, List<int> levels = undefined) {
+            // auf welcher Brücke, in welchem Tunnel jedes Auto des Verkehrs ist (Bump und Walls sehen nur die eigene Ebene)
+            for (int i = 0; i < npc.Count; i++) {
+                int level = 0
+                if (levels != undefined) { level = levels[i] }
+                npc[i].bridge = obstacles.DeckOfLevel(npc[i].east, npc[i].north, level)
+            }
             for (int i = 0; i < npc.Count; i++) {
                 var b = npc[i]
                 if (!loose[i] || Raser.Physics.Resting(b)) { continue }
-                b.bridge = 0
                 Raser.Physics.Walls(b, obstacles)
                 var near = Raser.Physics.Candidates(b, npc, undefined, 2.0)
-                foreach (v in vehicles) { if (v.bridge == 0) { near.Add(v) } }
+                foreach (v in vehicles) { if (v.bridge == b.bridge) { near.Add(v) } }
                 Raser.Physics.Bump(b, near, obstacles)
             }
             for (int k = 0; k < vehicles.Count; k++) {
                 var v = vehicles[k]
-                if (driven[k] || v.bridge != 0 || Raser.Physics.Resting(v)) { continue }
+                if (driven[k] || Raser.Physics.Resting(v)) { continue }
                 var near = Raser.Physics.Candidates(v, npc, undefined, 2.0)
                 Raser.Physics.Bump(v, near, obstacles)
             }
@@ -264,7 +281,11 @@ namespace Raser {
 
         // Ein Schritt des Spielers: Wände und der Wagen halten ihn auf.
         public static undefined Walk(Raser.Walker walker, List<Raser.Vehicle> vehicles, Raser.Obstacles obstacles, defined float dt, defined float forward, defined float turn, defined bool sprint) {
+            // im Wasser watet man (ab 1 m halb so schnell)
+            float load = walker.load
+            walker.load = load * (1.0 - 0.5 * Math.Clamp(obstacles.WaterDepth(walker.east, walker.north, walker.bridge), 0.0, 1.0))
             walker.Step(dt, forward, turn, sprint)
+            walker.load = load
             walker.bridge = obstacles.Level(walker.east, walker.north, walker.bridge)
             if (obstacles.Push(walker.east, walker.north, 0.35, walker.bridge == 0, !obstacles.Underground(walker.east, walker.north, walker.bridge))) { walker.Push(obstacles.pushX, obstacles.pushY, obstacles.depth) }
             if (obstacles.PushBridge(walker.east, walker.north, 0.35, walker.bridge)) { walker.Push(obstacles.pushX, obstacles.pushY, obstacles.depth) }

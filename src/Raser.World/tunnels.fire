@@ -155,7 +155,48 @@ namespace Raser {
             // an einem offenen Ende liegt die Fahrbahn auf dem Gelände (Rampe davor); sonst bleibt es ein Ende im Berg
             if (d.startJoined && Math.Abs(d.z[0] - d.ground[0]) > 0.7) { d.startJoined = false }
             if (d.endJoined && Math.Abs(d.z[m - 1] - d.ground[m - 1]) > 0.7) { d.endJoined = false }
+            if (heights != undefined) { Raser.Tunnels.Wings(d, heights) }
             return d
+        }
+
+        // In welche Richtung der Linie an Punkt i ein Portal zeigt (-1 zurück, 1 voraus: dort ist es offen); 0: keins.
+        public static defined float PortalAt(BridgeDeck d, defined int i) {
+            int m = d.z.length
+            if (!Raser.Tunnels.Covered(d.z[i], d.top[i])) { return 0.0 }
+            float dir = 0.0
+            if (i > 0 && !Raser.Tunnels.Covered(d.z[i - 1], d.top[i - 1])) { dir = -1.0 }
+            if (i + 1 < m && !Raser.Tunnels.Covered(d.z[i + 1], d.top[i + 1])) { dir = 1.0 }
+            if (i == 0 && d.startJoined) { dir = -1.0 }
+            if (i == m - 1 && d.endJoined) { dir = 1.0 }
+            return dir
+        }
+
+        // Die Flügelmauern: neben dem Portal, wo der Damm darüber (Raser.GroundPatch) senkrecht zur Straße davor abfällt, je 0,5 m bis der Sprung aufhört
+        // (bis 12 m). Je Stück ax, ay, bx, by, unten a, unten b, oben a, oben b, Richtung nach außen x, y.
+        public static undefined Wings(BridgeDeck d, HeightRaster heights) {
+            d.wings = new List<float>()
+            float p[] = new float[4]
+            for (int i = 0; i < d.z.length; i++) {
+                float dir = Raser.Tunnels.PortalAt(d, i)
+                if (dir == 0.0) { continue }
+                d.PointAt(Math.Min(i * Raser.BridgeDeck.Step, d.length), p)
+                float fx = p[2] * dir
+                float fy = p[3] * dir
+                for (int side = -1; side <= 1; side = side + 2) {
+                    for (float o = d.half; o < d.half + 12.0; o = o + 0.5) {
+                        float ax = p[0] + p[3] * o * side
+                        float ay = p[1] - p[2] * o * side
+                        float bx = p[0] + p[3] * (o + 0.5) * side
+                        float by = p[1] - p[2] * (o + 0.5) * side
+                        float la = heights.At(ax + fx * 0.7, ay + fy * 0.7)
+                        float lb = heights.At(bx + fx * 0.7, by + fy * 0.7)
+                        float ha = heights.At(ax - fx * 0.7, ay - fy * 0.7)
+                        float hb = heights.At(bx - fx * 0.7, by - fy * 0.7)
+                        if (ha - la < 0.4 && hb - lb < 0.4) { break }
+                        foreach (v in [ax, ay, bx, by, la - 0.4, lb - 0.4, ha + 0.05, hb + 0.05, fx, fy]) { d.wings.Add(v) }
+                    }
+                }
+            }
         }
 
         // Die Stützwände der Rampen und offenen Einschnitte einer Kachel für die Fahrphysik (wie Raser.Motorways.Rails: je Stück die Enden und

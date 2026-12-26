@@ -14,9 +14,11 @@ CREATE TABLE IF NOT EXISTS tile (
     mood        text    NOT NULL DEFAULT '',
     sources     text    NOT NULL DEFAULT '',            -- woher die Daten kommen (Zeilen)
     heights     bytea,                                  -- Höhenraster RRH1 (258 x 258, 1 m, Pixelmitten -0,5 .. 256,5)
+    extra       text,                                   -- Tunnel, Tiefgaragen, Schnitte im Gelände, Gewässer, Gebiete der Kachel (JSON, Raser.TileExtra)
     imported_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (x, y)
 );
+ALTER TABLE tile ADD COLUMN IF NOT EXISTS extra text;   -- (Datenbanken von vorher)
 
 CREATE TABLE IF NOT EXISTS building (
     id          bigint  PRIMARY KEY,

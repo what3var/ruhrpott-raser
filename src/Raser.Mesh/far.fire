@@ -27,6 +27,7 @@ namespace Raser {
         public defined int gridN
         public defined int areaHere        // nach SurfaceAt: die Fläche dort (Index in areas; -1: keine oder eine Straße)
         public Dictionary<int, float> areaAngle    // je Fläche (ID) ihre Hauptrichtung (Raser.Geo.Direction)
+        public byte cuts[]                 // die Zellen des Blocks (mit einer Reihe Rand), in denen das Gelände springt (CutCells); undefined: keine
         public defined bool plainCell      // (Fringe) die ganze Zelle hat nur eine Fläche: ihre Säulen nicht einzeln prüfen
 
         construct(Tile tile, defined int seed) {
@@ -112,6 +113,11 @@ namespace Raser {
             if (m < 3) { return }
             float mx = Raser.FarMesher.Mean(qx, m)
             float my = Raser.FarMesher.Mean(qy, m)
+            // zwischen Fahrbahn und Stützwand einer Rampe (Raser.GroundPatch) ist Beton, kein Rasen
+            if (this.tile.heights != undefined && this.tile.heights.patches != undefined && this.tile.heights.PatchSide(mx, my) == 2) {
+                Raser.FarMesher.Poly(part, qx, qy, m, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, Raser.Palette.Concrete, Raser.Material.Concrete!int)
+                return
+            }
             int s = this.SurfaceAt(mx, my, streets)
             this.AlignArea(part, this.areaHere)
             if (!this.natural || this.plainCell || this.areas.Count == 0 || !this.CellMixed(ax, ay, sp)) {
@@ -304,20 +310,32 @@ namespace Raser {
                     }
                 }
             }
+            // die Höhen an den Ecken der Zellen; wo das Gelände springt (Raser.GroundPatch: Stützwände, Portale), wird die Zelle fein geteilt
+            defined float hg[] = new float[nv * nv]
+            for (int j = 0; j <= n; j++) {
+                for (int i = 0; i <= n; i++) { hg[i + j * nv] = this.GroundAt(x0 + i * spacing, y0 + j * spacing) }
+            }
+            this.cuts = this.CutCells(x0, y0, n, spacing)
             for (int j = 0; j < n; j++) {
                 for (int i = 0; i < n; i++) {
-                    if (side > 0 && skip[(i * side / n) + (j * side / n) * side] != 0) {
-                        if (fine != undefined && n == side && n == 64) { this.Fringe(part, field, x0, y0, i, j, fine) }
-                        continue
-                    }
                     float ax = x0 + i * spacing
                     float ay = y0 + j * spacing
                     float bx = ax + spacing
                     float by = ay + spacing
-                    float h0 = this.GroundAt(ax, ay)
-                    float h1 = this.GroundAt(bx, ay)
-                    float h2 = this.GroundAt(bx, by)
-                    float h3 = this.GroundAt(ax, by)
+                    float h0 = hg[i + j * nv]
+                    float h1 = hg[i + 1 + j * nv]
+                    float h2 = hg[i + 1 + (j + 1) * nv]
+                    float h3 = hg[i + (j + 1) * nv]
+                    if (side > 0 && skip[(i * side / n) + (j * side / n) * side] != 0) {
+                        if (fine != undefined && n == side && n == 64) { this.Fringe(part, field, ax, ay, spacing, 4, i, j, n, h0, h1, h2, h3, fine) }
+                        continue
+                    }
+                    if (this.cuts != undefined && this.cuts[(i + 1) + (j + 1) * (n + 2)] != 0) {
+                        int parts = 4
+                        if (spacing > 1.0) { parts = 8 }
+                        this.Fringe(part, field, ax, ay, spacing, parts, i, j, n, h0, h1, h2, h3, undefined)
+                        continue
+                    }
                     float nx = ((h0 + h3) - (h1 + h2)) / (2.0 * spacing)
                     float ny = ((h0 + h1) - (h2 + h3)) / (2.0 * spacing)
                     float len = Math.Sqrt(nx * nx + ny * ny + 1.0)
@@ -342,9 +360,10 @@ namespace Raser {
                         part.ClearBasis()
                         continue
                     }
-                    this.StreetCell(part, field, ax, ay, spacing, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, dg[i + j * nv], dg[i + 1 + j * nv], dg[i + 1 + (j + 1) * nv], dg[i + (j + 1) * nv], Math.Max(Math.Max(wg[i + j * nv], wg[i + 1 + j * nv]), Math.Max(wg[i + 1 + (j + 1) * nv], wg[i + (j + 1) * nv])), pg[i + j * nv], pg[i + 1 + j * nv], pg[i + 1 + (j + 1) * nv], pg[i + (j + 1) * nv], sg[i + j * nv], sg[i + 1 + j * nv], sg[i + 1 + (j + 1) * nv], sg[i + (j + 1) * nv])
+                    this.StreetCell(part, field, ax, ay, spacing, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, dg[i + j * nv], dg[i + 1 + j * nv], dg[i + 1 + (j + 1) * nv], dg[i + (j + 1) * nv], Math.Max(Math.Max(wg[i + j * nv], wg[i + 1 + j * nv]), Math.Max(wg[i + 1 + (j + 1) * nv], wg[i + (j + 1) * nv])), pg[i + j * nv], pg[i + 1 + j * nv], pg[i + 1 + (j + 1) * nv], pg[i + (j + 1) * nv], sg[i + j * nv], sg[i + 1 + j * nv], sg[i + 1 + (j + 1) * nv], sg[i + (j + 1) * nv], Math.Min(Math.Min(wg[i + j * nv], wg[i + 1 + j * nv]), Math.Min(wg[i + 1 + (j + 1) * nv], wg[i + (j + 1) * nv])))
                 }
             }
+            this.Skirts(part, x0, y0, n, spacing, hg, skip, side, fine)
             // Baumscheiben: ein grünes Quadrat um jeden Stamm, der nicht in einem Grünstreifen steht (Raser.Props.TreePit); im Gehweg auf seiner Höhe
             foreach (p in this.tile.data.props) {
                 if (p.kind != "tree") { continue }
@@ -1097,25 +1116,242 @@ namespace Raser {
             }
         }
 
-        // Eine ausgesparte Zelle (80 cm) Säule für Säule (20 cm): glatter Boden mit Fahrbahn, Gehweg und Bordstein überall, wo die Mitte der Säule
-        // nicht in einem Gebäude liegt (um 15 cm nach innen versetzt: die Wand ist 40 cm dick und verdeckt den Rand). Nicht, wo das Gelände abweicht.
-        public undefined Fringe(MeshPart part, StreetField field, defined float x0, defined float y0, defined int i, defined int j, byte fine[]) {
-            for (int v = 0; v < 4; v++) {
-                for (int u = 0; u < 4; u++) {
-                    if (fine[(i * 4 + u) + (j * 4 + v) * 256] == 2) { return }
+        // In welchen Zellen (n x n, dazu eine Reihe rundherum) springt das Gelände (Raser.HeightRaster.PatchSide wechselt)? undefined: in keiner.
+        public byte[] CutCells(defined float x0, defined float y0, defined int n, defined float spacing) {
+            var hr = this.tile.heights
+            if (hr == undefined || !hr.HasPatches(x0 - spacing, y0 - spacing, x0 + (n + 1) * spacing, y0 + (n + 1) * spacing)) { return undefined }
+            byte out[] = new byte[(n + 2) * (n + 2)]
+            int per = Math.Max(1, Math.Ceiling(spacing / 0.8 - 0.001)!int)
+            for (int j = -1; j <= n; j++) {
+                for (int i = -1; i <= n; i++) {
+                    int first = -1
+                    bool mixed = false
+                    for (int v = 0; v <= per && !mixed; v++) {
+                        for (int u = 0; u <= per; u++) {
+                            int s = hr.PatchSide(x0 + (i + u * 1.0 / per) * spacing, y0 + (j + v * 1.0 / per) * spacing)
+                            if (first < 0) { first = s }
+                            if (s != first) {
+                                mixed = true
+                                break
+                            }
+                        }
+                    }
+                    if (mixed) { out[(i + 1) + (j + 1) * (n + 2)] = 1 }
                 }
             }
-            float sp = 0.2
-            this.plainCell = this.areaGrid == undefined || !this.CellMixed(x0 + i * 0.8, y0 + j * 0.8, 0.8)
-            for (int v = 0; v < 4; v++) {
-                for (int u = 0; u < 4; u++) {
-                    float ax = x0 + (i * 4 + u) * sp
-                    float ay = y0 + (j * 4 + v) * sp
-                    if (fine[(i * 4 + u) + (j * 4 + v) * 256] != 0 && this.InBuilding(ax + sp / 2.0, ay + sp / 2.0)) { continue }
-                    float h0 = this.GroundAt(ax, ay)
-                    float h1 = this.GroundAt(ax + sp, ay)
-                    float h2 = this.GroundAt(ax + sp, ay + sp)
-                    float h3 = this.GroundAt(ax, ay + sp)
+            return out
+        }
+
+        // Schürzen: am Rand des Blocks und an Zellen, die als Voxel stehen, eine senkrechte Fläche vom Rand des Geländes nach unten. Nachbarblöcke haben oft
+        // ein gröberes oder feineres Raster (0,8 / 3,2 / 6,4 m): an Kuppen und Böschungen liegen ihre Kanten verschieden hoch, und durch den Spalt sah
+        // man in den Himmel. Nur, wo die Kanten auseinanderlaufen können.
+        public undefined Skirts(MeshPart part, defined float x0, defined float y0, defined int n, defined float spacing, defined float hg[], byte skip[], defined int side, byte fine[]) {
+            int nv = n + 1
+            for (int e = 0; e < 4; e++) {
+                for (int k = 0; k < n; k++) {
+                    int i = k
+                    int j = 0
+                    if (e == 1) { j = n - 1 }
+                    if (e >= 2) {
+                        i = 0
+                        j = k
+                        if (e == 3) { i = n - 1 }
+                    }
+                    if (side > 0 && this.HardCell(skip, side, fine, i, j, n)) { continue }
+                    // die Kante der Zelle am Rand (a, b), nach außen (ox, oy)
+                    int ia = i
+                    int ja = j
+                    int ib = i + 1
+                    int jb = j
+                    float ox = 0.0
+                    float oy = -1.0
+                    if (e == 1) {
+                        ja = j + 1
+                        jb = j + 1
+                        oy = 1.0
+                    }
+                    if (e >= 2) {
+                        ib = i
+                        jb = j + 1
+                        ox = -1.0
+                        oy = 0.0
+                        if (e == 3) {
+                            ia = i + 1
+                            ib = i + 1
+                            ox = 1.0
+                        }
+                    }
+                    float ha = hg[ia + ja * nv]
+                    float hb = hg[ib + jb * nv]
+                    float la = this.EdgeLow(x0, y0, x0 + ia * spacing, y0 + ja * spacing, e >= 2)
+                    float lb = this.EdgeLow(x0, y0, x0 + ib * spacing, y0 + jb * spacing, e >= 2)
+                    // zwischen den Enden einer groben Kante kann das feine Raster tiefer liegen
+                    if (spacing > 1.0) {
+                        for (float t = 0.8; t < spacing - 0.1; t = t + 0.8) {
+                            float px = x0 + ia * spacing
+                            float py = y0 + ja * spacing
+                            if (e >= 2) { py = py + t } else { px = px + t }
+                            float dip = ha + (hb - ha) * t / spacing - this.GroundAt(px, py)
+                            la = Math.Min(la, ha - dip)
+                            lb = Math.Min(lb, hb - dip)
+                        }
+                    }
+                    if (ha - la < 0.015 && hb - lb < 0.015) { continue }
+                    float ax = x0 + ia * spacing
+                    float ay = y0 + ja * spacing
+                    float bx = x0 + ib * spacing
+                    float by = y0 + jb * spacing
+                    int s = this.SurfaceAt((ax + bx) / 2.0 - ox * 0.05, (ay + by) / 2.0 - oy * 0.05)
+                    part.Quad(ax, ay, Math.Min(la, ha) - 0.05, bx, by, Math.Min(lb, hb) - 0.05, bx, by, hb, ax, ay, ha, ox, oy, 0.0, s & 255, s >> 8)
+                }
+            }
+            if (side <= 0 || n != side) { return }
+            for (int j = 0; j < n; j++) {
+                for (int i = 0; i < n; i++) {
+                    if (skip[i + j * side] == 0 || !this.HardCell(skip, side, fine, i, j, n)) { continue }
+                    for (int d = 0; d < 4; d++) {
+                        int oi = i
+                        int oj = j
+                        if (d == 0) { oi = i + 1 }
+                        if (d == 1) { oj = j + 1 }
+                        if (d == 2) { oi = i - 1 }
+                        if (d == 3) { oj = j - 1 }
+                        if (oi < 0 || oj < 0 || oi >= n || oj >= n || this.HardCell(skip, side, fine, oi, oj, n)) { continue }
+                        // die gemeinsame Kante, zur Voxel-Zelle hin
+                        int ia = i
+                        int ja = j
+                        int ib = i
+                        int jb = j + 1
+                        if (d == 0) {
+                            ia = i + 1
+                            ib = i + 1
+                        }
+                        if (d == 1 || d == 3) {
+                            ib = i + 1
+                            jb = j
+                            if (d == 1) {
+                                ja = j + 1
+                                jb = j + 1
+                            }
+                        }
+                        float ax = x0 + ia * spacing
+                        float ay = y0 + ja * spacing
+                        float bx = x0 + ib * spacing
+                        float by = y0 + jb * spacing
+                        float ha = hg[ia + ja * nv]
+                        float hb = hg[ib + jb * nv]
+                        int s = this.SurfaceAt((ax + bx) / 2.0, (ay + by) / 2.0)
+                        part.Quad(ax, ay, ha - 1.5, bx, by, hb - 1.5, bx, by, hb, ax, ay, ha, (i - oi) * 1.0, (j - oj) * 1.0, 0.0, s & 255, s >> 8)
+                    }
+                }
+            }
+        }
+
+        // Steht das Gelände der Zelle als Voxel (Raser.GroundCut: 2)? Ausgesparte Zellen mit nur einem Haus darauf füllt Fringe.
+        public defined bool HardCell(byte skip[], defined int side, byte fine[], defined int i, defined int j, defined int n) {
+            if (skip[(i * side / n) + (j * side / n) * side] == 0) { return false }
+            if (fine == undefined || n != side) { return true }
+            return fine[(i * 4) + (j * 4) * 256] == 2
+        }
+
+        // So tief kann die Kante eines Nachbarblocks am Punkt (x, y) des Blockrands liegen: das Gelände selbst und die Geraden der Raster 0,8, 3,2 und
+        // 6,4 m (ab der Ecke x0, y0 des Blocks); vertical: die Kante läuft nach Norden.
+        public defined float EdgeLow(defined float x0, defined float y0, defined float x, defined float y, defined bool vertical) {
+            float low = this.GroundAt(x, y)
+            float s = x - x0
+            if (vertical) { s = y - y0 }
+            foreach (step in [0.8, 3.2, 6.4]) {
+                float from = Math.Floor(s / step + 0.001) * step
+                float t = (s - from) / step
+                if (t < 0.01) { continue }
+                float a = 0.0
+                float b = 0.0
+                if (vertical) {
+                    a = this.GroundAt(x, y0 + from)
+                    b = this.GroundAt(x, y0 + from + step)
+                } else {
+                    a = this.GroundAt(x0 + from, y)
+                    b = this.GroundAt(x0 + from + step, y)
+                }
+                low = Math.Min(low, a + (b - a) * t)
+            }
+            return low
+        }
+
+        // Die Portale der Tunnel der Kachel (Raser.Tunnels.PortalAt): x, y, Richtung hinaus, halbe Breite.
+        public List<float> portals
+        public List<float> Portals() {
+            if (this.portals != undefined) { return this.portals }
+            var out = new List<float>()
+            foreach (d in Raser.Bridges.Of(this.tile)) {
+                if (!d.tunnel || d.ring != undefined) { continue }
+                float p[] = new float[4]
+                for (int i = 0; i < d.z.length; i++) {
+                    float dir = Raser.Tunnels.PortalAt(d, i)
+                    if (dir == 0.0) { continue }
+                    d.PointAt(Math.Min(i * Raser.BridgeDeck.Step, d.length), p)
+                    foreach (v in [p[0], p[1], p[2] * dir, p[3] * dir, d.half]) { out.Add(v) }
+                }
+            }
+            this.portals = take out
+            return this.portals
+        }
+
+        // Steht ein Teil (Mitte x, y, Kante sp) in der Öffnung eines Portals? Dort springt das Gelände von der Fahrbahn auf die Oberfläche darüber - die
+        // Fläche dazwischen stünde als Wand in der Einfahrt.
+        public defined bool InPortal(defined float x, defined float y, defined float sp) {
+            var ps = this.Portals()
+            for (int k = 0; k + 4 < ps.Count; k = k + 5) {
+                float dx = x - ps[k]
+                float dy = y - ps[k + 1]
+                float out = dx * ps[k + 2] + dy * ps[k + 3]
+                if (out > sp || out < -0.4 - sp) { continue }
+                if (Math.Abs(dx * ps[k + 3] - dy * ps[k + 2]) < ps[k + 4] + sp * 0.5) { return true }
+            }
+            return false
+        }
+
+        // Die Höhe an (x, y) in der Zelle (i, j) mit den Eckhöhen h0 .. h3; (u, v) 0 .. 1 in der Zelle. Ohne Sprung die Fläche der ganzen Zelle (dann passt
+        // der Rand genau an die Nachbarn: ihre Kanten sind Geraden); mit Sprung das Gelände selbst, am Rand zu einer Zelle ohne Sprung wieder die Gerade.
+        public defined float CellHeight(defined int i, defined int j, defined int n, defined float x, defined float y, defined float u, defined float v, defined float h0, defined float h1, defined float h2, defined float h3) {
+            float smooth = (h0 * (1.0 - u) + h1 * u) * (1.0 - v) + (h3 * (1.0 - u) + h2 * u) * v
+            if (this.cuts == undefined) { return smooth }
+            int c = (i + 1) + (j + 1) * (n + 2)
+            if (this.cuts[c] == 0) { return smooth }
+            if (u < 0.001 && this.cuts[c - 1] == 0) { return smooth }
+            if (u > 0.999 && this.cuts[c + 1] == 0) { return smooth }
+            if (v < 0.001 && this.cuts[c - n - 2] == 0) { return smooth }
+            if (v > 0.999 && this.cuts[c + n + 2] == 0) { return smooth }
+            return this.GroundAt(x, y)
+        }
+
+        // Eine Zelle (ax, ay, Kante size) in per x per Teilen: die ausgesparten der nahen Stufe Säule für Säule (20 cm; fine) - glatter Boden mit Fahrbahn,
+        // Gehweg und Bordstein überall, wo die Mitte der Säule nicht in einem Gebäude liegt (um 15 cm nach innen versetzt: die Wand ist 40 cm dick und
+        // verdeckt den Rand), nicht, wo das Gelände abweicht - und die, in denen das Gelände springt (ohne fine).
+        public undefined Fringe(MeshPart part, StreetField field, defined float ax0, defined float ay0, defined float size, defined int per, defined int i, defined int j, defined int n, defined float c0, defined float c1, defined float c2, defined float c3, byte fine[]) {
+            if (fine != undefined) {
+                for (int v = 0; v < 4; v++) {
+                    for (int u = 0; u < 4; u++) {
+                        if (fine[(i * 4 + u) + (j * 4 + v) * 256] == 2) { return }
+                    }
+                }
+            }
+            float sp = size / per
+            this.plainCell = this.areaGrid == undefined || !this.CellMixed(ax0, ay0, size)
+            for (int v = 0; v < per; v++) {
+                for (int u = 0; u < per; u++) {
+                    float ax = ax0 + u * sp
+                    float ay = ay0 + v * sp
+                    if (fine != undefined && fine[(i * 4 + u) + (j * 4 + v) * 256] != 0 && this.InBuilding(ax + sp / 2.0, ay + sp / 2.0)) { continue }
+                    float fu = u * 1.0 / per
+                    float fv = v * 1.0 / per
+                    float gu = (u + 1) * 1.0 / per
+                    float gv = (v + 1) * 1.0 / per
+                    float h0 = this.CellHeight(i, j, n, ax, ay, fu, fv, c0, c1, c2, c3)
+                    float h1 = this.CellHeight(i, j, n, ax + sp, ay, gu, fv, c0, c1, c2, c3)
+                    float h2 = this.CellHeight(i, j, n, ax + sp, ay + sp, gu, gv, c0, c1, c2, c3)
+                    float h3 = this.CellHeight(i, j, n, ax, ay + sp, fu, gv, c0, c1, c2, c3)
+                    if (this.cuts != undefined && Math.Max(Math.Max(h0, h1), Math.Max(h2, h3)) - Math.Min(Math.Min(h0, h1), Math.Min(h2, h3)) > 1.0 && this.InPortal(ax + sp / 2.0, ay + sp / 2.0, sp)) { continue }
                     float nx = ((h0 + h3) - (h1 + h2)) / (2.0 * sp)
                     float ny = ((h0 + h1) - (h2 + h3)) / (2.0 * sp)
                     float len = Math.Sqrt(nx * nx + ny * ny + 1.0)
@@ -1149,7 +1385,7 @@ namespace Raser {
                         pp[c] = field.dp
                         g[c] = field.g
                     }
-                    this.StreetCell(part, field, ax, ay, sp, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, d[0], d[1], d[2], d[3], Math.Max(Math.Max(w[0], w[1]), Math.Max(w[2], w[3])), pp[0], pp[1], pp[2], pp[3], g[0], g[1], g[2], g[3])
+                    this.StreetCell(part, field, ax, ay, sp, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, d[0], d[1], d[2], d[3], Math.Max(Math.Max(w[0], w[1]), Math.Max(w[2], w[3])), pp[0], pp[1], pp[2], pp[3], g[0], g[1], g[2], g[3], Math.Min(Math.Min(w[0], w[1]), Math.Min(w[2], w[3])))
                 }
             }
             this.plainCell = false
@@ -1295,7 +1531,9 @@ namespace Raser {
 
         // vx0, vy0: die Kachel in Voxeln der Welt (für das Fensterraster).
         // Eine Zelle des Geländes mit Fahrbahn (d < 0), Gehweg (0 <= d < w, 15 cm höher) und Rest - geteilt an d = 0 und d = w, mit Bordsteinen.
-        public undefined StreetCell(MeshPart part, StreetField field, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined float d0, defined float d1, defined float d2, defined float d3, defined float w, defined float p0, defined float p1, defined float p2, defined float p3, defined float g0, defined float g1, defined float g2, defined float g3) {
+        // narrow: der schmalste Gehweg an ihren Ecken; ist er schmaler als w (er hört hier auf, z. B. an einer Rampe), bekommt der Gehweg auch am Rand
+        // der Zelle eine Kante - sonst sähe man dort unter ihm hindurch.
+        public undefined StreetCell(MeshPart part, StreetField field, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined float d0, defined float d1, defined float d2, defined float d3, defined float w, defined float p0, defined float p1, defined float p2, defined float p3, defined float g0, defined float g1, defined float g2, defined float g3, defined float narrow) {
             defined float px[8]
             defined float py[8]
             defined float pv[8]
@@ -1363,7 +1601,8 @@ namespace Raser {
                     int l = (k + 1) % m
                     bool front = Math.Abs(qv[k]) < 0.000001 && Math.Abs(qv[l]) < 0.000001
                     bool back = Math.Abs(qv[k] - w) < 0.000001 && Math.Abs(qv[l] - w) < 0.000001
-                    if (!front && !back) { continue }
+                    bool rim = narrow < w - 0.001 && ((Math.Abs(qx[k] - qx[l]) < 0.0001 && (Math.Abs(qx[k] - ax) < 0.0001 || Math.Abs(qx[k] - ax - sp) < 0.0001)) || (Math.Abs(qy[k] - qy[l]) < 0.0001 && (Math.Abs(qy[k] - ay) < 0.0001 || Math.Abs(qy[k] - ay - sp) < 0.0001)))
+                    if (!front && !back && !rim) { continue }
                     float za = Raser.FarMesher.Bilinear(qx[k], qy[k], ax, ay, sp, h0, h1, h2, h3)
                     float zb = Raser.FarMesher.Bilinear(qx[l], qy[l], ax, ay, sp, h0, h1, h2, h3)
                     float ex = qx[l] - qx[k]

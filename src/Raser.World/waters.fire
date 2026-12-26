@@ -1,0 +1,102 @@
+// Raser.World: Gewässer - Teiche, Seen, Becken, Flüsse, Bäche und Gräben mit einem waagerechten Wasserspiegel (Raser.Water, aus dem Import:
+// Raser.TerrainSolver rechnet Spiegel und Bett aus dem ganzen DGM der Region und gräbt das Bett ins Höhenraster).
+//
+// Das Gelände (Raser.HeightRaster) ist das Bett bzw. das Ufer; der Spiegel liegt als eigene Fläche darüber, sichtbar nur, wo er höher ist als das
+// Gelände - so hat jedes Gewässer sein Ufer, ohne dass jemand es zuschneidet. Dieselbe Rechnung (Depth) nehmen Voxelizer, Netz und Fahrphysik.
+#import "raser.core"
+
+namespace Raser {
+    // Ein Gewässer: eine Fläche (ring) oder ein Lauf (points mit width). Der Spiegel: level, bei Läufen je Meter profile (fällt flussabwärts); eine Fläche
+    // mit profile (ein Fluss mit Gefälle) nimmt den Spiegel des nächsten Punkts von points.
+    class Water {
+        public defined int id
+        public string source
+        public string kind              // "pond", "lake", "basin", "pool", "river", "canal", "stream", "ditch"
+        public float ring[]
+        public float points[]
+        public defined float width
+        public defined float level      // m über NHN
+        public float profile[]
+
+        construct() { }
+
+        public defined bool Flows { get { return this.profile != undefined && this.points != undefined && this.points.length >= 4 && this.profile.length > 0 } }
+
+        // Das Rechteck (kachel-lokal wie ring und points).
+        public Box2 Box() {
+            if (this.ring != undefined) { return Raser.Box2.Of(this.ring) }
+            var b = Raser.Box2.Of(this.points)
+            b.Grow(this.width / 2.0)
+            return b
+        }
+
+        // Liegt (x, y) im Gewässer (margin m über den Rand)?
+        public defined bool Covers(defined float x, defined float y, defined float margin = 0.0) {
+            if (this.ring != undefined) {
+                if (Raser.Geo.Inside(this.ring, x, y)) { return true }
+                return margin > 0.0 && Raser.Geo.DistanceToRing(this.ring, x, y) <= margin
+            }
+            return Raser.Geo.DistanceToLine(this.points, x, y) <= this.width / 2.0 + margin
+        }
+
+        // Der Spiegel an (x, y).
+        public defined float LevelAt(defined float x, defined float y) {
+            if (!this.Flows) { return this.level }
+            float best = 1.0e30
+            float at = 0.0
+            float along = 0.0
+            for (int k = 0; k + 3 < this.points.length; k = k + 2) {
+                float ax = this.points[k]
+                float ay = this.points[k + 1]
+                float ex = this.points[k + 2] - ax
+                float ey = this.points[k + 3] - ay
+                float len2 = ex * ex + ey * ey
+                if (len2 <= 0.0) { continue }
+                float len = Math.Sqrt(len2)
+                float t = Math.Clamp(((x - ax) * ex + (y - ay) * ey) / len2, 0.0, 1.0)
+                float dx = ax + ex * t - x
+                float dy = ay + ey * t - y
+                float d = dx * dx + dy * dy
+                if (d < best) {
+                    best = d
+                    at = along + len * t
+                }
+                along = along + len
+            }
+            return this.ProfileAt(at)
+        }
+
+        // Der Spiegel s Meter entlang des Laufs.
+        public defined float ProfileAt(defined float s) {
+            int n = this.profile.length
+            int i = Math.Clamp(Math.Floor(s)!int, 0, n - 1)
+            int j = Math.Min(i + 1, n - 1)
+            float t = Math.Clamp(s - i, 0.0, 1.0)
+            return this.profile[i] * (1.0 - t) + this.profile[j] * t
+        }
+    }
+
+    class Waters {
+        // Der Wasserspiegel an (x, y) (kachel-lokal; der höchste, wo sich Gewässer treffen); undefined: kein Gewässer.
+        public static any LevelAt(Tile tile, defined float x, defined float y) {
+            if (tile == undefined || tile.data == undefined || tile.data.waters == undefined) { return undefined }
+            any best = undefined
+            var boxes = tile.WaterBoxes()
+            for (int i = 0; i < boxes.Count; i++) {
+                if (!boxes[i].Contains(x, y)) { continue }
+                var w = tile.data.waters[i]
+                if (!w.Covers(x, y)) { continue }
+                float l = w.LevelAt(x, y)
+                if (best == undefined || l > best) { best = l }
+            }
+            return best
+        }
+
+        // Wie tief das Wasser an (x, y) steht (m); 0: trocken.
+        public static defined float Depth(Tile tile, defined float x, defined float y) {
+            any l = Raser.Waters.LevelAt(tile, x, y)
+            if (l == undefined || tile.heights == undefined) { return 0.0 }
+            return Math.Max(0.0, l - tile.heights.At(x, y))
+        }
+    }
+}
