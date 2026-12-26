@@ -16,7 +16,7 @@ namespace Raser {
         // Ist eine Fläche dieser Art öffentlicher Raum (ihre Grenzen dürfen natürlich verlaufen)?
         public static defined bool IsPublic(string kind) {
             if (kind == undefined) { return false }
-            return kind == "landuse=grass" || kind == "landuse=forest" || kind == "natural=wood" || kind == "natural=scrub" || kind == "natural=heath" || kind == "natural=water" || kind == "natural=wetland" || kind == "natural=grassland" || kind == "landuse=meadow" || kind == "landuse=village_green" || kind == "landuse=recreation_ground" || kind == "landuse=cemetery" || kind == "leisure=park" || kind == "leisure=garden" || kind == "leisure=playground" || kind == "leisure=pitch" || kind == "place=square" || kind == "highway=pedestrian" || kind == "waterway=riverbank"
+            return kind == "landuse=grass" || kind == "landuse=forest" || kind == "natural=wood" || kind == "natural=scrub" || kind == "natural=heath" || kind == "natural=water" || kind == "natural=wetland" || kind == "natural=embankment" || kind == "natural=cliff" || kind == "natural=sand" || kind == "natural=bare_rock" || kind == "natural=grassland" || kind == "landuse=meadow" || kind == "landuse=village_green" || kind == "landuse=recreation_ground" || kind == "landuse=cemetery" || kind == "leisure=park" || kind == "leisure=garden" || kind == "leisure=playground" || kind == "leisure=pitch" || kind == "place=square" || kind == "highway=pedestrian" || kind == "waterway=riverbank"
         }
 
         // Liegt (x, y) auf einem Grundstück am Haus (bis PlotMargin an einem Grundriss der Kachel)? (Raser.FarMesher prüft dasselbe mit seinen

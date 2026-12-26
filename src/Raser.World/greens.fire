@@ -13,7 +13,8 @@
 // - Sportplatz (leisure=pitch): Tore an den Enden der langen Achse (klein: Basketballkörbe).
 // - Kleingärten (landuse=allotments): Parzellen von 15 m mit Laube, Beeten, Obstbaum und Hecke.
 // - Friedhof (landuse=cemetery): Grabreihen mit Wegen dazwischen, ein paar große Bäume.
-// - Wasser (natural=water): Schilf am Ufer.
+// - Wasser (natural=water): Schilf am Ufer; an Bächen und Gräben (Raser.Water) lockerer.
+// - Böschung (natural=embankment): Büsche, ab und zu ein Baum. Feuchtgebiet (natural=wetland): Schilf in Flecken, ein paar Büsche und Birken.
 namespace Raser {
     class Greens {
         // Ersetzt die bestreuten Props (Quelle "fill:" vom alten Import, "green:") durch die Bepflanzung der Flächen.
@@ -47,7 +48,10 @@ namespace Raser {
                 else if (k == "landuse=allotments") { g.Allotments(a) }
                 else if (k == "landuse=cemetery") { g.Cemetery(a) }
                 else if (k == "natural=water") { g.Shore(a) }
+                else if (k == "natural=embankment") { g.Embankment(a) }
+                else if (k == "natural=wetland") { g.Wetland(a) }
             }
+            if (tile.data.waters != undefined) { foreach (w in tile.data.waters) { if (w.ring == undefined && w.points != undefined && w.kind != "canal") { g.Banks(w) } } }
         }
 
         public Tile tile
@@ -118,12 +122,18 @@ namespace Raser {
             if (x < 0.0 || y < 0.0 || x >= 256.0 || y >= 256.0) { return false }
             if (!Raser.Geo.Inside(a.ring, x, y)) { return false }
             if (edge > 0.0 && Raser.HouseStyle.RingDistance(a.ring, x, y) < edge) { return false }
-            return !this.Occupied(x, y)
+            if (this.Occupied(x, y)) { return false }
+            // nicht im Wasser (Schilf im Feuchtgebiet prüft selbst)
+            return a.kind == "natural=wetland" || Raser.Waters.Depth(this.tile, x, y) < 0.05
         }
 
         public undefined Add(Area a, string kind, defined float x, defined float y, defined float height, string detail, defined float angle, defined int salt) {
+            this.Plant("green:" + a.kind + ":" + a.source, kind, x, y, height, detail, angle, salt)
+        }
+
+        public undefined Plant(string source, string kind, defined float x, defined float y, defined float height = 0.0, string detail = undefined, defined float angle = 0.0, defined int salt = 0) {
             var p = new Raser.Prop()
-            p.source = "green:" + a.kind + ":" + a.source + "/" + kind + "/" + Math.Round((x + this.e0) * 10.0)!int + "_" + Math.Round((y + this.n0) * 10.0)!int + "/" + salt
+            p.source = source + "/" + kind + "/" + Math.Round((x + this.e0) * 10.0)!int + "_" + Math.Round((y + this.n0) * 10.0)!int + "/" + salt
             p.id = Raser.Ids.Stable(Raser.IdKind.Prop, p.source)
             // (Kopien: kind und detail kommen oft aus lokalen Arrays, die mit ihrem Block enden)
             p.kind = copy kind
@@ -220,6 +230,54 @@ namespace Raser {
                 if (!this.Room(a, x, y, 0.0)) { continue }
                 float r = Raser.Greens.Rand(ix, iy, 112)
                 if (r < 0.06) { this.Add(a, "tree", x, y, 10.0, "birke", 0.0, 0) } else if (r < 0.65) { this.Add(a, "bush", x, y, 0.0, undefined, 0.0, 0) }
+            }
+        }
+
+        // Böschung: lockere Büsche auf dem Hang, selten ein Baum.
+        public undefined Embankment(Area a) {
+            var cells = this.Grid(a, 3.0, 0.35, 211)
+            for (int k = 0; k + 3 < cells.Count; k = k + 4) {
+                int ix = Math.Round(cells[k])!int
+                int iy = Math.Round(cells[k + 1])!int
+                float r = Raser.Greens.Rand(ix, iy, 212)
+                if (r > 0.45 || !this.Room(a, cells[k + 2], cells[k + 3], 0.0)) { continue }
+                if (r < 0.03) { this.Add(a, "tree", cells[k + 2], cells[k + 3], 9.0, "birke", 0.0, 0) } else { this.Add(a, "bush", cells[k + 2], cells[k + 3], 0.0, undefined, 0.0, 0) }
+            }
+        }
+
+        // Feuchtgebiet: Schilf in Flecken von 8 m, dazwischen Büsche und einzelne Birken.
+        public undefined Wetland(Area a) {
+            var cells = this.Grid(a, 1.6, 0.35, 221)
+            for (int k = 0; k + 3 < cells.Count; k = k + 4) {
+                int ix = Math.Round(cells[k])!int
+                int iy = Math.Round(cells[k + 1])!int
+                float x = cells[k + 2]
+                float y = cells[k + 3]
+                float r = Raser.Greens.Rand(ix, iy, 222)
+                bool thick = Raser.Greens.Noise(x + this.e0, y + this.n0, 8.0, 223) > 0.5
+                string kind = undefined
+                if (thick && r < 0.7) { kind = "reed" }
+                if (!thick && r < 0.06) { kind = "bush" }
+                if (!thick && r > 0.99) { kind = "tree" }
+                if (kind == undefined || !this.Room(a, x, y, 0.0) || Raser.Waters.Depth(this.tile, x, y) > 0.4) { continue }
+                if (kind == "tree") { this.Add(a, kind, x, y, 9.0, "birke", 0.0, 0) } else { this.Add(a, kind, x, y, 0.0, undefined, 0.0, 0) }
+            }
+        }
+
+        // Die Ufer eines Bachs oder Grabens: Schilf alle 2 m, auf beiden Seiten verschieden, nicht überall.
+        public undefined Banks(Water w) {
+            var line = Raser.Tunnels.Line(w.points)
+            float p[] = new float[4]
+            for (float s = 1.0; s < line.length; s = s + 2.0) {
+                line.PointAt(s, p)
+                for (int side = -1; side <= 1; side = side + 2) {
+                    float x = p[0] + p[3] * (w.width / 2.0 + 0.4) * side
+                    float y = p[1] - p[2] * (w.width / 2.0 + 0.4) * side
+                    if (x < 0.0 || y < 0.0 || x >= 256.0 || y >= 256.0) { continue }
+                    int seed = Math.Round((x + this.e0) * 3.0)!int * 7919 + Math.Round((y + this.n0) * 3.0)!int
+                    if (Raser.Greens.Rand(seed, 0, 231) > 0.3 || this.Occupied(x, y)) { continue }
+                    this.Plant("green:" + w.source, "reed", x, y)
+                }
             }
         }
 
@@ -361,9 +419,14 @@ namespace Raser {
         // Spielplatz: bis zu vier Spielgeräte im Raster von 4,5 m (mit 1,5 m zum Rand), am Rand eine Bank.
         public undefined Playground(Area a) {
             string kinds[] = ["sandbox", "swing", "slide", "climber", "swing", "slide"]
+            // stehen in OSM schon Geräte, keine erfundenen dazu
+            bool own = false
+            foreach (p in this.tile.data.props) {
+                if ((p.kind == "sandbox" || p.kind == "swing" || p.kind == "slide" || p.kind == "climber") && !p.source.StartsWith("green:") && Raser.Geo.Inside(a.ring, p.x, p.y)) { own = true }
+            }
             var cells = this.Grid(a, 4.5, 0.1, 161)
             int placed = 0
-            for (int k = 0; k + 3 < cells.Count && placed < 5; k = k + 4) {
+            for (int k = 0; k + 3 < cells.Count && placed < 5 && !own; k = k + 4) {
                 int ix = Math.Round(cells[k])!int
                 int iy = Math.Round(cells[k + 1])!int
                 float x = cells[k + 2]
