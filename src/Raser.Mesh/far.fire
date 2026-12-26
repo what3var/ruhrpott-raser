@@ -1152,15 +1152,51 @@ namespace Raser {
 
         // Liegt der Punkt in einem Gebäude (Grundriss 15 cm nach innen versetzt)?
         public defined bool InBuilding(defined float x, defined float y) {
-            if (this.inner == undefined) {
-                this.inner = new List<float[]>()
-                foreach (m in this.models) { this.inner.Add(Raser.Geo.Offset(m.building.footprint, -0.15)) }
-            }
+            this.Shrink()
             for (int k = 0; k < this.models.Count; k++) {
-                if (!this.models[k].box.Contains(x, y)) { continue }
-                if (Raser.Geo.Inside(this.inner[k], x, y)) { return true }
+                if (this.Under(k, x, y)) { return true }
             }
             return false
+        }
+
+        public undefined Shrink() {
+            if (this.inner != undefined) { return }
+            this.inner = new List<float[]>()
+            foreach (m in this.models) { this.inner.Add(Raser.Geo.Offset(m.building.footprint, -0.15)) }
+        }
+
+        // Liegt der Punkt im Gebäude k, dort, wo es den Boden verdeckt? Unter einem Dach auf Stützen und in einer Durchfahrt läuft der Boden durch.
+        public defined bool Under(defined int k, defined float x, defined float y) {
+            var m = this.models[k]
+            if (m.canopy || !m.box.Contains(x, y)) { return false }
+            if (!Raser.Geo.Inside(this.inner[k], x, y)) { return false }
+            if (m.facade == undefined) { Raser.Voxelizer.PlanFacade(m, this.tile.data.roads) }
+            for (int q = 0; q + 6 < m.passages.Count; q = q + 7) {
+                if (Raser.Voxelizer.PassageDistance(m.passages, q, x, y) < m.passages[q + 4] + 0.25) { return false }
+            }
+            return true
+        }
+
+        // Merkt in marks (4096, x + 64 y) die Säulen der Chunk-Säule mit der Südwest-Ecke (ox, oy; kachel-lokal), über denen ein Gebäude steht.
+        public defined bool MarkBuildings(byte marks[], defined float ox, defined float oy) {
+            this.Shrink()
+            bool any = false
+            for (int k = 0; k < this.models.Count; k++) {
+                var b = this.models[k].box
+                if (!b.Overlaps(ox, oy, ox + 12.8, oy + 12.8)) { continue }
+                int x0 = Math.Max(0, Math.Floor((b.minX - ox) / 0.2)!int)
+                int x1 = Math.Min(63, Math.Floor((b.maxX - ox) / 0.2)!int)
+                int y0 = Math.Max(0, Math.Floor((b.minY - oy) / 0.2)!int)
+                int y1 = Math.Min(63, Math.Floor((b.maxY - oy) / 0.2)!int)
+                for (int y = y0; y <= y1; y++) {
+                    for (int x = x0; x <= x1; x++) {
+                        if (marks[x + y * 64] != 0 || !this.Under(k, ox + x * 0.2 + 0.1, oy + y * 0.2 + 0.1)) { continue }
+                        marks[x + y * 64] = 1
+                        any = true
+                    }
+                }
+            }
+            return any
         }
 
         // Eine Baumscheibe: ein Quadrat (Kantenlänge 2 x TreePit), ausgerichtet an der nächsten Straße oder dem nächsten Weg, innen Gras knapp über

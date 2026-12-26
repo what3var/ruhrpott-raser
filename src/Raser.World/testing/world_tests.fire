@@ -1247,3 +1247,202 @@ class GreensTests {
         foreach (sp in ["buche", "eiche", "birke", "ahorn", "kiefer", "fichte"]) { Testing.Assert.IsTrue(Raser.Props.Make("tree", 14.0, 2, 0.0, sp).sz > 50) }
     }
 }
+
+// Das eigene Gitter je Gebäudekomplex (Raser.Frames).
+class FrameTests {
+    // Ein Haus a x b m, um grad gedreht, die erste Ecke bei (x, y).
+    public static Raser.Building House(defined int id, defined float x, defined float y, defined float a, defined float b, defined float grad) {
+        float w = grad * Math.PI / 180.0
+        float c = Math.Cos(w)
+        float s = Math.Sin(w)
+        var h = new Raser.Building()
+        h.id = id
+        h.source = "test:" + id
+        float ring[] = [x, y, x + a * c, y + a * s, x + a * c - b * s, y + a * s + b * c, x - b * s, y + b * c]
+        h.footprint = ring
+        h.ground = 50.0
+        h.eaves = 56.0
+        h.ridge = 56.0
+        h.roofType = Raser.RoofType.Flat
+        h.wall = Raser.Material.Brick
+        h.wallColor = Raser.Palette.Brick
+        h.roof = Raser.Material.RoofTiles
+        h.roofColor = Raser.Palette.RoofTiles
+        return h
+    }
+
+    public static Raser.Voxelizer Framed(List<Raser.Building> houses) {
+        var tile = new Raser.Tile(new Raser.TileKey(1473, 22292))
+        tile.heights = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+        while (houses.Count > 0) { tile.data.buildings.Add(houses.TakeAt(0)) }
+        var v = new Raser.Voxelizer(take tile, undefined, 1)
+        var ids = new List<int>()
+        var rings = new List<float[]>()
+        Raser.Frames.Collect(v.tile.data, 0.0, 0.0, ids, rings, new HashSet<int>())
+        v.PlanFrames(ids, rings, ids.Count)
+        return v
+    }
+
+    [Test "Ein schräg stehendes Haus: sein Gitter liegt an den Wänden, kein Voxel ist geschnitten"]
+    public undefined Aligned() {
+        foreach (grad in [0.0, 13.0, 27.0, 45.0, 71.5, 118.0]) {
+            var houses = new List<Raser.Building>()
+            houses.Add(House(7, 100.0, 120.0, 8.0, 6.0, grad))
+            var v = Framed(houses)
+            Testing.Assert.AreEqual(1, v.frames.Count)
+            var f = v.frames[0]
+            float want = grad - Math.Floor(grad / 90.0) * 90.0
+            float off = f.entry.angle * 180.0 / Math.PI - want
+            off = off - Math.Round(off / 90.0) * 90.0
+            Testing.Assert.IsTrue(Math.Abs(off) < 0.01, "Winkel " + grad + ": " + f.entry.angle * 180.0 / Math.PI)
+            var plan = v.Plan(0, 0, f)
+            int columns = 0
+            int cuts = 0
+            for (int c = 0; c < 4096; c++) {
+                if (plan.kind[c] != 1) { continue }
+                columns++
+                if (plan.planShape[c] != 0) { cuts++ }
+            }
+            // 8 x 6 m = 40 x 30 Säulen
+            Testing.Assert.AreEqual(1200, columns, "Säulen bei " + grad)
+            Testing.Assert.AreEqual(0, cuts, "Schnitte bei " + grad)
+        }
+    }
+
+    [Test "Berühren sich Häuser, teilen sie ein Gitter - nach der Richtung der meisten Wände; allein stehende haben ihr eigenes"]
+    public undefined Complexes() {
+        var houses = new List<Raser.Building>()
+        float w = 20.0 * Math.PI / 180.0
+        houses.Add(House(1, 50.0, 50.0, 12.0, 10.0, 20.0))
+        houses.Add(House(2, 50.0 + 12.0 * Math.Cos(w), 50.0 + 12.0 * Math.Sin(w), 12.0, 10.0, 20.0))
+        // ein kleiner Anbau mit anderer Richtung an der Ecke des ersten
+        houses.Add(House(3, 50.0, 50.0, 3.0, 3.0, 190.0))
+        houses.Add(House(4, 150.0, 150.0, 10.0, 8.0, 65.0))
+        var v = Framed(houses)
+        Testing.Assert.AreEqual(2, v.frames.Count)
+        Testing.Assert.AreEqual(3, v.frames[0].entry.buildings.Count)
+        Testing.Assert.IsTrue(Math.Abs(v.frames[0].entry.angle * 180.0 / Math.PI - 20.0) < 0.5, "Winkel " + v.frames[0].entry.angle)
+        Testing.Assert.IsTrue(Math.Abs(v.frames[1].entry.angle * 180.0 / Math.PI - 65.0) < 0.01)
+        // die Chunks der Welt enthalten dort nur Gelände
+        var world = v.Plan(1473 * 20 + 4, 22292 * 20 + 4)
+        for (int c = 0; c < 4096; c++) { Testing.Assert.AreEqual(0, world.kind[c]) }
+    }
+
+    [Test "Ein Komplex über der Kachelgrenze bekommt in beiden Kacheln dasselbe Gitter"]
+    public undefined AcrossTiles() {
+        var left = new List<Raser.Building>()
+        left.Add(House(1, 240.0, 50.0, 14.0, 10.0, 12.0))
+        float w = 12.0 * Math.PI / 180.0
+        float x2 = 240.0 + 14.0 * Math.Cos(w)
+        float y2 = 50.0 + 14.0 * Math.Sin(w)
+        var data = new Raser.TileData()
+        data.buildings = new List<Raser.Building>()
+        data.buildings.Add(House(1, 240.0, 50.0, 14.0, 10.0, 12.0))
+        var next = new Raser.TileData()
+        next.buildings = new List<Raser.Building>()
+        next.buildings.Add(House(2, x2 - 256.0, y2, 9.0, 10.0, 12.0))
+        var ids = new List<int>()
+        var rings = new List<float[]>()
+        var seen = new HashSet<int>()
+        Raser.Frames.Collect(data, 0.0, 0.0, ids, rings, seen)
+        Raser.Frames.Collect(next, 256.0, 0.0, ids, rings, seen)
+        var a = Raser.Frames.Of(ids, rings, 1, 1000.0, 2000.0)
+        var ids2 = new List<int>()
+        var rings2 = new List<float[]>()
+        var seen2 = new HashSet<int>()
+        Raser.Frames.Collect(next, 0.0, 0.0, ids2, rings2, seen2)
+        Raser.Frames.Collect(data, -256.0, 0.0, ids2, rings2, seen2)
+        var b = Raser.Frames.Of(ids2, rings2, 1, 1256.0, 2000.0)
+        Testing.Assert.AreEqual(a[0].id, b[0].id)
+        Testing.Assert.IsTrue(Math.Abs(a[0].angle - b[0].angle) < 0.0000001)
+        Testing.Assert.IsTrue(Math.Abs(a[0].e - b[0].e) < 0.00001 && Math.Abs(a[0].n - b[0].n) < 0.00001)
+    }
+}
+
+// Grundstücke drehen (Raser.Plots).
+class PlotTests {
+    // Eine Welt mit einem freistehenden Haus, einer Zeile aus zwei Häusern und einer Straße im Süden.
+    public static Raser.FileTileStore Store() {
+        string root = IO.Path.Combine(IO.Path.GetTempPath(), "raser_plots_" + DateTime.Now.Ticks)
+        var store = new Raser.FileTileStore(root)
+        var tile = new Raser.Tile(new Raser.TileKey(1473, 22292))
+        tile.heights = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+        tile.data.buildings.Add(FrameTests.House(1, 100.0, 100.0, 10.0, 8.0, 0.0))
+        tile.data.buildings.Add(FrameTests.House(2, 150.0, 100.0, 10.0, 8.0, 0.0))
+        tile.data.buildings.Add(FrameTests.House(3, 160.0, 100.0, 10.0, 8.0, 0.0))
+        // ein Nachbar 1 m östlich vom ersten
+        tile.data.buildings.Add(FrameTests.House(4, 111.0, 100.0, 6.0, 8.0, 0.0))
+        var r = new Raser.Road()
+        r.id = 9
+        r.source = "osm:way/9"
+        r.kind = "highway=residential"
+        r.points = [50.0, 80.0, 200.0, 80.0]
+        r.width = 6.0
+        r.surface = Raser.Material.Asphalt
+        tile.data.roads.Add(take r)
+        store.Save(tile)
+        return store
+    }
+
+    public static Raser.PlotSite Site(Raser.FileTileStore store, string source) {
+        var sources = new List<string>()
+        sources.Add(source)
+        return Raser.PlotSite.Of(store, new Raser.TileKey(1473, 22292), sources)
+    }
+
+    [Test "Drehen geht, soweit es den Nachbarn nicht trifft; ein Haus in der Zeile sitzt fest"]
+    public undefined Range() {
+        var store = Store()
+        var free = Site(store, "test:1")
+        // Haus 10 x 8 m um seine Mitte, der Nachbar 6 m weiter: 5 cos w + 4 sin w <= 6 geht bis 18°, die Ecke trifft ab dort
+        float left = free.Free(1)
+        Testing.Assert.IsTrue(left >= 17.0 && left <= 20.0, "frei " + left)
+        Testing.Assert.IsTrue(Math.Abs(free.Free(-1) - left) < 0.6)
+        Testing.Assert.AreEqual("trifft ein Nachbargebäude", free.Blocked(35.0))
+        var row = Site(store, "test:2")
+        Testing.Assert.IsTrue(row.Free(1) < 1.1, "Zeile " + row.Free(1))
+        // die Grundstücksgrenze eng um das Haus: kaum Spiel
+        float plot[] = [99.5, 99.5, 110.5, 99.5, 110.5, 108.5, 99.5, 108.5]
+        Testing.Assert.IsTrue(free.Free(1, plot) < 10.0)
+        Testing.Assert.AreEqual("ragt über die Grundstücksgrenze", free.Blocked(15.0, plot))
+    }
+
+    [Test "Auf die Straße darf es nicht ragen"]
+    public undefined RoadBlocks() {
+        var store = Store()
+        var rings = new List<float[]>()
+        rings.Add([100.0, 78.0, 110.0, 78.0, 110.0, 86.0, 100.0, 86.0])
+        var before = new List<float[]>()
+        before.Add([100.0, 90.0, 110.0, 90.0, 110.0, 98.0, 100.0, 98.0])
+        var tile = store.Load(new Raser.TileKey(1473, 22292))
+        var none = new List<float[]>()
+        Testing.Assert.IsTrue(Raser.Plots.Blocked(rings, before, none, tile.data.roads).StartsWith("ragt auf eine Straße"))
+        Testing.Assert.IsTrue(Raser.Plots.Blocked(before, before, none, tile.data.roads) == undefined)
+        // stand es vorher schon darauf (Durchfahrt), stört die Straße nicht
+        Testing.Assert.IsTrue(Raser.Plots.Blocked(rings, rings, none, tile.data.roads) == undefined)
+    }
+
+    [Test "Gedreht, gespeichert, geladen: Haus und Voxelgitter stehen schräg, die Kachel ist veraltet; 0 Grad nimmt es zurück"]
+    public undefined TurnAndBack() {
+        var store = Store()
+        var key = new Raser.TileKey(1473, 22292)
+        var before = store.Load(key)
+        int hash = before.DataHash()
+        Testing.Assert.IsTrue(store.Turn(Site(store, "test:1"), 40.0) != undefined)
+        Testing.Assert.IsFalse(IO.File.Exists(IO.Path.Combine(store.root, "plots.json")))
+        Testing.Assert.IsTrue(store.Turn(Site(store, "test:1"), 12.0) == undefined)
+        // ein zweiter Speicher (Server, Worker) liest dieselbe Datei
+        var other = new Raser.FileTileStore(store.root)
+        var turned = other.Load(key)
+        Testing.Assert.IsTrue(turned.DataHash() != hash)
+        float w = Raser.Geo.Direction(turned.data.buildings[0].footprint) * 180.0 / Math.PI
+        Testing.Assert.IsTrue(Math.Abs(w - 12.0) < 0.01, "Winkel " + w)
+        // von hier aus gerechnet: noch einmal 12 heißt stehen bleiben, nicht weiterdrehen
+        Testing.Assert.IsTrue(other.Turn(Site(other, "test:1"), 12.0) == undefined)
+        Testing.Assert.AreEqual(1, other.Plots().turns.Count)
+        Testing.Assert.IsTrue(other.Turn(Site(other, "test:1"), 0.0) == undefined)
+        Testing.Assert.AreEqual(0, other.Plots().turns.Count)
+        Testing.Assert.AreEqual(hash, other.Load(key).DataHash())
+        IO.Directory.Delete(store.root, true)
+    }
+}

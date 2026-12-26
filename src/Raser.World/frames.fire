@@ -1,0 +1,216 @@
+// Raser.World: das eigene Voxelgitter je Gebäudekomplex.
+//
+// Das Gelände liegt im Weltgitter (Ost, Nord), Häuser stehen aber selten danach. Jeder Komplex - ein freistehendes Haus oder alle, die sich
+// berühren - bekommt deshalb ein eigenes Gitter, gedreht in die Richtung, in der die meisten seiner Wände liegen (Raser.Geo.MainAngle), und so
+// verschoben, dass seine äußersten Wände auf Gitterlinien liegen: Wände, Stützen, Decken und Dachkanten laufen ohne Stufen durch, und die Schatten
+// werden glatt. Was im Komplex trotzdem schief steht (andere Winkel, Rundungen), bekommt weiter die Schnitte mit Versatz (Raser.Plan.Cut), Fenster,
+// Türen und Bögen bleiben eingehängte Elemente in der Wand (Raser.Facade).
+//
+// Gespeichert werden seine Chunks neben denen der Kachel ("<id>_x_y_z.rrc", im Manifest unter frames); vernetzt werden sie im eigenen Gitter und
+// dann in die Welt gedreht (Raser.FrameMesher). Ein Komplex über der Kachelgrenze liegt in jeder Kachel, die er berührt, mit demselben Gitter: sein
+// Winkel kommt aus allen seinen Gebäuden, auch denen der Nachbarkacheln; jeder Block zeichnet nur, was in ihm liegt.
+#import "raser.core"
+
+namespace Raser {
+    // Ein Gitter im Manifest der Kachel.
+    class FrameEntry {
+        public string id                 // aus der kleinsten Gebäude-ID des Komplexes
+        public defined float angle       // Drehung der x-Achse gegen Ost (Bogenmaß, gegen den Uhrzeigersinn)
+        public defined float e           // der Ursprung (Ost, Nord in m)
+        public defined float n
+        public List<int> buildings       // die Gebäude dieser Kachel darin
+        public List<string> keys         // seine Chunks ("x_y_z" im eigenen Gitter)
+
+        construct() {
+            this.buildings = new List<int>()
+            this.keys = new List<string>()
+        }
+    }
+
+    // Ein Gitter, wie der Voxelizer und der Mesher damit rechnen: u, v im Gitter (m), x, y kachel-lokal. Ohne Drehung und Ursprung: das Weltgitter.
+    class Frame {
+        public FrameEntry entry
+        public defined float ox
+        public defined float oy
+        public defined float cos
+        public defined float sin
+        public List<RoofModel> models    // seine Gebäude, dazu ihre Grundrisse, Dachüberstände und Kästen im Gitter
+        public List<float[]> rings
+        public List<float[]> eaves       // (undefined: ohne Überstand)
+        public List<Box2> boxes
+
+        construct() {
+            this.cos = 1.0
+            this.sin = 0.0
+            this.models = new List<RoofModel>()
+            this.rings = new List<float[]>()
+            this.eaves = new List<float[]>()
+            this.boxes = new List<Box2>()
+        }
+
+        public static Frame Of(FrameEntry entry, defined float east, defined float north) {
+            var f = new Raser.Frame()
+            f.entry = entry
+            f.cos = Math.Cos(entry.angle)
+            f.sin = Math.Sin(entry.angle)
+            f.ox = entry.e - east
+            f.oy = entry.n - north
+            return f
+        }
+
+        public defined float X(defined float u, defined float v) { return this.ox + u * this.cos - v * this.sin }
+        public defined float Y(defined float u, defined float v) { return this.oy + u * this.sin + v * this.cos }
+        public defined float U(defined float x, defined float y) { return (x - this.ox) * this.cos + (y - this.oy) * this.sin }
+        public defined float V(defined float x, defined float y) { return -(x - this.ox) * this.sin + (y - this.oy) * this.cos }
+
+        public float[] Ring(float ring[]) {
+            float out[] = new float[ring.length]
+            for (int k = 0; k + 1 < ring.length; k = k + 2) {
+                out[k] = this.U(ring[k], ring[k + 1])
+                out[k + 1] = this.V(ring[k], ring[k + 1])
+            }
+            return out
+        }
+
+        public undefined Add(RoofModel m) {
+            this.models.Add(m)
+            var ring = this.Ring(m.building.footprint)
+            this.boxes.Add(Raser.Box2.Of(ring))
+            this.rings.Add(take ring)
+            if (m.eaveRing == undefined) { this.eaves.Add(undefined) } else { this.eaves.Add(this.Ring(m.eaveRing)) }
+        }
+
+        // Berührt die Chunk-Säule (cx, cy) des Gitters das Rechteck (kachel-lokal)? Großzügig: über den Umkreis der Säule.
+        public defined bool Touches(defined int cx, defined int cy, defined float minX, defined float minY, defined float maxX, defined float maxY) {
+            float u = (cx + 0.5) * 12.8
+            float v = (cy + 0.5) * 12.8
+            float x = this.X(u, v)
+            float y = this.Y(u, v)
+            float dx = Math.Max(Math.Max(minX - x, x - maxX), 0.0)
+            float dy = Math.Max(Math.Max(minY - y, y - maxY), 0.0)
+            return dx * dx + dy * dy < 9.06 * 9.06
+        }
+    }
+
+    // Findet die Komplexe einer Kachel und ihre Gitter.
+    class Frames {
+        public static readonly defined float Near = 0.12       // so nah gelten zwei Gebäude als verbunden (m)
+        // so weit liegt der Ursprung vor der ersten Wand (m): Platz für Dachüberstand und Stufen, ein Vielfaches der Voxel
+        public static readonly defined float Margin = 1.4
+
+        // Die Gebäude der Kachel und ihrer Nachbarn sammeln (kachel-lokal), dann Of. ids, rings: je Gebäude; ein Gebäude zählt einmal.
+        public static undefined Collect(TileData data, defined float dx, defined float dy, List<int> ids, List<float[]> rings, HashSet<int> seen) {
+            foreach (b in data.buildings) {
+                if (b.footprint == undefined || b.footprint.length < 6 || b.ridge <= b.ground || seen.Contains(b.id)) { continue }
+                seen.Add(b.id)
+                float ring[] = new float[b.footprint.length]
+                for (int k = 0; k + 1 < ring.length; k = k + 2) {
+                    ring[k] = b.footprint[k] + dx
+                    ring[k + 1] = b.footprint[k + 1] + dy
+                }
+                ids.Add(b.id)
+                rings.Add(take ring)
+            }
+        }
+
+        // Je Komplex mit einem der ersten `own` Gebäude ein Gitter. east, north: die Südwest-Ecke der Kachel.
+        public static List<FrameEntry> Of(List<int> ids, List<float[]> rings, defined int own, defined float east, defined float north) {
+            var result = new List<FrameEntry>()
+            int n = ids.Count
+            var boxes = new List<Box2>()
+            for (int i = 0; i < n; i++) {
+                var box = Raser.Box2.Of(rings[i])
+                box.Grow(Raser.Frames.Near)
+                boxes.Add(take box)
+            }
+            defined bool done[n]
+            for (int first = 0; first < own; first++) {
+                if (done[first]) { continue }
+                done[first] = true
+                var members = new List<int>()
+                members.Add(first)
+                for (int at = 0; at < members.Count; at++) {
+                    int i = members[at]
+                    var a = boxes[i]
+                    for (int j = 0; j < n; j++) {
+                        if (done[j]) { continue }
+                        if (!boxes[j].Overlaps(a.minX, a.minY, a.maxX, a.maxY)) { continue }
+                        if (!Raser.Frames.Touch(rings[i], rings[j])) { continue }
+                        done[j] = true
+                        members.Add(j)
+                    }
+                }
+                var entry = new FrameEntry()
+                int low = ids[first]
+                var edges = new List<float>()
+                // in fester Reihenfolge (nach der ID): jede Kachel rechnet dasselbe
+                var order = new List<int>()
+                foreach (i in members) { order.Add(ids[i]) }
+                order.Sort()
+                foreach (id in order) { Raser.Geo.AddEdges(rings[ids.IndexOf(id)], edges) }
+                foreach (i in members) {
+                    if (ids[i] < low) { low = ids[i] }
+                    if (i < own) { entry.buildings.Add(ids[i]) }
+                }
+                entry.id = Raser.Fnv.Hex(low)
+                entry.angle = Raser.Geo.MainAngle(edges)
+                float c = Math.Cos(entry.angle)
+                float s = Math.Sin(entry.angle)
+                float u0 = 1.0e30
+                float v0 = 1.0e30
+                foreach (i in members) {
+                    float r[] = rings[i]
+                    for (int k = 0; k + 1 < r.length; k = k + 2) {
+                        float x = r[k] + east
+                        float y = r[k + 1] + north
+                        u0 = Math.Min(u0, x * c + y * s)
+                        v0 = Math.Min(v0, -x * s + y * c)
+                    }
+                }
+                u0 = u0 - Raser.Frames.Margin
+                v0 = v0 - Raser.Frames.Margin
+                entry.e = u0 * c - v0 * s
+                entry.n = u0 * s + v0 * c
+                result.Add(take entry)
+            }
+            return result
+        }
+
+        // Berühren sich zwei Grundrisse: eine Ecke des einen an der Wand oder im Inneren des anderen, oder Wände, die sich kreuzen.
+        public static defined bool Touch(float a[], float b[]) {
+            return Raser.Frames.Corner(a, b) || Raser.Frames.Corner(b, a) || Raser.Frames.Cross(a, b)
+        }
+
+        public static defined bool Corner(float a[], float b[]) {
+            for (int k = 0; k + 1 < a.length; k = k + 2) {
+                if (Raser.Geo.DistanceToRing(b, a[k], a[k + 1]) < Raser.Frames.Near || Raser.Geo.Inside(b, a[k], a[k + 1])) { return true }
+            }
+            return false
+        }
+
+        public static defined bool Cross(float a[], float b[]) {
+            int n = a.length / 2
+            int m = b.length / 2
+            for (int i = 0; i < n; i++) {
+                int i2 = (i + 1) % n
+                float ax = a[i * 2]
+                float ay = a[i * 2 + 1]
+                float ex = a[i2 * 2] - ax
+                float ey = a[i2 * 2 + 1] - ay
+                for (int j = 0; j < m; j++) {
+                    int j2 = (j + 1) % m
+                    float cx = b[j * 2] - ax
+                    float cy = b[j * 2 + 1] - ay
+                    float fx = b[j2 * 2] - b[j * 2]
+                    float fy = b[j2 * 2 + 1] - b[j * 2 + 1]
+                    float den = ex * fy - ey * fx
+                    if (Math.Abs(den) < 0.0000001) { continue }
+                    float t = (cx * fy - cy * fx) / den
+                    float u = (cx * ey - cy * ex) / den
+                    if (t > 0.0 && t < 1.0 && u > 0.0 && u < 1.0) { return true }
+                }
+            }
+            return false
+        }
+    }
+}

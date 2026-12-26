@@ -1,0 +1,186 @@
+// Raser.Mesh: die Gebäude aus ihren eigenen Gittern (Raser.Frames). Die Chunks eines Gitters werden darin vernetzt wie die der Welt (Greedy
+// Meshing, Schnitte im Grundriss), dann in die Welt gedreht und am Rand des Blocks geschnitten: jeder Block zeichnet genau das Stück, das in ihm
+// liegt. Die Muster (Ziegel, Platten) kommen aus der Lage im Gitter, laufen also mit der Wand.
+#import "raser.core"
+#import "raser.world"
+
+namespace Raser {
+    class FrameMesher {
+        public Raser.FileTileStore store
+        public Dictionary<string, Raser.Chunk> chunks               // "<kachel>/<gitter>_x_y_z"
+        public Dictionary<string, Raser.ChunkManifest> manifests
+
+        construct(Raser.FileTileStore store) {
+            this.store = store
+            this.chunks = new Dictionary<string, Raser.Chunk>()
+            this.manifests = new Dictionary<string, Raser.ChunkManifest>()
+        }
+
+        public defined int Cached { get { return this.chunks.Count } }
+
+        public undefined Forget() {
+            this.chunks.Clear()
+            this.manifests.Clear()
+        }
+
+        public Raser.ChunkManifest ManifestOf(Raser.TileKey tile) {
+            string name = tile.ToString()
+            if (this.manifests.ContainsKey(name)) { return this.manifests[name] }
+            var m = this.store.LoadManifest(tile)
+            this.manifests[name] = m
+            m??.TakeTo(this.manifests)
+            return m
+        }
+
+        public Raser.Chunk ChunkOf(Raser.TileKey tile, Raser.FrameEntry entry, HashSet<string> keys, defined int x, defined int y, defined int z) {
+            string key = x + "_" + y + "_" + z
+            if (!keys.Contains(key)) { return undefined }
+            string name = tile.ToString() + "/" + entry.id + "_" + key
+            if (this.chunks.ContainsKey(name)) { return this.chunks[name] }
+            var c = this.store.LoadFrameChunk(tile, entry.id, key)
+            this.chunks[name] = c
+            c??.TakeTo(this.chunks)
+            return c
+        }
+
+        // Alles, was von den Gittern der Kachel im Rechteck (x0, y0, size; kachel-lokal) liegt, nach opaque und glass (kachel-lokal, z absolut).
+        public undefined Add(MeshPart opaque, MeshPart glass, FarMesher fm, Raser.TileKey tile, defined float x0, defined float y0, defined float size) {
+            var manifest = this.ManifestOf(tile)
+            if (manifest == undefined || manifest.frames == undefined) { return }
+            foreach (entry in manifest.frames) {
+                var f = Raser.Frame.Of(entry, trust tile.East, trust tile.North)
+                HashSet<string> keys = undefined
+                List<RoofModel> smooth = undefined
+                foreach (s in entry.keys) {
+                    var k = Raser.ChunkKey.Parse(s)
+                    if (!f.Touches(k.x, k.y, x0, y0, x0 + size, y0 + size)) { continue }
+                    if (keys == undefined) {
+                        keys = new HashSet<string>()
+                        foreach (t in entry.keys) { keys.Add(t) }
+                        smooth = new List<RoofModel>()
+                        foreach (m in fm.models) {
+                            if (Raser.FarMesher.SmoothRoof(m) && entry.buildings.Contains(m.building.id)) { smooth.Add(m) }
+                        }
+                    }
+                    // nicht ohne Ende zwischenspeichern
+                    if (this.chunks.Count > 200) { this.chunks.Clear() }
+                    var chunk = this.ChunkOf(tile, entry, keys, k.x, k.y, k.z)
+                    if (chunk == undefined || chunk.IsEmpty) { continue }
+                    var mesher = Raser.Mesher.Around(chunk, this.ChunkOf(tile, entry, keys, k.x - 1, k.y, k.z), this.ChunkOf(tile, entry, keys, k.x + 1, k.y, k.z), this.ChunkOf(tile, entry, keys, k.x, k.y - 1, k.z), this.ChunkOf(tile, entry, keys, k.x, k.y + 1, k.z), this.ChunkOf(tile, entry, keys, k.x, k.y, k.z - 1), this.ChunkOf(tile, entry, keys, k.x, k.y, k.z + 1))
+                    mesher.skipTerrain = true              // das Gelände verdeckt hier nur, gezeichnet wird es aus der Welt
+                    this.RoofMask(mesher, f, smooth, k)
+                    var mesh = mesher.Build()
+                    Raser.FrameMesher.Place(opaque, mesh.opaque, f, k, x0, y0, size)
+                    Raser.FrameMesher.Place(glass, mesh.transparent, f, k, x0, y0, size)
+                }
+            }
+        }
+
+        // Die Ziegel-Voxel unter den glatten Dächern (FarMesher.SmoothRoofs) bekommen keine Flächen: je Säule des Chunks Material und Anfang.
+        public undefined RoofMask(Mesher mesher, Frame f, List<RoofModel> smooth, ChunkKey k) {
+            bool any = false
+            byte mat[] = undefined
+            int from[] = undefined
+            float u0 = k.x * 12.8
+            float v0 = k.y * 12.8
+            foreach (m in smooth) {
+                float ring[] = m.building.footprint
+                if (m.eaveRing != undefined) { ring = m.eaveRing }
+                int start = Math.Floor((m.building.eaves - 1.0) / 0.2)!int - k.VoxelZ
+                if (start > 63) { continue }
+                int roof = m.building.roof!int
+                float cu = f.U((m.box.minX + m.box.maxX) / 2.0, (m.box.minY + m.box.maxY) / 2.0)
+                float cv = f.V((m.box.minX + m.box.maxX) / 2.0, (m.box.minY + m.box.maxY) / 2.0)
+                float reach = Math.Sqrt((m.box.maxX - m.box.minX) * (m.box.maxX - m.box.minX) + (m.box.maxY - m.box.minY) * (m.box.maxY - m.box.minY)) / 2.0 + 1.5
+                if (cu + reach < u0 || cv + reach < v0 || cu - reach > u0 + 12.8 || cv - reach > v0 + 12.8) { continue }
+                if (mat == undefined) {
+                    mat = new byte[4096]
+                    from = new int[4096]
+                    for (int c = 0; c < 4096; c++) { from[c] = 0 }
+                }
+                for (int y = 0; y < 64; y++) {
+                    for (int x = 0; x < 64; x++) {
+                        float u = u0 + (x + 0.5) * 0.2
+                        float v = v0 + (y + 0.5) * 0.2
+                        float px = f.X(u, v)
+                        float py = f.Y(u, v)
+                        if (px < m.box.minX - 1.0 || py < m.box.minY - 1.0 || px > m.box.maxX + 1.0 || py > m.box.maxY + 1.0) { continue }
+                        if (!Raser.Geo.Inside(ring, px, py)) { continue }
+                        mat[x + y * 64] = roof$byte
+                        from[x + y * 64] = start
+                        any = true
+                    }
+                }
+            }
+            if (!any) { return }
+            mesher.roofMat = take mat
+            mesher.roofFrom = take from
+        }
+
+        // Ein Netz des Gitters (chunk-lokal) in die Welt gedreht nach out; was über das Rechteck ragt, abgeschnitten.
+        public static undefined Place(MeshPart out, MeshPart mesh, Frame f, ChunkKey k, defined float x0, defined float y0, defined float size) {
+            defined float src[] = mesh.positions
+            defined float nn[] = mesh.normals
+            defined float uv[8]
+            defined float px[4]
+            defined float py[4]
+            float u0 = k.x * 12.8
+            float v0 = k.y * 12.8
+            float z0 = k.VoxelZ * 0.2
+            float x1 = x0 + size
+            float y1 = y0 + size
+            for (int q = 0; q < mesh.count; q++) {
+                int o = q * 12
+                int inside = 0
+                float minX = 1.0e30
+                float minY = 1.0e30
+                float maxX = -1.0e30
+                float maxY = -1.0e30
+                for (int e = 0; e < 4; e++) {
+                    float u = u0 + src[o + e * 3]
+                    float v = v0 + src[o + e * 3 + 1]
+                    px[e] = f.X(u, v)
+                    py[e] = f.Y(u, v)
+                    minX = Math.Min(minX, px[e])
+                    minY = Math.Min(minY, py[e])
+                    maxX = Math.Max(maxX, px[e])
+                    maxY = Math.Max(maxY, py[e])
+                }
+                if (maxX <= x0 || maxY <= y0 || minX >= x1 || minY >= y1) { continue }
+                int color = mesh.colors[q]
+                int material = mesh.materials[q]
+                float nx = nn[q * 3] * f.cos - nn[q * 3 + 1] * f.sin
+                float ny = nn[q * 3] * f.sin + nn[q * 3 + 1] * f.cos
+                float nz = nn[q * 3 + 2]
+                // das Muster aus der Lage im Chunk (er ist genau ein Feld des Atlas)
+                Raser.Atlas.QuadUV(src, o, color, uv, 0)
+                if (minX >= x0 && minY >= y0 && maxX <= x1 && maxY <= y1) {
+                    out.QuadUV(px[0], py[0], z0 + src[o + 2], px[1], py[1], z0 + src[o + 5], px[2], py[2], z0 + src[o + 8], px[3], py[3], z0 + src[o + 11], nx, ny, nz, color, material, uv[0], uv[1], uv[2], uv[3], uv[4], uv[5], uv[6], uv[7])
+                    continue
+                }
+                var poly = new List<float>()
+                for (int e = 0; e < 4; e++) {
+                    float z = z0 + src[o + e * 3 + 2]
+                    int c = poly.Count
+                    if (c >= 5 && Math.Abs(poly[c - 5] - px[e]) < 0.00001 && Math.Abs(poly[c - 4] - py[e]) < 0.00001 && Math.Abs(poly[c - 3] - z) < 0.00001) { continue }
+                    poly.Add(px[e])
+                    poly.Add(py[e])
+                    poly.Add(z)
+                    poly.Add(uv[e * 2])
+                    poly.Add(uv[e * 2 + 1])
+                }
+                poly = take Raser.Pattern.Cut(poly, 0, x0, true)
+                poly = take Raser.Pattern.Cut(poly, 0, x1, false)
+                poly = take Raser.Pattern.Cut(poly, 1, y0, true)
+                poly = take Raser.Pattern.Cut(poly, 1, y1, false)
+                int n = poly.Count / 5
+                for (int i = 1; i + 1 < n; i = i + 2) {
+                    int b = i * 5
+                    int c = (i + 1) * 5
+                    int d = Math.Min(i + 2, n - 1) * 5
+                    out.QuadUV(poly[0], poly[1], poly[2], poly[b], poly[b + 1], poly[b + 2], poly[c], poly[c + 1], poly[c + 2], poly[d], poly[d + 1], poly[d + 2], nx, ny, nz, color, material, poly[3], poly[4], poly[b + 3], poly[b + 4], poly[c + 3], poly[c + 4], poly[d + 3], poly[d + 4])
+                }
+            }
+        }
+    }
+}

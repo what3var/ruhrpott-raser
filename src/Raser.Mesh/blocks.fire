@@ -22,6 +22,7 @@ namespace Raser {
         public Dictionary<string, byte[]> faces                  // die Randschichten der Nachbarn (.rrb, entpackt)
         public Dictionary<string, List<int>> layers
         public HashSet<string> manifests
+        public HashSet<string> framed                            // die Kacheln, deren Gebäude in eigenen Gittern stehen (Raser.Frames)
         public byte hard[]                                       // die harten Säulen der zuletzt gebauten Säule (Raser.GroundCut)
         public byte roofMat[]                                    // je Voxelsäule der Chunk-Säule das Material eines glatten Dachs (Raser.FarMesher.SmoothRoof), 0: keins
         public int roofAbs[]                                     // ... ab welchem Voxel (absolut) seine Voxel keine Flächen bekommen
@@ -32,6 +33,7 @@ namespace Raser {
             this.faces = new Dictionary<string, byte[]>()
             this.layers = new Dictionary<string, List<int>>()
             this.manifests = new HashSet<string>()
+            this.framed = new HashSet<string>()
         }
 
         // Gibt alle zwischengespeicherten Chunks und Randschichten frei (ein Lauf über viele Kacheln: sonst wächst der Speicher ohne Ende).
@@ -41,6 +43,7 @@ namespace Raser {
             this.faces.Clear()
             this.layers.Clear()
             this.manifests.Clear()
+            this.framed.Clear()
         }
 
         // Die Zahl der zwischengespeicherten Chunks und Randschichten.
@@ -75,6 +78,12 @@ namespace Raser {
             return Raser.ChunkFace.Decode(data, side)
         }
 
+        // Hat die Kachel dieser Säule Gebäude mit eigenem Gitter?
+        public defined bool Framed(defined int cx, defined int cy) {
+            this.LayersOf(cx, cy)
+            return this.framed.Contains(new Raser.ChunkKey(cx, cy, 0).Tile().ToString())
+        }
+
         // Die Chunk-Ebenen einer Säule (leer: dort gibt es nichts).
         public List<int> LayersOf(defined int cx, defined int cy) {
             string key = cx + "_" + cy
@@ -83,6 +92,7 @@ namespace Raser {
                 this.manifests.Add(tile)
                 var m = this.store.LoadManifest(Raser.TileKey.Parse(tile))
                 if (m != undefined) {
+                    if (m.generatorVersion >= 36) { this.framed.Add(tile) }
                     foreach (s in m.keys) {
                         var k = Raser.ChunkKey.Parse(s)
                         string col = k.x + "_" + k.y
@@ -135,12 +145,23 @@ namespace Raser {
             // nicht ohne Ende zwischenspeichern
             if (this.chunks.Count > 200 || this.faces.Count > 2000) { this.Forget() }
             this.hard = undefined
+            byte solid[] = undefined              // die harten Säulen, die der Mesher aus Voxeln baut (ohne die unter Gebäuden); undefined: wie hard
             if (fm != undefined) {
                 var cut = new Raser.GroundCut()
                 foreach (z in this.LayersOf(cx, cy)) { cut.Add(this.ChunkAt(cx, cy, z)) }
                 this.hard = cut.Hard(fm, cx * 12.8 - tileE, cy * 12.8 - tileN)
+                // unter den Gebäuden (sie stehen in ihrem eigenen Gitter, Raser.FrameMesher) bleibt der Boden offen: Keller und Böden liegen darin
+                byte marks[] = new byte[4096]
+                if (this.Framed(cx, cy) && fm.MarkBuildings(marks, cx * 12.8 - tileE, cy * 12.8 - tileN)) {
+                    solid = this.hard.Slice(0, 4096)
+                    for (int k = 0; k < 4096; k++) {
+                        if (marks[k] == 0) { continue }
+                        this.hard[k] = 1
+                        solid[k] = 0
+                    }
+                }
             }
-            bool roofs = fm != undefined && this.RoofMask(fm, cx * 12.8 - tileE, cy * 12.8 - tileN)
+            bool roofs = fm != undefined && !this.Framed(cx, cy) && this.RoofMask(fm, cx * 12.8 - tileE, cy * 12.8 - tileN)
             foreach (z in this.LayersOf(cx, cy)) {
                 var chunk = this.ChunkAt(cx, cy, z)
                 if (chunk == undefined) { continue }
@@ -148,7 +169,7 @@ namespace Raser {
                 var mesher = new Raser.Mesher(chunk, this.FaceOf(cx - 1, cy, z, 1), this.FaceOf(cx + 1, cy, z, 0), this.FaceOf(cx, cy - 1, z, 3), this.FaceOf(cx, cy + 1, z, 2), this.FaceOf(cx, cy, z - 1, 5), this.FaceOf(cx, cy, z + 1, 4))
                 if (this.hard != undefined) {
                     mesher.skipTerrain = true          // das Gelände kommt glatt aus dem Höhenraster, nur die harten Säulen als Voxel
-                    mesher.hardColumns = this.hard
+                    if (solid != undefined) { mesher.hardColumns = solid } else { mesher.hardColumns = this.hard }
                 }
                 if (roofs) {
                     // die Dachziegel der Steildächer kommen glatt (NearBuilder: FarMesher.SmoothRoofs); hier ab der Traufe ohne Flächen
@@ -412,6 +433,7 @@ namespace Raser {
         public defined bool opaqueOnly
         public defined bool useCache           // gebaute Blöcke unter <welt>/meshes speichern und von dort laden
         public List<int> stats                 // (raser nearstats) Vierecke je Material der Voxel (0-255), dahinter Gelände, Fenster/Brücken, Glas der Fenster
+        public Raser.FrameMesher frames        // die Gebäude in ihren eigenen Gittern
         public Raser.PropMesher props          // Möbel, Spielgeräte, Pflanzen als Modelle (die Vorlagen bleiben über die Blöcke)
         public defined int propQuads           // (raser nearstats) die Vierecke der Modelle, die Props, davon Bäume
         public defined int propCount
@@ -420,7 +442,7 @@ namespace Raser {
         public defined int propTicks
         public defined int loadTicks
         public defined int columnTicks
-        public static readonly defined int CacheVersion = 24     // (24: Muster an Dach, Wand, Weg und Platz ausgerichtet, die Texturkoordinaten im Cache; 23: Tunnel, Tiefgaragen und Rampen, Raser.TunnelMesher; 22: die glatten Dächer am Chunk-Raster geschnitten, mit Ziegelmuster; 21: Steildächer nah glatt aus dem Dachmodell (FarMesher.SmoothRoofs), ihre Ziegel-Voxel ohne Flächen; 20: Möbel, Spielgeräte und Pflanzen als gedrehte Modelle (Raser.PropMesher), Grenzen im öffentlichen Raum geschnitten; 19: keine Seiten ohne Fläche an schrägen und geschnittenen Voxeln; 18: Autobahnen und Rastplätze, Raser.MotorwayMesher; 17: geschnittene Voxel übereinander als eine Seitenfläche (Mesher.PlanFaces); 16: Bäume in Wald und Park ohne Baumscheibe, Arten, Wald fern zusammengefasst; 15: Brücken, Raser.BridgeMesher) das Format und alles, was das Netz ändert, ohne dass sich die Chunks ändern (Mesher, Gelände)
+        public static readonly defined int CacheVersion = 25     // (25: Gebäude aus ihren eigenen Gittern, Raser.FrameMesher; 24: Muster an Dach, Wand, Weg und Platz ausgerichtet, die Texturkoordinaten im Cache; 23: Tunnel, Tiefgaragen und Rampen, Raser.TunnelMesher; 22: die glatten Dächer am Chunk-Raster geschnitten, mit Ziegelmuster; 21: Steildächer nah glatt aus dem Dachmodell (FarMesher.SmoothRoofs), ihre Ziegel-Voxel ohne Flächen; 20: Möbel, Spielgeräte und Pflanzen als gedrehte Modelle (Raser.PropMesher), Grenzen im öffentlichen Raum geschnitten; 19: keine Seiten ohne Fläche an schrägen und geschnittenen Voxeln; 18: Autobahnen und Rastplätze, Raser.MotorwayMesher; 17: geschnittene Voxel übereinander als eine Seitenfläche (Mesher.PlanFaces); 16: Bäume in Wald und Park ohne Baumscheibe, Arten, Wald fern zusammengefasst; 15: Brücken, Raser.BridgeMesher) das Format und alles, was das Netz ändert, ohne dass sich die Chunks ändern (Mesher, Gelände)
 
         construct(string root, defined float e, defined float n, defined float z, defined bool opaqueOnly) {
             this.store = new Raser.FileTileStore(root)
@@ -435,6 +457,7 @@ namespace Raser {
             this.opaqueOnly = opaqueOnly
             this.useCache = true
             this.props = new Raser.PropMesher()
+            this.frames = new Raser.FrameMesher(this.store)
         }
 
         // Wo der Netz-Cache eines Blocks liegt: <welt>/meshes/<kachel>/<bx>_<by>.rrn (Deflate). Beim Voxelisieren einer Kachel wird ihr Ordner gelöscht.
@@ -452,6 +475,7 @@ namespace Raser {
             this.farMeshers.Clear()
             this.decks.Clear()
             this.motorways.Clear()
+            this.frames.Forget()
         }
 
         public Raser.FarMesher FarFor(Raser.TileKey key) {
@@ -589,6 +613,18 @@ namespace Raser {
                 }
             }
             this.columnTicks = this.columnTicks + DateTime.Now.Ticks - tl
+            // die Gebäude: jeder Komplex aus seinem eigenen, gedrehten Gitter
+            if (fm != undefined) {
+                var solids = new Raser.MeshPart()
+                var clear = new Raser.MeshPart()
+                this.frames.Add(solids, clear, fm, tileKey, east - tileKey.East, north - tileKey.North, 51.2)
+                if (this.stats != undefined) {
+                    for (int q = 0; q < solids.count; q++) { this.stats[solids.materials[q] & 255] = this.stats[solids.materials[q] & 255] + 1 }
+                    for (int q = 0; q < clear.count; q++) { this.stats[clear.materials[q] & 255] = this.stats[clear.materials[q] & 255] + 1 }
+                }
+                opaque.Add(take solids, tileKey.East - east, tileKey.North - north, 0.0)
+                glass.Add(take clear, tileKey.East - east, tileKey.North - north, 0.0)
+            }
             // der Untergrund: glatt aus dem Höhenraster (mit Diagonalen), fein, ohne die harten Zellen; die Voxel bringen, was darauf steht
             if (fm != undefined) {
                 int tg = DateTime.Now.Ticks
@@ -681,7 +717,7 @@ namespace Raser {
                 if (job.spacing > 0.0) { res = builder.BuildFar(job.bx, job.by, job.spacing, job.windows) } else { res = builder.Build(job.bx, job.by) }
                 results.Send(take res)
                 // bei langen Fahrten nicht ohne Ende zwischenspeichern (ein Chunk sind bis 0,5 MB)
-                if (builder.columns.Cached > 600 || builder.farMeshers.Count > 16) { builder.Forget() }
+                if (builder.columns.Cached + builder.frames.Cached > 600 || builder.farMeshers.Count > 16) { builder.Forget() }
             }
         }
     }

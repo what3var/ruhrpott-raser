@@ -4,6 +4,7 @@
 //   raser fetch     [--raw data/raw]   nur die Rohdaten laden (DGM1, LoD2, OSM der Testregion)
 //   raser import    --dgm <ordner> --lod2 <ordner> --osm <ordner> [--world world] [--tiles x0_y0:x1_y1]
 //   raser voxelize  [--world world] [--overrides overrides] [--seed n] [--tile x_y | --all] [--force] [--jobs n]   (auf alle Kerne, parallel.fire)
+//   raser turn      [--world world] --at ost,nord [--angle grad]   ein Grundstück drehen (Raser.Plots): ohne --angle nur zeigen, wie weit es geht
 //   raser export png [--world world] [--tile x_y | --all] [--step n] [--out datei.png]
 //   raser export obj [--world world] --at ost,nord [--size meter] [--out datei.obj]
 //   raser faces     [--world world] [--tile x_y]    die Randschichten (.rrb) für schon voxelisierte Chunks
@@ -159,6 +160,37 @@ class Tool {
 
     public static undefined MeshesAny(Args args) {
         if (args.Has("db") || args.Get("jobs", "") == "1") { Tool.Meshes(args) } else { Parallel.Meshes(args) }
+    }
+
+    // Das Gebäude an einer Stelle drehen, soweit es nichts trifft; mehrere zusammen: --with quelle1,quelle2.
+    public static undefined Turn(Args args) {
+        var store = Tool.Store(args)
+        var at = args.Get("at", "").Split(",")
+        if (at.length != 2) { throw new Raser.DataException("raser turn needs --at east,north.") }
+        float e = at[0].ToFloat()
+        float n = at[1].ToFloat()
+        var key = Raser.TileKey.Of(e, n)
+        var tile = store.Load(key)
+        if (tile == undefined) { throw new Raser.DataException("There is no tile " + key + ".") }
+        var sources = new List<string>()
+        foreach (b in tile.data.buildings) {
+            if (b.footprint != undefined && b.footprint.length >= 6 && Raser.Geo.Inside(b.footprint, e - key.East, n - key.North)) { sources.Add(b.source) }
+        }
+        if (sources.Count == 0) { throw new Raser.DataException("There is no building at " + e + "," + n + ".") }
+        if (args.Has("with")) {
+            foreach (s in args.Get("with").Split(",")) { sources.Add(s) }
+        }
+        var site = Raser.PlotSite.Of(store, key, sources)
+        print("Grundstück mit " + ", ".Join(sources) + ": jetzt um " + site.turn.angle + "° gedreht")
+        print("Frei: bis " + site.Free(1) + "° gegen den Uhrzeigersinn, bis " + site.Free(-1) + "° im Uhrzeigersinn")
+        if (!args.Has("angle")) { return }
+        float angle = args.Get("angle").ToFloat()
+        string reason = store.Turn(site, angle)
+        if (reason != undefined) {
+            print("Geht nicht: " + angle + "° " + reason)
+            return
+        }
+        print("Gedreht auf " + angle + "°. Jetzt: raser voxelize --tile " + key + " (und die Nachbarkacheln, wenn es über der Grenze steht)")
     }
 
     public static undefined Voxelize(Args args) {
@@ -333,6 +365,8 @@ class Tool {
         if (keys.Count == 0) { throw new Raser.DataException("There are no chunks there (voxelize first).") }
         string out = args.Get("out", "world.obj")
         var export = new ObjExport(store)
+        // die Gebäude in ihren eigenen Gittern (Raser.Frames), soweit sie im Ausschnitt liegen
+        foreach (t in tiles) { export.AddFrames(t, lo.VoxelX * 0.2, lo.VoxelY * 0.2, (hi.VoxelX + 64) * 0.2, (hi.VoxelY + 64) * 0.2) }
         int faces = export.WriteMeshed(out, keys, lo.VoxelX, lo.VoxelY, vz0)
         Tool.Log(out + ": " + keys.Count + " Chunks, " + faces + " Flächen")
     }
@@ -380,6 +414,7 @@ class Tool {
                 case "setup": Setup.Run(args)
                 case "import": Tool.Import(args)
                 case "voxelize": Tool.VoxelizeAny(args)
+                case "turn": Tool.Turn(args)
                 case "info": Tool.Info(args)
                 case "faces": Tool.Faces(args)
                 case "nearstats": Tool.NearStats(args)

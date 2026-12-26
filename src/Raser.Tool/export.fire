@@ -58,7 +58,46 @@ class TopView {
                 }
             }
         }
+        if (manifest.frames != undefined) {
+            foreach (entry in manifest.frames) { TopView.AddFrame(view, store, key, entry) }
+        }
         return view
+    }
+
+    // Die Gebäude eines Gitters (Raser.Frames): je Säule der Welt das oberste Voxel, das im gedrehten Gitter unter ihr liegt.
+    public static undefined AddFrame(TopView view, Raser.FileTileStore store, Raser.TileKey key, Raser.FrameEntry entry) {
+        var f = Raser.Frame.Of(entry, key.East, key.North)
+        foreach (s in entry.keys) {
+            var k = Raser.ChunkKey.Parse(s)
+            var chunk = store.LoadFrameChunk(key, entry.id, s)
+            if (chunk == undefined || chunk.IsEmpty) { continue }
+            float mx = f.X((k.x + 0.5) * 12.8, (k.y + 0.5) * 12.8)
+            float my = f.Y((k.x + 0.5) * 12.8, (k.y + 0.5) * 12.8)
+            int x0 = Math.Max(0, Math.Floor((mx - 9.1) * 5.0)!int)
+            int x1 = Math.Min(1279, Math.Ceiling((mx + 9.1) * 5.0)!int)
+            int y0 = Math.Max(0, Math.Floor((my - 9.1) * 5.0)!int)
+            int y1 = Math.Min(1279, Math.Ceiling((my + 9.1) * 5.0)!int)
+            for (int y = y0; y <= y1; y++) {
+                for (int x = x0; x <= x1; x++) {
+                    float px = (x + 0.5) * 0.2
+                    float py = (y + 0.5) * 0.2
+                    int u = Math.Floor(f.U(px, py) * 5.0)!int - k.VoxelX
+                    int v = Math.Floor(f.V(px, py) * 5.0)!int - k.VoxelY
+                    if (u < 0 || v < 0 || u > 63 || v > 63) { continue }
+                    int i = (1279 - y) * 1280 + x
+                    for (int z = 63; z >= 0; z--) {
+                        int m = chunk.MaterialAt(u, v, z)
+                        if (m == 0) { continue }
+                        // (Gelände steht im Gitter nur als Verdeckung)
+                        if (m > 8 && k.VoxelZ + z > view.top[i]) {
+                            view.top[i] = k.VoxelZ + z
+                            view.color[i] = Raser.Palette.Rgb(chunk.ColorAt(u, v, z))
+                        }
+                        break
+                    }
+                }
+            }
+        }
     }
 
     // Die Farben mit Hangschattierung (Licht von Nordwesten), jede step-te Säule (step 1: volle Auflösung).
@@ -96,10 +135,43 @@ class TopView {
 class ObjExport {
     public Dictionary<string, Raser.Chunk> chunks
     public Raser.FileTileStore store
+    public Raser.MeshPart solids           // die Gebäude aus ihren Gittern (AddFrames), in Metern der Welt
+    public Raser.MeshPart clear
 
     construct(Raser.FileTileStore store) {
         this.store = store
+        this.solids = new Raser.MeshPart()
+        this.clear = new Raser.MeshPart()
         this.chunks = new Dictionary<string, Raser.Chunk>()
+    }
+
+    public undefined AddFrames(Raser.TileKey key, defined float e0, defined float n0, defined float e1, defined float n1) {
+        var tile = this.store.Load(key)
+        if (tile == undefined) { return }
+        var fm = new Raser.FarMesher(take tile, 1)
+        var frames = new Raser.FrameMesher(this.store)
+        // block für block (51,2 m), was im Ausschnitt liegt
+        for (int by = 0; by < 5; by++) {
+            for (int bx = 0; bx < 5; bx++) {
+                float x = bx * 51.2
+                float y = by * 51.2
+                if (key.East + x + 51.2 <= e0 || key.North + y + 51.2 <= n0 || key.East + x >= e1 || key.North + y >= n1) { continue }
+                var a = new Raser.MeshPart()
+                var b = new Raser.MeshPart()
+                frames.Add(a, b, fm, key, x, y, 51.2)
+                fm.SmoothRoofs(a, x, y, 51.2)
+                ObjExport.Shift(a, this.solids, key.East, key.North)
+                ObjExport.Shift(b, this.clear, key.East, key.North)
+            }
+        }
+    }
+
+    public static undefined Shift(Raser.MeshPart from, Raser.MeshPart to, defined float e, defined float n) {
+        defined float p[] = from.positions
+        for (int q = 0; q < from.count; q++) {
+            int o = q * 12
+            to.Quad(p[o] + e, p[o + 1] + n, p[o + 2], p[o + 3] + e, p[o + 4] + n, p[o + 5], p[o + 6] + e, p[o + 7] + n, p[o + 8], p[o + 9] + e, p[o + 10] + n, p[o + 11], from.normals[q * 3], from.normals[q * 3 + 1], from.normals[q * 3 + 2], from.colors[q], from.materials[q])
+        }
     }
 
     public Raser.Chunk ChunkOf(defined int vx, defined int vy, defined int vz) {
@@ -205,6 +277,27 @@ class ObjExport {
         return faces
     }
 
+    // Hängt ein Netz an die OBJ-Zeilen (OBJ: x Ost, y oben, z Süd); gibt die Zahl der Flächen zurück. vertices: so viele Ecken stehen schon da.
+    public static defined int Lines(List<string> lines, Raser.MeshPart m, defined float ox, defined float oy, defined float oz, HashSet<int> used, defined int vertices) {
+        int current = -1
+        int at = vertices
+        for (int q = 0; q < m.Count; q++) {
+            int color = m.colors[q]
+            if (color != current) {
+                lines.Add("usemtl c" + color)
+                used.Add(color)
+                current = color
+            }
+            for (int c = 0; c < 4; c++) {
+                int o = q * 12 + c * 3
+                lines.Add("v " + ObjExport.F(ox + m.positions[o]) + " " + ObjExport.F(oz + m.positions[o + 2]) + " " + ObjExport.F(-(oy + m.positions[o + 1])))
+            }
+            lines.Add("f " + (at + 1) + " " + (at + 2) + " " + (at + 3) + " " + (at + 4))
+            at = at + 4
+        }
+        return m.Count
+    }
+
     // Die Chunks als Netze (Raser.Mesher: Greedy Meshing, Höhen-Schnitte) in eine OBJ-Datei; Ursprung bei (vx0, vy0, vz0). Gibt die Zahl der Flächen zurück.
     public defined int WriteMeshed(string path, List<Raser.ChunkKey> keys, defined int vx0, defined int vy0, defined int vz0) {
         var lines = new List<string>()
@@ -212,7 +305,6 @@ class ObjExport {
         lines.Add("# Ruhrpott-Raser: " + keys.Count + " Chunks, Ursprung Voxel " + vx0 + ", " + vy0 + ", " + vz0)
         lines.Add("mtllib " + IO.Path.GetFileName(mtl))
         var used = new HashSet<int>()
-        int vertices = 0
         int faces = 0
         foreach (k in keys) {
             var chunk = this.ChunkOf(k.VoxelX, k.VoxelY, k.VoxelZ)
@@ -222,28 +314,11 @@ class ObjExport {
             float ox = (k.VoxelX - vx0) * 0.2
             float oy = (k.VoxelY - vy0) * 0.2
             float oz = (k.VoxelZ - vz0) * 0.2
-            for (int part = 0; part < 2; part++) {
-                var m = mesh.opaque
-                if (part == 1) { m = mesh.transparent }
-                int current = -1
-                for (int q = 0; q < m.Count; q++) {
-                    int color = m.colors[q]
-                    if (color != current) {
-                        lines.Add("usemtl c" + color)
-                        used.Add(color)
-                        current = color
-                    }
-                    for (int c = 0; c < 4; c++) {
-                        int o = q * 12 + c * 3
-                        // OBJ: x Ost, y oben, z Süd
-                        lines.Add("v " + ObjExport.F(ox + m.positions[o]) + " " + ObjExport.F(oz + m.positions[o + 2]) + " " + ObjExport.F(-(oy + m.positions[o + 1])))
-                    }
-                    lines.Add("f " + (vertices + 1) + " " + (vertices + 2) + " " + (vertices + 3) + " " + (vertices + 4))
-                    vertices = vertices + 4
-                    faces++
-                }
-            }
+            faces = faces + ObjExport.Lines(lines, mesh.opaque, ox, oy, oz, used, faces * 4)
+            faces = faces + ObjExport.Lines(lines, mesh.transparent, ox, oy, oz, used, faces * 4)
         }
+        faces = faces + ObjExport.Lines(lines, this.solids, -vx0 * 0.2, -vy0 * 0.2, -vz0 * 0.2, used, faces * 4)
+        faces = faces + ObjExport.Lines(lines, this.clear, -vx0 * 0.2, -vy0 * 0.2, -vz0 * 0.2, used, faces * 4)
         IO.File.WriteAllText(path, "\n".Join(lines) + "\n")
         var m2 = new List<string>()
         foreach (c in used) {

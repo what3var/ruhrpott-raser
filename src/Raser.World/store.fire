@@ -30,8 +30,12 @@ namespace Raser {
         public defined int chunks
         public defined int filled
         public List<string> keys
+        public List<FrameEntry> frames     // die Gitter der Gebäude (Raser.Frames) mit ihren Chunks
 
-        construct() { this.keys = new List<string>() }
+        construct() {
+            this.keys = new List<string>()
+            this.frames = new List<FrameEntry>()
+        }
     }
 
     class FileTileStore : ITileStore {
@@ -41,6 +45,35 @@ namespace Raser {
         construct(string root) {
             this.root = root
             IO.Directory.CreateDirectory(IO.Path.Combine(root, "tiles"))
+        }
+
+        public PlotFile plotFile       // gedrehte Grundstücke (<welt>/plots.json, Raser.Plots); undefined: noch nicht gelesen
+
+        public PlotFile Plots() {
+            if (this.plotFile == undefined) { this.plotFile = Raser.Plots.Load(this.root) }
+            return this.plotFile
+        }
+
+        // Dreht ein Grundstück (angle 0: zurück in die Lage aus den Daten) und speichert es. undefined: getan, sonst der Grund, warum es nicht geht.
+        // Danach sind die Chunks seiner Kacheln veraltet (TileGenerator.IsUpToDate).
+        public string Turn(PlotSite site, defined float angle, float plot[] = undefined) {
+            string reason = site.Blocked(angle, plot)
+            if (reason != undefined) { return reason }
+            var file = this.Plots()
+            for (int i = file.turns.Count - 1; i >= 0; i--) {
+                if (file.turns[i].sources.Contains(site.turn.id)) { file.turns.RemoveAt(i) }
+            }
+            if (Math.Abs(angle) > 0.0001) {
+                var t = new PlotTurn()
+                t.id = site.turn.id
+                foreach (s in site.turn.sources) { t.sources.Add(s) }
+                t.angle = angle
+                t.e = site.turn.e
+                t.n = site.turn.n
+                file.turns.Add(take t)
+            }
+            Raser.Plots.Save(this.root, file)
+            return undefined
         }
 
         public string TilePath(TileKey key, string extension) { return IO.Path.Combine(this.root, "tiles", key.ToString() + extension) }
@@ -58,7 +91,10 @@ namespace Raser {
         public Tile Load(TileKey key) {
             if (this.source != undefined) {
                 var stored = this.source.Load(key)
-                if (stored != undefined) { Raser.Footprints.Clean(stored) }
+                if (stored != undefined) {
+                    Raser.Plots.Apply(stored, this.Plots())
+                    Raser.Footprints.Clean(stored)
+                }
                 Raser.Greens.Build(stored)
                 Raser.Props.Settle(stored)
                 Raser.Props.Face(stored)
@@ -73,6 +109,7 @@ namespace Raser {
             if (tile.data.zones == undefined) { tile.data.zones = new List<Area>() }
             string hp = this.TilePath(key, ".rrh")
             if (IO.File.Exists(hp)) { tile.heights = Raser.HeightRaster.Decode(IO.File.ReadAllBytes(hp)) }
+            Raser.Plots.Apply(tile, this.Plots())
             Raser.Footprints.Clean(tile)
             Raser.Greens.Build(tile)
             Raser.Props.Settle(tile)
@@ -125,6 +162,12 @@ namespace Raser {
             IO.File.Move(part, path, true)
         }
 
+        public static undefined WriteTextSafely(string path, string text) {
+            string part = path + ".part" + DateTime.Now.Ticks
+            IO.File.WriteAllText(part, text)
+            IO.File.Move(part, path, true)
+        }
+
 
         // Die Bytes der Randschichten (Raser.ChunkFace.Decode), undefined ohne Datei.
         public byte[] LoadFaces(ChunkKey key) {
@@ -140,6 +183,25 @@ namespace Raser {
 
         public Chunk LoadChunk(ChunkKey key) {
             string path = IO.Path.Combine(this.ChunkFolder(key.Tile()), key.ToString() + ".rrc")
+            if (!IO.File.Exists(path)) { return undefined }
+            try {
+                return Raser.Chunk.Decode(Compression.Deflate.Decompress(IO.File.ReadAllBytes(path)))
+            } catch (Exception broken) {
+                print("Welt: " + path + " ist kaputt (" + broken.Message + ") - neu voxelisieren (raser voxelize --force)")
+                return undefined
+            }
+        }
+
+        // Die Chunks eines Gitters (Raser.Frames) liegen im Ordner ihrer Kachel; der Schlüssel gilt im eigenen Gitter.
+        public string FramePath(TileKey tile, string frame, string key) { return IO.Path.Combine(this.ChunkFolder(tile), frame + "_" + key + ".rrc") }
+
+        public undefined SaveFrameChunk(TileKey tile, string frame, Chunk chunk) {
+            IO.Directory.CreateDirectory(this.ChunkFolder(tile))
+            Raser.FileTileStore.WriteSafely(this.FramePath(tile, frame, chunk.key.ToString()), Compression.Deflate.Compress(chunk.Encode()))
+        }
+
+        public Chunk LoadFrameChunk(TileKey tile, string frame, string key) {
+            string path = this.FramePath(tile, frame, key)
             if (!IO.File.Exists(path)) { return undefined }
             try {
                 return Raser.Chunk.Decode(Compression.Deflate.Decompress(IO.File.ReadAllBytes(path)))
@@ -215,14 +277,24 @@ namespace Raser {
             var tile = this.store.Load(key)
             if (tile == undefined) { throw new Raser.DataException("There is no tile " + key + " in the store.") }
             var v = new Raser.Voxelizer(tile, this.overrides, this.seed)
+            // die Gebäude hier und nebenan (ein Komplex über der Grenze bekommt in beiden Kacheln dasselbe Gitter)
+            var ids = new List<int>()
+            var rings = new List<float[]>()
+            var seen = new HashSet<int>()
+            Raser.Frames.Collect(v.tile.data, 0.0, 0.0, ids, rings, seen)
+            int own = ids.Count
             // Bäume und Stadtmöbel der Nachbarn, die über die Grenze ragen
             for (int dy = -1; dy <= 1; dy++) {
                 for (int dx = -1; dx <= 1; dx++) {
                     if (dx == 0 && dy == 0) { continue }
                     var nb = this.store.Load(new Raser.TileKey(key.x + dx, key.y + dy))
-                    if (nb != undefined) { v.AddProps(nb, dx * 256.0, dy * 256.0) }
+                    if (nb != undefined) {
+                        v.AddProps(nb, dx * 256.0, dy * 256.0)
+                        Raser.Frames.Collect(nb.data, dx * 256.0, dy * 256.0, ids, rings, seen)
+                    }
                 }
             }
+            v.PlanFrames(ids, rings, own)
             this.store.ClearChunks(key)
             var manifest = new Raser.ChunkManifest()
             manifest.generatorVersion = Raser.Voxelizer.Version
@@ -245,6 +317,17 @@ namespace Raser {
                 if (progress != undefined) { progress(done, keys.Count) }
             }
             manifest.chunks = manifest.keys.Count
+            foreach (f in v.frames) {
+                var entry = new Raser.FrameEntry()
+                entry.id = f.entry.id
+                entry.angle = f.entry.angle
+                entry.e = f.entry.e
+                entry.n = f.entry.n
+                foreach (id in f.entry.buildings) { entry.buildings.Add(id) }
+                manifest.filled = manifest.filled + v.GenerateFrame(f, this.store, entry)
+                manifest.chunks = manifest.chunks + entry.keys.Count
+                if (entry.keys.Count > 0) { manifest.frames.Add(take entry) }
+            }
             this.store.SaveManifest(key, manifest)
             return manifest
         }

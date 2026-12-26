@@ -257,7 +257,9 @@ namespace Raser {
         //     nahen Stufe (Raser.PropMesher), in jedem Winkel; Sträucher der Grünstreifen ebenso (Raser.Strips.Bushes)
         // 35: Tunnel (layer < 0) nicht als Belag auf dem Gelände (Raser.Tunnels: im Netz), Möbel nicht an Wegen im Tunnel; Durchfahrten aus
         //     tunnel=building_passage (der Import nimmt sie jetzt auf)
-        public static readonly defined int Version = 35
+        // 36: je Gebäudekomplex ein eigenes, gedrehtes Gitter (Raser.Frames): seine Chunks stehen im Manifest unter frames, die Chunks der Welt
+        //     enthalten dort nur noch das Gelände
+        public static readonly defined int Version = 36
         public static readonly defined float StoreyHeight = 2.8
 
         public Tile tile
@@ -307,6 +309,72 @@ namespace Raser {
         }
 
         public Dictionary<string, int> propIndex
+        public List<Frame> frames          // die Gitter der Gebäude (PlanFrames); undefined: alles im Weltgitter
+
+        // Gibt den Gebäuden ihre eigenen Gitter. ids, rings: die Gebäude aus Raser.Frames.Collect - erst diese Kachel (own Stück), dann die Nachbarn.
+        public undefined PlanFrames(List<int> ids, List<float[]> rings, defined int own) {
+            float east = this.tile.key.x * 256.0
+            float north = this.tile.key.y * 256.0
+            var at = new Dictionary<int, int>()
+            for (int i = 0; i < this.models.Count; i++) { at[this.models[i].building.id] = i }
+            var list = new List<Frame>()
+            var entries = Raser.Frames.Of(ids, rings, own, east, north)
+            while (entries.Count > 0) {
+                var entry = entries.TakeAt(0)
+                var f = Raser.Frame.Of(entry, east, north)
+                entry.TakeTo(f)
+                foreach (id in f.entry.buildings) {
+                    if (at.ContainsKey(id)) { f.Add(this.models[at[id]]) }
+                }
+                list.Add(take f)
+            }
+            this.frames = take list
+        }
+
+        // Alle Chunks eines Gitters, die diese Kachel berühren und in denen etwas steht: in den Speicher, ihre Schlüssel in entry.
+        // Gibt die Zahl der Voxel zurück.
+        public defined int GenerateFrame(Frame f, FileTileStore store, FrameEntry entry) {
+            int filled = 0
+            if (f.models.Count == 0) { return 0 }
+            float maxU = -1.0e30
+            float maxV = -1.0e30
+            float low = 1.0e30
+            float high = -1.0e30
+            for (int m = 0; m < f.models.Count; m++) {
+                var b = f.models[m].building
+                maxU = Math.Max(maxU, f.boxes[m].maxX)
+                maxV = Math.Max(maxV, f.boxes[m].maxY)
+                high = Math.Max(high, Math.Max(b.ridge, b.eaves))
+                low = Math.Min(low, b.ground - b.cellars * Raser.Voxelizer.StoreyHeight)
+                // das Fundament reicht bis unter das Gelände am Fuß der Wände
+                for (int k = 0; k + 1 < b.footprint.length; k = k + 2) { low = Math.Min(low, this.TerrainAt(b.footprint[k], b.footprint[k + 1])) }
+            }
+            int z0 = Raser.Grid.FloorDiv(Raser.Grid.VoxelOf(low - 0.4), 64)
+            int z1 = Raser.Grid.FloorDiv(Raser.Grid.VoxelOf(high + 1.0), 64)
+            int nx = Math.Floor((maxU + Raser.Frames.Margin) / 12.8)!int
+            int ny = Math.Floor((maxV + Raser.Frames.Margin) / 12.8)!int
+            for (int cy = 0; cy <= ny; cy++) {
+                for (int cx = 0; cx <= nx; cx++) {
+                    if (!f.Touches(cx, cy, 0.0, 0.0, 256.0, 256.0)) { continue }
+                    var plan = this.Plan(cx, cy, f)
+                    if (!plan.used) { continue }
+                    for (int cz = z0; cz <= z1; cz++) {
+                        var chunk = new Raser.Chunk(new Raser.ChunkKey(cx, cy, cz))
+                        chunk.generatorVersion = Raser.Voxelizer.Version
+                        chunk.overridesHash = this.overridesHash
+                        chunk.seed = this.seed
+                        plan.Fill(chunk)
+                        int count = 0
+                        if (!chunk.IsEmpty) { count = chunk.CountFilled() }
+                        if (count == 0) { continue }
+                        store.SaveFrameChunk(this.tile.key, entry.id, chunk)
+                        entry.keys.Add(chunk.key.ToString())
+                        filled = filled + count
+                    }
+                }
+            }
+            return filled
+        }
 
         // Die Modelle der Props einer Kachel (gleiche Art, Höhe, Variante, Richtung: ein Modell) und ihre Fußpunkte: auf dem obersten Gelände-Voxel
         // ihrer Säule. (ox, oy): wo die Kachel `t` liegt, von dieser aus (m) - für die Nachbarn, deren Bäume über die Grenze ragen; von ihnen nur
@@ -429,7 +497,9 @@ namespace Raser {
                 low = this.tile.heights.Min()
                 high = this.tile.heights.Max()
             }
+            // (Gebäude mit eigenem Gitter haben ihre eigenen Chunks)
             foreach (m in this.models) {
+                if (this.frames != undefined) { break }
                 if (m.building.ridge > high) { high = m.building.ridge }
                 if (m.building.eaves > high) { high = m.building.eaves }
                 float bottom = m.building.ground - m.building.cellars * Raser.Voxelizer.StoreyHeight
@@ -493,18 +563,14 @@ namespace Raser {
         // an jeder Stelle. Liegt eine Ecke des Grundrisses in der Säule, wird es eine Ecke (a -> v -> b); mehrere Punkte (Rundungen aus kurzen
         // Kanten): eine Gerade, wenn sie höchstens 0,15 Voxel abweichen, sonst die Ecke am weitesten weg. Läuft der Grundriss mehrmals durch dieselbe
         // Säule (spitze Ecken, schmale Stellen), bleibt sie, wie das Raster sie sieht.
-        // eaves: statt der Grundrisse die Ringe der Dachüberstände (RoofModel.eaveRing).
-        public static undefined FitCuts(List<RoofModel> models, int owner[], defined int planOf[], defined int lx0, defined int ly0, defined bool eaves = false) {
+        // rings: je Gebäude der Ring (Grundriss oder Dachüberstand) im Gitter der Säule; undefined: keiner.
+        public static undefined FitCuts(List<float[]> rings, int owner[], defined int planOf[], defined int lx0, defined int ly0) {
             defined int hits[4356]
             defined int result[4356]
             var touched = new List<int>()
             var inner = new List<float>()
-            for (int m = 0; m < models.Count; m++) {
-                if (eaves) {
-                    if (models[m].eaveRing != undefined) { Raser.Voxelizer.FitRing(models[m].eaveRing, m, owner, planOf, lx0, ly0, hits, result, touched, inner) }
-                } else {
-                    Raser.Voxelizer.FitRing(models[m].building.footprint, m, owner, planOf, lx0, ly0, hits, result, touched, inner)
-                }
+            for (int m = 0; m < rings.Count; m++) {
+                if (rings[m] != undefined) { Raser.Voxelizer.FitRing(rings[m], m, owner, planOf, lx0, ly0, hits, result, touched, inner) }
             }
         }
 
@@ -844,10 +910,19 @@ namespace Raser {
         // Alle Lagen werden aus dem kachel-lokalen Voxel-Index gerechnet ((lx + 0,5) * 0,2), damit jeder Chunk dieselbe Säule gleich sieht.
         // Grundrisse und Flächen werden zeilenweise gerastert (Schnittpunkte der Zeile mit dem Ring, Gerade-Ungerade wie Geo.Inside),
         // Straßen segmentweise (nur die Säulen im Rechteck um das Segment).
-        public ColumnPlan Plan(defined int cx, defined int cy) {
+        public ColumnPlan Plan(defined int cx, defined int cy, Frame frame = undefined) {
             var plan = new Raser.ColumnPlan()
-            int lx0 = cx * 64 - this.tile.key.VoxelX
-            int ly0 = cy * 64 - this.tile.key.VoxelY
+            // das Gitter der Säule: das der Welt (kachel-lokal) oder das eines Gebäudekomplexes
+            var world = new Raser.Frame()
+            Frame g = world
+            int lx0 = cx * 64
+            int ly0 = cy * 64
+            if (frame == undefined) {
+                lx0 = lx0 - this.tile.key.VoxelX
+                ly0 = ly0 - this.tile.key.VoxelY
+            } else {
+                g = frame
+            }
             float mx0 = lx0 * 0.2
             float my0 = ly0 * 0.2
             float mx1 = (lx0 + 64) * 0.2
@@ -855,14 +930,28 @@ namespace Raser {
 
             // Was die Säule berührt.
             var models = new List<RoofModel>()
-            foreach (m in this.models) {
-                if (m.box.Overlaps(mx0 - 1.0, my0 - 1.0, mx1 + 1.0, my1 + 1.0)) { models.Add(m) }
+            var rings = new List<float[]>()
+            var eaveRings = new List<float[]>()
+            if (frame != undefined) {
+                for (int m = 0; m < frame.models.Count; m++) {
+                    if (!frame.boxes[m].Overlaps(mx0 - 1.0, my0 - 1.0, mx1 + 1.0, my1 + 1.0)) { continue }
+                    models.Add(frame.models[m])
+                    rings.Add(frame.rings[m])
+                    eaveRings.Add(frame.eaves[m])
+                }
+            } else if (this.frames == undefined) {
+                foreach (m in this.models) {
+                    if (!m.box.Overlaps(mx0 - 1.0, my0 - 1.0, mx1 + 1.0, my1 + 1.0)) { continue }
+                    models.Add(m)
+                    rings.Add(m.building.footprint)
+                    eaveRings.Add(m.eaveRing)
+                }
             }
 
             // Geländehöhen an den 65 x 65 Ecken.
             float[32] corners[4225]
             for (int j = 0; j <= 64; j++) {
-                for (int i = 0; i <= 64; i++) { corners[j * 65 + i] = this.TerrainAt((lx0 + i) * 0.2, (ly0 + j) * 0.2)$float[32] }
+                for (int i = 0; i <= 64; i++) { corners[j * 65 + i] = this.TerrainAt(g.X((lx0 + i) * 0.2, (ly0 + j) * 0.2), g.Y((lx0 + i) * 0.2, (ly0 + j) * 0.2))$float[32] }
             }
 
             // Welches Gebäude in welcher Säule steht (-1: keins); eine Spalte und Zeile Rand rundherum für die Wände. Bei Überlappung gewinnt die kleinere ID (unabhängig von der Reihenfolge der Merkmale).
@@ -870,7 +959,7 @@ namespace Raser {
             for (int k = 0; k < 4356; k++) { owner[k] = -1 }
             var crossings = new List<float>()
             for (int m = 0; m < models.Count; m++) {
-                float ring[] = models[m].building.footprint
+                float ring[] = rings[m]
                 for (int j = -1; j <= 64; j++) {
                     float py = (ly0 + j + 0.5) * 0.2
                     Raser.Geo.Crossings(ring, 2, py, crossings)
@@ -888,14 +977,14 @@ namespace Raser {
 
             // Die Kanten der Grundrisse: Schnitte mit Versatz (Raser.Plan.Cut), auch für die Säulen direkt außerhalb
             defined int planOf[4356]
-            Raser.Voxelizer.FitCuts(models, owner, planOf, lx0, ly0)
+            Raser.Voxelizer.FitCuts(rings, owner, planOf, lx0, ly0)
 
             // Dachüberstände der Steildächer: der versetzte Ring, ohne die Säulen der Gebäude selbst; seine Außenkante mit Schnitten wie die Wände
             int eaveOwner[4356]
             for (int k = 0; k < 4356; k++) { eaveOwner[k] = -1 }
             for (int m = 0; m < models.Count; m++) {
-                if (models[m].eaveRing == undefined) { continue }
-                float ering[] = models[m].eaveRing
+                if (eaveRings[m] == undefined) { continue }
+                float ering[] = eaveRings[m]
                 for (int j = -1; j <= 64; j++) {
                     float py = (ly0 + j + 0.5) * 0.2
                     Raser.Geo.Crossings(ering, 2, py, crossings)
@@ -911,7 +1000,7 @@ namespace Raser {
                 }
             }
             defined int eavePlan[4356]
-            Raser.Voxelizer.FitCuts(models, eaveOwner, eavePlan, lx0, ly0, true)
+            Raser.Voxelizer.FitCuts(eaveRings, eaveOwner, eavePlan, lx0, ly0)
 
             // Flächen: die höchste Priorität gewinnt, bei gleicher die kleinere ID.
             int areaPriority[4096]
@@ -925,7 +1014,7 @@ namespace Raser {
                 areaId[k] = 0
             }
             for (int ai = 0; ai < this.tile.data.areas.Count; ai++) {
-                if (!this.areaBoxes[ai].Overlaps(mx0, my0, mx1, my1)) { continue }
+                if (frame != undefined || !this.areaBoxes[ai].Overlaps(mx0, my0, mx1, my1)) { continue }
                 var a = this.tile.data.areas[ai]
                 for (int j = 0; j < 64; j++) {
                     float py = (ly0 + j + 0.5) * 0.2
@@ -957,7 +1046,7 @@ namespace Raser {
                 roadId[k] = 0
             }
             for (int ri = 0; ri < this.tile.data.roads.Count; ri++) {
-                if (!this.roadBoxes[ri].Overlaps(mx0, my0, mx1, my1)) { continue }
+                if (frame != undefined || !this.roadBoxes[ri].Overlaps(mx0, my0, mx1, my1)) { continue }
                 var r = this.tile.data.roads[ri]
                 // Brücken (layer > 0) liegen auf ihrem Deck (Raser.Bridges, im Netz gebaut), nicht auf dem Gelände: die Straße darunter bleibt frei;
                 // Tunnel (layer < 0) unter dem Gelände (Raser.Tunnels, ebenso im Netz)
@@ -1024,19 +1113,19 @@ namespace Raser {
                         int k2 = k0 + 66
                         int k3 = k0 + 65
                         if (cornerOwner[k0] != b) {
-                            roofCorner[k0] = model.RoofAt((lx0 + x) * 0.2, (ly0 + y) * 0.2)
+                            roofCorner[k0] = model.RoofAt(g.X((lx0 + x) * 0.2, (ly0 + y) * 0.2), g.Y((lx0 + x) * 0.2, (ly0 + y) * 0.2))
                             cornerOwner[k0] = b
                         }
                         if (cornerOwner[k1] != b) {
-                            roofCorner[k1] = model.RoofAt((lx0 + x + 1) * 0.2, (ly0 + y) * 0.2)
+                            roofCorner[k1] = model.RoofAt(g.X((lx0 + x + 1) * 0.2, (ly0 + y) * 0.2), g.Y((lx0 + x + 1) * 0.2, (ly0 + y) * 0.2))
                             cornerOwner[k1] = b
                         }
                         if (cornerOwner[k2] != b) {
-                            roofCorner[k2] = model.RoofAt((lx0 + x + 1) * 0.2, (ly0 + y + 1) * 0.2)
+                            roofCorner[k2] = model.RoofAt(g.X((lx0 + x + 1) * 0.2, (ly0 + y + 1) * 0.2), g.Y((lx0 + x + 1) * 0.2, (ly0 + y + 1) * 0.2))
                             cornerOwner[k2] = b
                         }
                         if (cornerOwner[k3] != b) {
-                            roofCorner[k3] = model.RoofAt((lx0 + x) * 0.2, (ly0 + y + 1) * 0.2)
+                            roofCorner[k3] = model.RoofAt(g.X((lx0 + x) * 0.2, (ly0 + y + 1) * 0.2), g.Y((lx0 + x) * 0.2, (ly0 + y + 1) * 0.2))
                             cornerOwner[k3] = b
                         }
                         float r0 = roofCorner[k0]
@@ -1047,6 +1136,7 @@ namespace Raser {
                         int roof = Raser.Voxelizer.TopVoxel(r0, r1, r2, r3)
                         if (roof < ground) { roof = ground }
                         plan.kind[c] = 1
+                        plan.used = true
                         plan.top[c] = roof
                         plan.ground[c] = ground
                         plan.cellar[c] = ground - bd.cellars * storey
@@ -1077,7 +1167,7 @@ namespace Raser {
                         // Die Außenwand ist zwei Voxel dick (40 cm): außen die Lage am Rand, dahinter eine zweite - in Öffnungen bleibt die äußere frei,
                         // Glas, Tür und Rahmen sitzen in der inneren (Laibung). Nach dem Abstand zur Kante des Grundrisses, so auch an schrägen Wänden.
                         if (model.facade != undefined) {
-                            model.facade.At((lx0 + x + 0.5) * 0.2, (ly0 + y + 0.5) * 0.2)
+                            model.facade.At(g.X((lx0 + x + 0.5) * 0.2, (ly0 + y + 0.5) * 0.2), g.Y((lx0 + x + 0.5) * 0.2, (ly0 + y + 0.5) * 0.2))
                             float wd = model.facade.distance
                             if (wd < 0.4 && (flags & 1) == 0) { flags = 1 | 4 }
                             // (innere Lage: eine Wandsäule, die nicht selbst am Rand liegt - auch hinter den Schnitten schräger und runder Wände)
@@ -1087,8 +1177,8 @@ namespace Raser {
                         // massive Seitenwände ohne Fenster
                         bool passWall = false
                         if (model.passages.Count > 0) {
-                            float pcx = (lx0 + x + 0.5) * 0.2
-                            float pcy = (ly0 + y + 0.5) * 0.2
+                            float pcx = g.X((lx0 + x + 0.5) * 0.2, (ly0 + y + 0.5) * 0.2)
+                            float pcy = g.Y((lx0 + x + 0.5) * 0.2, (ly0 + y + 0.5) * 0.2)
                             for (int q = 0; q + 6 < model.passages.Count; q = q + 7) {
                                 float dist = Raser.Voxelizer.PassageDistance(model.passages, q, pcx, pcy)
                                 float hw = model.passages[q + 4]
@@ -1231,6 +1321,11 @@ namespace Raser {
                         below = Raser.Material.Gravel!int
                         belowColor = Raser.Palette.Gravel
                     }
+                    if (frame != undefined) {
+                        // im Gitter eines Gebäudes ist das Gelände nur dazu da, die Wände unter der Erde zu verdecken (gezeichnet wird es aus der Welt)
+                        material = Raser.Material.Soil!int
+                        color = Raser.Palette.Soil
+                    }
                     if (material == Raser.Material.Water!int) {
                         below = Raser.Material.Sand!int
                         belowColor = Raser.Palette.Sand
@@ -1249,10 +1344,10 @@ namespace Raser {
                     int eo = (y + 1) * 66 + (x + 1)
                     if (eaveOwner[eo] >= 0) {
                         var em = models[eaveOwner[eo]]
-                        float e0 = em.RoofOut((lx0 + x) * 0.2, (ly0 + y) * 0.2)
-                        float e1 = em.RoofOut((lx0 + x + 1) * 0.2, (ly0 + y) * 0.2)
-                        float e2 = em.RoofOut((lx0 + x + 1) * 0.2, (ly0 + y + 1) * 0.2)
-                        float e3 = em.RoofOut((lx0 + x) * 0.2, (ly0 + y + 1) * 0.2)
+                        float e0 = em.RoofOut(g.X((lx0 + x) * 0.2, (ly0 + y) * 0.2), g.Y((lx0 + x) * 0.2, (ly0 + y) * 0.2))
+                        float e1 = em.RoofOut(g.X((lx0 + x + 1) * 0.2, (ly0 + y) * 0.2), g.Y((lx0 + x + 1) * 0.2, (ly0 + y) * 0.2))
+                        float e2 = em.RoofOut(g.X((lx0 + x + 1) * 0.2, (ly0 + y + 1) * 0.2), g.Y((lx0 + x + 1) * 0.2, (ly0 + y + 1) * 0.2))
+                        float e3 = em.RoofOut(g.X((lx0 + x) * 0.2, (ly0 + y + 1) * 0.2), g.Y((lx0 + x) * 0.2, (ly0 + y + 1) * 0.2))
                         int et = Raser.Voxelizer.TopVoxel(e0, e1, e2, e3)
                         int es = Raser.Shape.Make(Raser.Voxelizer.Quarter(e0, et), Raser.Voxelizer.Quarter(e1, et), Raser.Voxelizer.Quarter(e2, et), Raser.Voxelizer.Quarter(e3, et))
                         if (Raser.Shape.IsEmpty(es)) {
@@ -1263,6 +1358,7 @@ namespace Raser {
                         if (el <= surface) { el = surface + 1 }
                         if (et > surface + 1) {
                             plan.eaveTop[c] = et
+                            plan.used = true
                             plan.eaveLow[c] = el
                             plan.eaveShape[c] = es
                             plan.eaveMaterial[c] = em.building.roof!int
@@ -1278,9 +1374,10 @@ namespace Raser {
                     // Stufen vor einer erhöhten Haustür (Raser.Facade): je Stufe ein Voxel über dem Gelände
                     foreach (m in models) {
                         if (m.facade == undefined || m.facade.stairs.Count == 0) { continue }
-                        int steps = m.facade.StepsAt((lx0 + x + 0.5) * 0.2, (ly0 + y + 0.5) * 0.2)
+                        int steps = m.facade.StepsAt(g.X((lx0 + x + 0.5) * 0.2, (ly0 + y + 0.5) * 0.2), g.Y((lx0 + x + 0.5) * 0.2, (ly0 + y + 0.5) * 0.2))
                         if (steps > 0) {
                             plan.stair[c] = surface + steps
+                            plan.used = true
                             if (plan.stair[c] > plan.highest) { plan.highest = plan.stair[c] }
                             break
                         }
@@ -1376,6 +1473,7 @@ namespace Raser {
         public defined bool pillar[4096]       // Parkhaus: eine Stütze innen (alle 5 m)
         public defined int storey
         public defined int highest
+        public defined bool used                // steht hier etwas (Gebäude, Dachüberstand, Stufen)?
 
         construct() { this.highest = -1000000 }
 

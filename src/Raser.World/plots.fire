@@ -1,0 +1,276 @@
+// Raser.World: Grundstücke drehen (Konzept, Abschnitt 7: Bauen und Besitz).
+//
+// Ein Grundstück - ein oder mehrere Gebäude, die zusammen gedreht werden - darf so weit eingedreht werden, wie seine Bebauung dabei nichts
+// anderes trifft: kein Gebäude der Nachbarn, keine Fahrbahn und keinen Weg, die Grundstücksgrenze nicht (wenn sie bekannt ist). Ein Reihenhaus sitzt
+// deshalb fest, bis es abgerissen und kleiner neu gebaut ist: dann gibt es Platz.
+//
+// Gespeichert wird die Drehung in <welt>/plots.json, nicht im Zwischenlayer: sie gehört zur Delta-Ebene der Spieler und lässt sich zurücknehmen.
+// Angewendet wird sie beim Laden einer Kachel (Raser.FileTileStore.Load) - Voxel, Netze, Physik, Karte und Verkehr sehen dasselbe gedrehte Haus,
+// und sein Voxelgitter (Raser.Frames) dreht sich von selbst mit.
+#import "raser.core"
+#import "filesystem"
+#import "json"
+
+namespace Raser {
+    // Die Drehung eines Grundstücks: angle Grad gegen den Uhrzeigersinn gegen die Lage aus den Daten, um den Punkt (e, n).
+    class PlotTurn {
+        public string id                 // die Quelle des ersten Gebäudes
+        public List<string> sources      // die Gebäude darauf (Raser.Building.source)
+        public defined float angle
+        public defined float e
+        public defined float n
+
+        construct() { this.sources = new List<string>() }
+    }
+
+    class PlotFile {
+        public List<PlotTurn> turns
+
+        construct() { this.turns = new List<PlotTurn>() }
+    }
+
+    class Plots {
+        public static readonly defined float Slack = 0.05         // so tief dürfen sich Grundrisse überdecken (m; Ungenauigkeit der Daten)
+
+        public static PlotFile Load(string root) {
+            string path = IO.Path.Combine(root, "plots.json")
+            if (!IO.File.Exists(path)) { return new PlotFile() }
+            var file = Json.Deserialize<PlotFile>(IO.File.ReadAllText(path))
+            if (file.turns == undefined) { file.turns = new List<PlotTurn>() }
+            return file
+        }
+
+        public static undefined Save(string root, PlotFile file) {
+            var options = new JsonOptions(true)
+            options.TypeNames = false
+            Raser.FileTileStore.WriteTextSafely(IO.Path.Combine(root, "plots.json"), Json.Serialize(file, options))
+        }
+
+        public static PlotTurn Find(PlotFile file, string source) {
+            foreach (t in file.turns) {
+                if (t.sources.Contains(source)) { return t }
+            }
+            return undefined
+        }
+
+        // Dreht die Gebäude der Kachel nach der Datei.
+        public static undefined Apply(Tile tile, PlotFile file) {
+            if (tile == undefined || file.turns.Count == 0) { return }
+            foreach (b in tile.data.buildings) {
+                var t = Raser.Plots.Find(file, b.source)
+                if (t == undefined) { continue }
+                Raser.Plots.TurnBuilding(b, t.angle, t.e - tile.key.x * 256.0, t.n - tile.key.y * 256.0)
+            }
+        }
+
+        // Grundriss und Dachflächen um (x, y).
+        public static undefined TurnBuilding(Building b, defined float angle, defined float x, defined float y) {
+            Raser.Plots.TurnPoints(b.footprint, 2, angle, x, y)
+            if (b.roofs == undefined) { return }
+            foreach (f in b.roofs) { Raser.Plots.TurnPoints(f.points, 3, angle, x, y) }
+        }
+
+        public static undefined TurnPoints(float pts[], defined int stride, defined float angle, defined float x, defined float y) {
+            if (pts == undefined) { return }
+            float c = Math.Cos(angle * Math.PI / 180.0)
+            float s = Math.Sin(angle * Math.PI / 180.0)
+            for (int k = 0; k + 1 < pts.length; k = k + stride) {
+                float dx = pts[k] - x
+                float dy = pts[k + 1] - y
+                pts[k] = x + dx * c - dy * s
+                pts[k + 1] = y + dx * s + dy * c
+            }
+        }
+
+        // Darf die Bebauung (rings, schon in der neuen Lage) dort stehen? undefined: ja, sonst der Grund. before: dieselben Grundrisse vorher
+        // (steht ein Haus schon auf einem Weg, etwa mit einer Durchfahrt, stört dieser Weg nicht). others: die Gebäude ringsum, roads: Straßen und
+        // Wege, plot: die Grundstücksgrenze (undefined: unbekannt).
+        public static string Blocked(List<float[]> rings, List<float[]> before, List<float[]> others, List<Road> roads, float plot[] = undefined) {
+            for (int i = 0; i < rings.Count; i++) {
+                float ring[] = rings[i]
+                if (plot != undefined && (Raser.Plots.Leaves(ring, plot) || Raser.Frames.Cross(ring, plot))) { return "ragt über die Grundstücksgrenze" }
+                foreach (o in others) {
+                    if (Raser.Plots.Overlap(ring, o)) { return "trifft ein Nachbargebäude" }
+                }
+                foreach (r in roads) {
+                    if (r.layer != 0) { continue }
+                    if (Raser.Plots.OnRoad(ring, r) && !Raser.Plots.OnRoad(before[i], r)) {
+                        return "ragt auf eine Straße oder einen Weg (" + r.kind + ")"
+                    }
+                }
+            }
+            return undefined
+        }
+
+        public static defined bool Leaves(float ring[], float plot[]) {
+            for (int k = 0; k + 1 < ring.length; k = k + 2) {
+                if (!Raser.Geo.Inside(plot, ring[k], ring[k + 1]) && Raser.Geo.DistanceToRing(plot, ring[k], ring[k + 1]) > Raser.Plots.Slack) { return true }
+            }
+            return false
+        }
+
+        // Überdecken sich zwei Grundrisse um mehr als Slack? (Eine gemeinsame Wand zählt nicht.)
+        public static defined bool Overlap(float a[], float b[]) {
+            var ba = Raser.Box2.Of(a)
+            var bb = Raser.Box2.Of(b)
+            if (!ba.Overlaps(bb.minX, bb.minY, bb.maxX, bb.maxY)) { return false }
+            return Raser.Plots.Deep(a, b) || Raser.Plots.Deep(b, a)
+        }
+
+        // Liegt ein Punkt vom Rand oder aus dem Inneren von a tiefer als Slack in b? Der Rand wird alle 25 cm geprüft.
+        public static defined bool Deep(float a[], float b[]) {
+            int n = a.length / 2
+            float mx = 0.0
+            float my = 0.0
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n
+                float ax = a[i * 2]
+                float ay = a[i * 2 + 1]
+                float dx = a[j * 2] - ax
+                float dy = a[j * 2 + 1] - ay
+                mx = mx + ax / n
+                my = my + ay / n
+                int steps = Math.Max(1, Math.Ceiling(Math.Sqrt(dx * dx + dy * dy) / 0.25)!int)
+                for (int k = 0; k < steps; k++) {
+                    float x = ax + dx * k / steps
+                    float y = ay + dy * k / steps
+                    if (Raser.Geo.Inside(b, x, y) && Raser.Geo.DistanceToRing(b, x, y) > Raser.Plots.Slack) { return true }
+                }
+            }
+            return Raser.Geo.Inside(a, mx, my) && Raser.Geo.Inside(b, mx, my)
+        }
+
+        // Steht der Grundriss auf der Fahrbahn oder dem Weg?
+        public static defined bool OnRoad(float ring[], Road r) {
+            float half = r.width / 2.0 - Raser.Plots.Slack
+            var box = Raser.Box2.Of(ring)
+            box.Grow(half)
+            var line = Raser.Box2.Of(r.points)
+            if (!box.Overlaps(line.minX, line.minY, line.maxX, line.maxY)) { return false }
+            for (int k = 0; k + 1 < ring.length; k = k + 2) {
+                if (Raser.Geo.DistanceToLine(r.points, ring[k], ring[k + 1]) < half) { return true }
+            }
+            // die Linie läuft am Haus vorbei oder hindurch, ohne einer Ecke nahe zu kommen: alle 50 cm
+            for (int k = 0; k + 3 < r.points.length; k = k + 2) {
+                float dx = r.points[k + 2] - r.points[k]
+                float dy = r.points[k + 3] - r.points[k + 1]
+                int steps = Math.Max(1, Math.Ceiling(Math.Sqrt(dx * dx + dy * dy) / 0.5)!int)
+                for (int s = 0; s <= steps; s++) {
+                    float x = r.points[k] + dx * s / steps
+                    float y = r.points[k + 1] + dy * s / steps
+                    if (!box.Contains(x, y)) { continue }
+                    if (Raser.Geo.Inside(ring, x, y) || Raser.Geo.DistanceToRing(ring, x, y) < half) { return true }
+                }
+            }
+            return false
+        }
+    }
+
+    // Ein Grundstück mit seiner Umgebung, zum Drehen. Koordinaten lokal zur Kachel `key`.
+    class PlotSite {
+        public TileKey key
+        public PlotTurn turn             // die Drehung jetzt (0: wie in den Daten)
+        public List<float[]> rings       // die Bebauung, wie sie jetzt steht
+        public List<float[]> others
+        public List<Road> roads
+        public List<Tile> tiles          // (hält die Straßen fest)
+
+        construct() {
+            this.rings = new List<float[]>()
+            this.others = new List<float[]>()
+            this.roads = new List<Road>()
+            this.tiles = new List<Tile>()
+        }
+
+        // Das Grundstück mit diesen Gebäuden in der Kachel key; undefined, wenn keins davon dort steht.
+        public static PlotSite Of(FileTileStore store, TileKey key, List<string> sources) {
+            var site = new PlotSite()
+            site.key = new TileKey(key.x, key.y)
+            var seen = new HashSet<int>()
+            for (int k = 0; k < 9; k++) {
+                // erst die Kachel selbst, dann die Nachbarn
+                int dx = ((k + 4) % 9) % 3 - 1
+                int dy = ((k + 4) % 9) / 3 - 1
+                var t = store.Load(new TileKey(key.x + dx, key.y + dy))
+                if (t == undefined) { continue }
+                foreach (b in t.data.buildings) {
+                    if (b.footprint == undefined || b.footprint.length < 6 || seen.Contains(b.id)) { continue }
+                    seen.Add(b.id)
+                    float ring[] = new float[b.footprint.length]
+                    for (int c = 0; c + 1 < ring.length; c = c + 2) {
+                        ring[c] = b.footprint[c] + dx * 256.0
+                        ring[c + 1] = b.footprint[c + 1] + dy * 256.0
+                    }
+                    if (sources.Contains(b.source)) { site.rings.Add(take ring) } else { site.others.Add(take ring) }
+                }
+                foreach (r in t.data.roads) {
+                    // (Straßen der Nachbarkacheln in dieselben Koordinaten)
+                    for (int c = 0; c + 1 < r.points.length; c = c + 2) {
+                        r.points[c] = r.points[c] + dx * 256.0
+                        r.points[c + 1] = r.points[c + 1] + dy * 256.0
+                    }
+                    site.roads.Add(r)
+                }
+                site.tiles.Add(take t)
+            }
+            if (site.rings.Count == 0) { return undefined }
+            var old = Raser.Plots.Find(store.Plots(), sources[0])
+            var turn = new PlotTurn()
+            turn.id = sources[0]
+            foreach (s in sources) { turn.sources.Add(s) }
+            if (old != undefined) {
+                turn.angle = old.angle
+                turn.e = old.e
+                turn.n = old.n
+            } else {
+                // gedreht wird um die Mitte der Bebauung
+                var box = Raser.Box2.Of(site.rings[0])
+                for (int i = 1; i < site.rings.Count; i++) {
+                    for (int c = 0; c + 1 < site.rings[i].length; c = c + 2) { box.Add(site.rings[i][c], site.rings[i][c + 1]) }
+                }
+                turn.e = (box.minX + box.maxX) / 2.0 + key.x * 256.0
+                turn.n = (box.minY + box.maxY) / 2.0 + key.y * 256.0
+            }
+            site.turn = take turn
+            return site
+        }
+
+        // Geht dieser Winkel (Grad, gegen die Lage aus den Daten)? undefined: ja, sonst der Grund.
+        public string Blocked(defined float angle, float plot[] = undefined) {
+            float x = this.turn.e - this.key.x * 256.0
+            float y = this.turn.n - this.key.y * 256.0
+            var turned = new List<float[]>()
+            foreach (r in this.rings) {
+                float c[] = new float[r.length]
+                for (int i = 0; i < r.length; i++) { c[i] = r[i] }
+                Raser.Plots.TurnPoints(c, 2, angle - this.turn.angle, x, y)
+                // das Haus muss in den Kacheln bleiben, die es kennen (die Kachel mit 1 m Rand, wie beim Import)
+                if (Raser.PlotSite.Reach(r) != Raser.PlotSite.Reach(c)) { return "ragt in eine Nachbarkachel, die das Gebäude nicht kennt" }
+                turned.Add(take c)
+            }
+            return Raser.Plots.Blocked(turned, this.rings, this.others, this.roads, plot)
+        }
+
+        // Welche Kacheln (3 x 3) der Kasten eines Rings berührt, als Bits.
+        public static defined int Reach(float ring[]) {
+            var box = Raser.Box2.Of(ring)
+            int bits = 0
+            for (int k = 0; k < 9; k++) {
+                float x = (k % 3 - 1) * 256.0
+                float y = (k / 3 - 1) * 256.0
+                if (box.Overlaps(x - 1.0, y - 1.0, x + 257.0, y + 257.0)) { bits = bits | (1 << k) }
+            }
+            return bits
+        }
+
+        // Wie weit es von der Lage jetzt in eine Richtung (1: gegen den Uhrzeigersinn, -1: im) geht, in Schritten von einem halben Grad, bis 180.
+        public defined float Free(defined int direction, float plot[] = undefined) {
+            float reached = 0.0
+            for (int k = 1; k <= 360; k++) {
+                if (this.Blocked(this.turn.angle + direction * k * 0.5, plot) != undefined) { break }
+                reached = k * 0.5
+            }
+            return reached
+        }
+    }
+}
