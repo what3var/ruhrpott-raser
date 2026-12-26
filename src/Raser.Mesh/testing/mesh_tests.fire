@@ -462,6 +462,7 @@ class FarTests {
             int blocked = 0
             int beside = 0
             int above = 0
+            string where = ""
             for (int q = 0; q < part.Count; q++) {
                 float lo = 1.0e30
                 float hi = -1.0e30
@@ -475,12 +476,16 @@ class FarTests {
                     y = y + part.positions[q * 12 + c * 3 + 1] / 4.0
                 }
                 bool steep = hi - lo > 2.0
-                if (steep && Math.Abs(y - 20.0) < 4.3) { blocked++ }
+                // (bei x = 0 beginnt die Rampe am Rand des Blocks mit einer Stufe; die Schürze dort gehört nicht zum Portal)
+                if (steep && x > 1.0 && Math.Abs(y - 20.0) < 4.3) {
+                    blocked++
+                    where = where + " (" + x + ", " + y + ": " + lo + " bis " + hi + ")"
+                }
                 if (steep && x < 19.0 && Math.Abs(y - 20.0) > 4.5) { beside++ }
                 // über dem Tunnel liegt nichts von der Straße
                 if (x > 21.0 && lo > 49.0 && part.materials[q] == Raser.Material.Asphalt!int) { above++ }
             }
-            Testing.Assert.AreEqual(0, blocked)
+            Testing.Assert.IsTrue(blocked == 0, "Raster " + spacing + ", in der Öffnung:" + where)
             Testing.Assert.IsTrue(beside > 10, "daneben " + beside)
             Testing.Assert.AreEqual(0, above)
         }
@@ -498,11 +503,44 @@ class FarTests {
         w.level = 49.5
         tile.data.waters.Add(take w)
         var part = new Raser.MeshPart()
-        Raser.WaterMesher.Add(part, tile, 0.0, 0.0, 51.2, 0.8)
+        Raser.WaterMesher.Add(part, tile, 0.0, 0.0, 51.2, 0.8, 0.8)
         Testing.Assert.IsTrue(part.Count >= 23 && part.Count <= 26, "Bänder " + part.Count)
         var empty = new Raser.MeshPart()
-        Raser.WaterMesher.Add(empty, tile, 51.2, 0.0, 51.2, 0.8)
+        Raser.WaterMesher.Add(empty, tile, 51.2, 0.0, 51.2, 0.8, 0.8)
         Testing.Assert.AreEqual(0, empty.Count)
+    }
+
+    [Test "Bach: auch im groben Raster ohne Unterbrechung, der Spiegel nie unter dem gezeichneten Gelände"]
+    public undefined CourseCoarse() {
+        // ein schräger Graben, 1,4 m breit und 1,5 m tief: das Bett fällt zwischen die Punkte eines groben Rasters
+        var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+        var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+        var w = new Raser.Water()
+        w.kind = "ditch"
+        w.width = 1.4
+        w.points = [4.0, 6.0, 44.0, 31.0]
+        w.profile = [48.7, 48.7]
+        for (int r = 0; r < 60; r++) {
+            for (int c = 0; c < 60; c++) {
+                float d = Raser.Geo.DistanceToLine(w.points, c - 0.5, r - 0.5)
+                raster.Set(c, r, Math.Min(50.0, 48.5 + Math.Max(0.0, d - 0.7) * 0.9))
+            }
+        }
+        tile.heights = take raster
+        tile.data.waters = new List<Raser.Water>()
+        tile.data.waters.Add(take w)
+        foreach (grid in [0.8, 1.6, 3.2, 6.4]) {
+            var part = new Raser.MeshPart()
+            Raser.WaterMesher.Add(part, tile, 0.0, 0.0, 51.2, 1.6, grid)
+            Testing.Assert.IsTrue(part.Count >= 47, "Raster " + grid + ": Bänder " + part.Count)
+            for (int q = 0; q < part.Count; q++) {
+                float x = (part.positions[q * 12] + part.positions[q * 12 + 3]) * 0.5
+                float y = (part.positions[q * 12 + 1] + part.positions[q * 12 + 4]) * 0.5
+                float z = part.positions[q * 12 + 2]
+                Testing.Assert.IsTrue(z > Raser.WaterMesher.Drawn(tile, x, y, 0.0, 0.0, grid) + 0.04, "Raster " + grid + " bei " + x + ", " + y)
+                Testing.Assert.IsTrue(z < 50.06, "über dem Ufer: " + z)
+            }
+        }
     }
 
     [Test "Netz-Cache: Bytes und zurück, verschoben in Szenen-Koordinaten"]

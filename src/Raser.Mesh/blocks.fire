@@ -578,7 +578,7 @@ namespace Raser {
                 this.groundTicks = this.groundTicks + DateTime.Now.Ticks - tg
                 if (this.stats != undefined) { this.stats[256] = this.stats[256] + ground.count }
                 // der Spiegel der Gewässer (Raser.WaterMesher; undurchsichtig wie in der fernen Stufe)
-                Raser.WaterMesher.Add(ground, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, this.nearSpacing)
+                Raser.WaterMesher.Add(ground, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, this.nearSpacing, this.nearSpacing)
                 opaque.Add(take ground, tileKey.East - east, tileKey.North - north, 0.0)
                 // Möbel, Spielgeräte und Pflanzen: gedrehte Modelle (nach dem Gelände: der Fuß steht auf dem Gehweg, wo einer ist)
                 var models = new Raser.MeshPart()
@@ -647,7 +647,7 @@ namespace Raser {
             var fm = this.FarFor(tileKey)
             if (fm != undefined) {
                 var part = fm.Block(east - tileKey.East, north - tileKey.North, 51.2, sp, true, undefined, windows)
-                Raser.WaterMesher.Add(part, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, 1.6)
+                Raser.WaterMesher.Add(part, fm.tile, east - tileKey.East, north - tileKey.North, 51.2, 1.6, sp)
                 Raser.BridgeMesher.Add(part, this.DecksFor(tileKey, fm), fm.tile.data.roads, east - tileKey.East, north - tileKey.North, 51.2)
                 Raser.MotorwayMesher.Add(part, fm.tile, this.MotorwaysFor(tileKey, fm), east - tileKey.East, north - tileKey.North, 51.2)
                 mesh.Add(take part, tileKey.East - this.originE, tileKey.North - this.originN, -this.originZ)

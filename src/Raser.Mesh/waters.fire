@@ -7,14 +7,15 @@
 
 namespace Raser {
     class WaterMesher {
-        // Alle Gewässer der Kachel im Block (x0, y0, Kantenlänge size) in part; Flächen in Zellen von sp m (in einer Reihe zusammengefasst).
-        public static undefined Add(MeshPart part, Tile tile, defined float x0, defined float y0, defined float size, defined float sp) {
+        // Alle Gewässer der Kachel im Block (x0, y0, Kantenlänge size) in part; Flächen in Zellen von sp m (in einer Reihe zusammengefasst). grid: das
+        // Raster, in dem das Gelände darunter gezeichnet wird.
+        public static undefined Add(MeshPart part, Tile tile, defined float x0, defined float y0, defined float size, defined float sp, defined float grid) {
             if (tile == undefined || tile.data.waters == undefined || tile.heights == undefined) { return }
             var boxes = tile.WaterBoxes()
             for (int i = 0; i < boxes.Count; i++) {
                 if (!boxes[i].Overlaps(x0 - 1.0, y0 - 1.0, x0 + size + 1.0, y0 + size + 1.0)) { continue }
                 var w = tile.data.waters[i]
-                if (w.ring != undefined) { Raser.WaterMesher.Pool(part, tile, w, boxes[i], x0, y0, size, sp) } else { Raser.WaterMesher.Course(part, tile, w, x0, y0, size) }
+                if (w.ring != undefined) { Raser.WaterMesher.Pool(part, tile, w, boxes[i], x0, y0, size, sp) } else { Raser.WaterMesher.Course(part, tile, w, x0, y0, size, grid) }
             }
         }
 
@@ -69,8 +70,21 @@ namespace Raser {
             return false
         }
 
-        // Ein Lauf: ein Band je Meter, 60 cm in die Ufer hinein; nicht in einer Wasserfläche (dort liegt ihr Spiegel).
-        public static undefined Course(MeshPart part, Tile tile, Water w, defined float x0, defined float y0, defined float size) {
+        // So hoch ist das Gelände an (x, y) gezeichnet: zwischen den Punkten des Rasters grid (ab x0, y0) gemittelt.
+        public static defined float Drawn(Tile tile, defined float x, defined float y, defined float x0, defined float y0, defined float grid) {
+            float ax = x0 + Math.Floor((x - x0) / grid) * grid
+            float ay = y0 + Math.Floor((y - y0) / grid) * grid
+            float u = (x - ax) / grid
+            float v = (y - ay) / grid
+            float low = tile.heights.At(ax, ay) * (1.0 - u) + tile.heights.At(ax + grid, ay) * u
+            float high = tile.heights.At(ax, ay + grid) * (1.0 - u) + tile.heights.At(ax + grid, ay + grid) * u
+            return low * (1.0 - v) + high * v
+        }
+
+        // Ein Lauf: ein Band je Meter, 60 cm in die Ufer hinein; nicht in einer Wasserfläche (dort liegt ihr Spiegel). Ein Bach ist schmaler als das
+        // Raster des gezeichneten Geländes: sein Bett fällt zwischen die Punkte, und der Spiegel verschwände stückweise darunter - er liegt im Bild
+        // deshalb nie tiefer als das gezeichnete Gelände in der Mitte. (Fahrphysik und Server rechnen mit dem echten Spiegel.)
+        public static undefined Course(MeshPart part, Tile tile, Water w, defined float x0, defined float y0, defined float size, defined float grid) {
             var line = Raser.Tunnels.Line(w.points)
             float hw = w.width / 2.0 + 0.6
             float p[] = new float[4]
@@ -95,6 +109,8 @@ namespace Raser {
                 float zb = w.ProfileAt(s1)
                 // unter einer Straße (Durchlass) und in trockenen Gräben ist nichts zu sehen
                 if (tile.heights.At(p[0], p[1]) > za && tile.heights.At(q[0], q[1]) > zb) { continue }
+                za = Math.Max(za, Raser.WaterMesher.Drawn(tile, p[0], p[1], x0, y0, grid) + 0.05)
+                zb = Math.Max(zb, Raser.WaterMesher.Drawn(tile, q[0], q[1], x0, y0, grid) + 0.05)
                 part.Quad(p[0] - p[3] * hw, p[1] + p[2] * hw, za, p[0] + p[3] * hw, p[1] - p[2] * hw, za, q[0] + q[3] * hw, q[1] - q[2] * hw, zb, q[0] - q[3] * hw, q[1] + q[2] * hw, zb, 0.0, 0.0, 1.0, Raser.Palette.Water, Raser.Material.Water!int)
             }
         }
