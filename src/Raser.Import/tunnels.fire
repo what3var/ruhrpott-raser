@@ -392,7 +392,7 @@ namespace Raser {
             }
         }
 
-        // Wie weit die Senke im DGM neben Punkt a zur Seite side (1 links, -1 rechts) reicht: bis das DGM wieder bis 1 m an top heranreicht
+        // Wie weit die Senke im DGM neben Punkt a zur Seite side (1 links, -1 rechts) reicht: bis das DGM wieder an top heranreicht
         // (höchstens 10 m neben der Röhre).
         public static defined float Reach(Region region, List<float> px, List<float> py, defined int a, defined float half, defined float side, defined float top) {
             int b = a + 1
@@ -406,7 +406,10 @@ namespace Raser {
                 float x = px[a] - dy * o * side
                 float y = py[a] + dx * o * side
                 any h = region.HeightAt(x, y)
-                if (h == undefined || h >= top - 1.0) { break }
+                if (h == undefined || h >= top - 0.15) { break }
+                // (bis zur Krone, nicht nur bis 1 m darunter: sonst bliebe neben der Auffüllung eine Kerbe; steigt es dort nicht mehr, ist es die Krone)
+                any next = region.HeightAt(px[a] - dy * (o + 1.0) * side, py[a] + dx * (o + 1.0) * side)
+                if (h >= top - 1.0 && (next == undefined || next - h < 0.1)) { break }
                 reach = o + 0.5
             }
             return reach
