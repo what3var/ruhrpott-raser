@@ -12,28 +12,28 @@
 
 class GameSettings {
     // Grafik
-    string size                     // Fenstergröße "960x600" (Neustart)
-    defined bool fullscreen         // das Fenster über den ganzen Bildschirm (sofort: Window.Fullscreen)
-    defined bool gpu                // Renderer Grafikkarte statt Software (Neustart)
-    defined int renderThreads       // Threads des Software-Renderers (0: automatisch)
-    defined int near                // Radius der nahen Stufe in Blöcken
-    defined int far                 // Radius der fernen Stufe
-    defined int workers             // Worker für das Nachladen (Neustart)
-    defined bool sky                // Himmel zeichnen
+    public string size                     // Fenstergröße "960x600" (Neustart)
+    public defined bool fullscreen         // das Fenster über den ganzen Bildschirm (sofort: Window.Fullscreen)
+    public defined bool gpu                // Renderer Grafikkarte statt Software (Neustart)
+    public defined int renderThreads       // Threads des Software-Renderers (0: automatisch)
+    public defined int near                // Radius der nahen Stufe in Blöcken
+    public defined int far                 // Radius der fernen Stufe
+    public defined int workers             // Worker für das Nachladen (Neustart)
+    public defined bool sky                // Himmel zeichnen
     // Spiel
-    defined float camera            // Abstand der Verfolgerkamera (Faktor auf den Standard)
-    defined float smooth            // wie schnell sie dem Wagen nachdreht (je s; klein: weich)
-    string layout                   // "de" (QWERTZ: Y/X) oder "en" (QWERTY: Z/X) - nur für die Beschriftung, die Leiste nimmt die Scancodes
+    public defined float camera            // Abstand der Verfolgerkamera (Faktor auf den Standard)
+    public defined float smooth            // wie schnell sie dem Wagen nachdreht (je s; klein: weich)
+    public string layout                   // "de" (QWERTZ: Y/X) oder "en" (QWERTY: Z/X) - nur für die Beschriftung, die Leiste nimmt die Scancodes
     // Ton (noch keiner: nur gemerkt)
-    defined int volume
+    public defined int volume
     // Tasten: Aktion -> Taste
-    Dictionary<string, int> keys
+    public Dictionary<string, int> keys
     // was die Kommandozeile vorgibt (Name der Option -> ihr Wert)
-    Dictionary<string, string> fromCli
+    public Dictionary<string, string> fromCli
     // Taste -> Standardtaste (nur die umbelegten; leer: nichts zu übersetzen)
-    Dictionary<int, int> remap
-    string file                     // undefined: nicht gespeichert (Messläufe)
-    string error                    // die letzte Meldung beim Lesen oder Schreiben ("" keine)
+    public Dictionary<int, int> remap
+    public string file                     // undefined: nicht gespeichert (Messläufe)
+    public string error                    // die letzte Meldung beim Lesen oder Schreiben ("" keine)
 
     construct() {
         this.size = "960x600"
@@ -60,25 +60,25 @@ class GameSettings {
 
     // ---- die Aktionen ----
 
-    static string[] ActionIds() {
+    public static string[] ActionIds() {
         return ["gas", "bremse", "links", "rechts", "handbremse", "rennen", "einsteigen", "kamera", "inventar", "aufheben", "rucksack", "handy", "karte",
             "benutzen", "wegwerfen", "zurueck", "wetter", "uhr-vor", "uhr-zurueck"]
     }
 
-    static string[] ActionLabels() {
+    public static string[] ActionLabels() {
         return ["Gas / vorwärts", "Bremse / rückwärts", "Lenken links", "Lenken rechts", "Handbremse", "Rennen (zu Fuß)", "Aus- und einsteigen", "Kamera wechseln",
             "Inventar", "Aufheben", "Rucksack absetzen", "Handy", "Karte", "Benutzen", "Wegwerfen", "Leiste: vorige Hand", "Nächstes Wetter", "Uhr vor",
             "Uhr zurück"]
     }
 
     // die Standardtasten (wie main.fire und das Inventar sie abfragen)
-    static int[] ActionKeys() {
+    public static int[] ActionKeys() {
         return [119, 115, 97, 100, 32, 1073742049, 101, 99, 105, 102, 98, 104, 109, 117, 116, 113, 114, 1073741890, 1073741891]
     }
 
     // Tasten, die nicht belegt werden können: Esc (Menü), Enter (Chat), Rücktaste, Tab (Inventar), 1-6 (Leiste), Y/X/Z (Leiste, Scancodes), ^ und `
     // (Konsole), + - = (Zoom der Karte), Pfeiltasten (fahren und im Menü wählen).
-    static bool Reserved(defined int key, defined int scancode) {
+    public static bool Reserved(defined int key, defined int scancode) {
         if (key == 27 || key == 13 || key == 8 || key == 9 || key == 94 || key == 96 || key == 43 || key == 45 || key == 61) { return true }
         if (key >= 49 && key <= 54) { return true }
         if (key == 120 || key == 121 || key == 122 || scancode == 27 || scancode == 29 || scancode == 53) { return true }
@@ -86,10 +86,10 @@ class GameSettings {
         return false
     }
 
-    defined int KeyOf(string id) { return this.keys.Get(id, 0) }
+    public defined int KeyOf(string id) { return this.keys.Get(id, 0) }
 
     // Belegt die Aktion mit der Taste; hatte eine andere Aktion sie, bekommt die die bisherige Taste dieser. Gibt die getauschte Aktion ("" keine).
-    string Assign(string id, defined int key) {
+    public string Assign(string id, defined int key) {
         int old = this.KeyOf(id)
         string swapped = ""
         foreach (other in GameSettings.ActionIds()) {
@@ -104,7 +104,7 @@ class GameSettings {
     }
 
     // Alle Tasten wieder auf den Standard.
-    undefined ResetKeys() {
+    public undefined ResetKeys() {
         string ids[] = GameSettings.ActionIds()
         int defaults[] = GameSettings.ActionKeys()
         for (int i = 0; i < ids.length; i++) { this.keys[ids[i]] = defaults[i] }
@@ -112,7 +112,7 @@ class GameSettings {
     }
 
     // Die Übersetzung neu: die Taste einer umbelegten Aktion wird ihre Standardtaste; eine Standardtaste, die jetzt keiner Aktion gehört, wird stumm (0).
-    undefined Rebuild() {
+    public undefined Rebuild() {
         this.remap.Clear()
         string ids[] = GameSettings.ActionIds()
         int defaults[] = GameSettings.ActionKeys()
@@ -128,7 +128,7 @@ class GameSettings {
     }
 
     // Ein Ereignis des Fensters: die Taste einer umbelegten Aktion auf ihre Standardtaste (im Ereignis selbst). Ohne Umbelegung: nichts.
-    undefined Translate(any ev) {
+    public undefined Translate(any ev) {
         if (this.remap.Count == 0) { return }
         if (ev[0] != EventType.KeyDown && ev[0] != EventType.KeyUp) { return }
         int key = ev[1]
@@ -136,7 +136,7 @@ class GameSettings {
     }
 
     // Der Name einer Taste für die Anzeige.
-    static string KeyName(defined int key) {
+    public static string KeyName(defined int key) {
         if (key == 0) { return "-" }
         if (key == 32) { return "Leertaste" }
         if (key == 1073742049) { return "Umschalt links" }
@@ -168,7 +168,7 @@ class GameSettings {
     // ---- Datei und Kommandozeile ----
 
     // Der Ordner der Einstellungen (wie der des Launchers, Launcher.Paths.ConfigDir).
-    static string ConfigDir() {
+    public static string ConfigDir() {
         string own = Environment.Get("RASER_CONFIG")
         if (own != undefined && own != "") { return own }
         string home = IO.Directory.GetHomeDirectory()
@@ -185,7 +185,7 @@ class GameSettings {
 
     // Liest die Datei und ergänzt die Optionen, die die Kommandozeile nicht nennt. Messläufe ohne Fenster (--shot, --auto, --live, --bot, ...) und
     // --settings 0 lassen die Datei aus: sie sollen auf jedem Rechner dasselbe messen.
-    static GameSettings Load(Options options) {
+    public static GameSettings Load(Options options) {
         var s = new GameSettings()
         foreach (name in ["size", "fullscreen", "gpu", "render-threads", "near", "far", "workers", "no-sky"]) {
             string v = options.Get(name, "")
@@ -198,13 +198,13 @@ class GameSettings {
         s.file = IO.Path.Combine(options.Get("config", GameSettings.ConfigDir()), "spiel.json")
         try {
             if (IO.File.Exists(s.file)) { s.Read(IO.File.ReadAllText(s.file)) }
-        } catch (Exception e) { s.error = "Einstellungen nicht lesbar: " + e.message }
+        } catch (Exception e) { s.error = "Einstellungen nicht lesbar: " + e.Message }
         s.ApplyTo(options)
         return s
     }
 
     // Die Werte der Datei als Optionen, wo die Kommandozeile nichts sagt.
-    undefined ApplyTo(Options options) {
+    public undefined ApplyTo(Options options) {
         this.Fill(options, "size", this.size)
         if (this.fullscreen) { this.Fill(options, "fullscreen", "1") }
         if (this.gpu) { this.Fill(options, "gpu", "1") }
@@ -215,14 +215,14 @@ class GameSettings {
         if (!this.sky) { this.Fill(options, "no-sky", "1") }
     }
 
-    undefined Fill(Options options, string name, string value) {
+    public undefined Fill(Options options, string name, string value) {
         if (options.Get(name, "") == "") { options.values[name] = value }
     }
 
     // Steht die Option auf der Kommandozeile? (Dann gilt die, nicht die Datei.)
-    defined bool Overridden(string name) { return this.fromCli.ContainsKey(name) }
+    public defined bool Overridden(string name) { return this.fromCli.ContainsKey(name) }
 
-    undefined Read(string text) {
+    public undefined Read(string text) {
         any o = Json.Parse(text)
         if (!(o is of JsonObject)) { return }
         any v = o.Get("size")
@@ -264,12 +264,12 @@ class GameSettings {
         this.Rebuild()
     }
 
-    static defined bool Flag(any v, defined bool fallback) {
+    public static defined bool Flag(any v, defined bool fallback) {
         if (v is of bool) { return v }
         return fallback
     }
 
-    static defined int Whole(any v, defined int fallback, defined int lo, defined int hi) {
+    public static defined int Whole(any v, defined int fallback, defined int lo, defined int hi) {
         if (v is of int || v is of float) {
             float f = v
             int i = Math.Round(f)!int
@@ -278,7 +278,7 @@ class GameSettings {
         return fallback
     }
 
-    static defined float Number(any v, defined float fallback, defined float lo, defined float hi) {
+    public static defined float Number(any v, defined float fallback, defined float lo, defined float hi) {
         if (v is of int || v is of float) {
             float f = v
             if (f >= lo && f <= hi) { return f }
@@ -286,7 +286,7 @@ class GameSettings {
         return fallback
     }
 
-    string ToJson() {
+    public string ToJson() {
         string keys = ""
         foreach (id in GameSettings.ActionIds()) {
             if (keys != "") { keys = keys + ",\n" }
@@ -298,20 +298,20 @@ class GameSettings {
             ",\n  \"keys\": {\n" + keys + "\n  }\n}\n"
     }
 
-    static string Bool(defined bool b) {
+    public static string Bool(defined bool b) {
         if (b) { return "true" }
         return "false"
     }
 
     // eine Zahl mit Punkt (JSON), auf zwei Stellen
-    static string Decimal(defined float f) {
+    public static string Decimal(defined float f) {
         int c = Math.Round(f * 100.0)!int
         string s = (c / 100) + "." + ((c % 100) / 10) + (c % 10)
         return s
     }
 
     // Schreibt die Datei (über eine Zwischendatei); gibt "" oder die Meldung.
-    string Save() {
+    public string Save() {
         if (this.file == undefined) { return "" }
         try {
             string dir = IO.Path.GetDirectoryName(this.file)
@@ -319,7 +319,7 @@ class GameSettings {
             IO.File.WriteAllText(this.file + ".neu", this.ToJson())
             IO.File.Move(this.file + ".neu", this.file, true)
             this.error = ""
-        } catch (Exception e) { this.error = "Einstellungen nicht gespeichert: " + e.message }
+        } catch (Exception e) { this.error = "Einstellungen nicht gespeichert: " + e.Message }
         return this.error
     }
 }

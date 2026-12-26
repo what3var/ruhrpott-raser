@@ -7,18 +7,18 @@
 namespace Raser {
     // Die Eingaben eines Takts.
     class Controls {
-        static readonly defined int Reverse = 1
-        static readonly defined int Handbrake = 2
-        static readonly defined int Sprint = 4
-        static readonly defined int Use = 8
+        public static readonly defined int Reverse = 1
+        public static readonly defined int Handbrake = 2
+        public static readonly defined int Sprint = 4
+        public static readonly defined int Use = 8
 
-        defined int seq                 // Folgenummer (je Client fortlaufend ab 1)
-        defined int throttle            // Gas 0 .. 100
-        defined int brake               // Bremse 0 .. 100
-        defined int steer               // Lenkung -100 (rechts) .. 100 (links)
-        defined int forward             // zu Fuß: -100 (rückwärts) .. 100
-        defined int turn                // zu Fuß: -100 (rechts) .. 100 (links)
-        defined int flags               // Reverse, Handbrake, Sprint, Use
+        public defined int seq                 // Folgenummer (je Client fortlaufend ab 1)
+        public defined int throttle            // Gas 0 .. 100
+        public defined int brake               // Bremse 0 .. 100
+        public defined int steer               // Lenkung -100 (rechts) .. 100 (links)
+        public defined int forward             // zu Fuß: -100 (rückwärts) .. 100
+        public defined int turn                // zu Fuß: -100 (rechts) .. 100 (links)
+        public defined int flags               // Reverse, Handbrake, Sprint, Use
 
         construct(defined int seq) {
             this.seq = seq
@@ -30,21 +30,21 @@ namespace Raser {
             this.flags = 0
         }
 
-        defined bool IsReverse { get { return (this.flags & Raser.Controls.Reverse) != 0 } }
-        defined bool IsHandbrake { get { return (this.flags & Raser.Controls.Handbrake) != 0 } }
-        defined bool IsSprint { get { return (this.flags & Raser.Controls.Sprint) != 0 } }
-        defined bool IsUse { get { return (this.flags & Raser.Controls.Use) != 0 } }
+        public defined bool IsReverse { get { return (this.flags & Raser.Controls.Reverse) != 0 } }
+        public defined bool IsHandbrake { get { return (this.flags & Raser.Controls.Handbrake) != 0 } }
+        public defined bool IsSprint { get { return (this.flags & Raser.Controls.Sprint) != 0 } }
+        public defined bool IsUse { get { return (this.flags & Raser.Controls.Use) != 0 } }
 
-        undefined Set(defined int flag, defined bool enabled) {
+        public undefined Set(defined int flag, defined bool enabled) {
             if (enabled) { this.flags = this.flags | flag } else { this.flags = this.flags & (15 - flag) }
         }
 
         // Liegen alle Werte in ihren Grenzen? (Der Server nimmt nur solche.)
-        defined bool Valid() {
+        public defined bool Valid() {
             return this.throttle >= 0 && this.throttle <= 100 && this.brake >= 0 && this.brake <= 100 && Math.Abs(this.steer) <= 100 && Math.Abs(this.forward) <= 100 && Math.Abs(this.turn) <= 100 && this.flags >= 0 && this.flags <= 15
         }
 
-        Raser.Controls Clone() {
+        public Raser.Controls Clone() {
             var c = new Raser.Controls(this.seq)
             c.throttle = this.throttle
             c.brake = this.brake
@@ -55,14 +55,14 @@ namespace Raser {
             return c
         }
 
-        defined bool Same(Raser.Controls o) {
+        public defined bool Same(Raser.Controls o) {
             return o.throttle == this.throttle && o.brake == this.brake && o.steer == this.steer && o.forward == this.forward && o.turn == this.turn && o.flags == this.flags
         }
 
         // Aus den Tasten wie im Spiel: W Gas (im Rückwärtsgang erst bremsen), S Bremse (im Stand: Rückwärtsgang), A/D lenken, Leertaste
         // Handbremse, Umschalt rennen, E ein-/aussteigen. Zu Fuß: W/S gehen, A/D drehen. reverse: der Gang bisher; speed: das Tempo des Fahrzeugs
         // (die Vorhersage). Der neue Gang steht danach in reverse (der Flag).
-        static Raser.Controls FromKeys(defined int seq, defined bool gas, defined bool brake, defined bool left, defined bool right, defined bool handbrake, defined bool sprint, defined bool use, defined bool reverse, defined float speed) {
+        public static Raser.Controls FromKeys(defined int seq, defined bool gas, defined bool brake, defined bool left, defined bool right, defined bool handbrake, defined bool sprint, defined bool use, defined bool reverse, defined float speed) {
             var c = new Raser.Controls(seq)
             bool back = reverse
             if (gas) {
@@ -92,11 +92,11 @@ namespace Raser {
 
     // Ein Spieler in der Welt: zu Fuß (walker) oder in einem Fahrzeug (vehicle: dessen ID). Zu Fuß im Fahrzeug folgt walker dem Fahrzeug.
     class Pawn {
-        defined int id                  // Spieler-ID
-        Raser.Walker walker
-        defined int vehicle             // ID des Fahrzeugs (0: zu Fuß)
-        defined int seq                 // die zuletzt gerechnete Eingabe
-        defined bool useHeld            // E war im letzten Takt gedrückt (gewechselt wird bei der Flanke)
+        public defined int id                  // Spieler-ID
+        public Raser.Walker walker
+        public defined int vehicle             // ID des Fahrzeugs (0: zu Fuß)
+        public defined int seq                 // die zuletzt gerechnete Eingabe
+        public defined bool useHeld            // E war im letzten Takt gedrückt (gewechselt wird bei der Flanke)
 
         construct(defined int id) {
             this.id = id
@@ -106,15 +106,15 @@ namespace Raser {
             this.useHeld = false
         }
 
-        defined bool OnFoot { get { return this.vehicle == 0 } }
+        public defined bool OnFoot { get { return this.vehicle == 0 } }
     }
 
     // Ein Fahrzeug der Welt mit ID; gehört der Region (nicht dem Spieler).
     class SimVehicle {
-        defined int id
-        Raser.Vehicle body
-        defined int driver              // Spieler-ID am Steuer (0: frei)
-        defined int owner               // für diesen Spieler erzeugt (0: geparkt am Straßenrand)
+        public defined int id
+        public Raser.Vehicle body
+        public defined int driver              // Spieler-ID am Steuer (0: frei)
+        public defined int owner               // für diesen Spieler erzeugt (0: geparkt am Straßenrand)
 
         construct(defined int id, Raser.Vehicle body) {
             this.id = id
@@ -125,19 +125,19 @@ namespace Raser {
     }
 
     class SimWorld {
-        static readonly defined float Hz = 30.0           // Takte je Sekunde (Server und Client)
-        static readonly defined float Tick = 1.0 / 30.0     // s je Takt
-        static readonly defined float Reach = 3.5           // so weit (m) reicht der Spieler zum Einsteigen
-        static readonly defined float StopSpeed = 1.5       // aussteigen nur langsamer als das (m/s)
-        static readonly defined float PersonRadius = 0.35   // ein Mensch (Spieler, Fußgänger) als Kreis: zwei stehen mindestens 0,7 m auseinander
+        public static readonly defined float Hz = 30.0           // Takte je Sekunde (Server und Client)
+        public static readonly defined float Tick = 1.0 / 30.0     // s je Takt
+        public static readonly defined float Reach = 3.5           // so weit (m) reicht der Spieler zum Einsteigen
+        public static readonly defined float StopSpeed = 1.5       // aussteigen nur langsamer als das (m/s)
+        public static readonly defined float PersonRadius = 0.35   // ein Mensch (Spieler, Fußgänger) als Kreis: zwei stehen mindestens 0,7 m auseinander
 
-        Raser.Obstacles obstacles
-        List<Raser.SimVehicle> vehicles
-        List<Raser.Vehicle> bodies      // dieselben Fahrzeuge (Verweise) für Raser.Physics
-        List<Raser.Pawn> pawns          // die Spieler (Verweise; auf dem Server alle, in der Vorhersage die anderen): zu Fuß weicht man sich aus
-        List<float> discs               // Fußgänger des Verkehrs: je Ost, Nord (Radius Raser.SimWorld.PersonRadius)
-        defined float wetness
-        Raser.BodyGrid grid             // die Fahrzeuge nach Zellen (Breitphase), vor jedem Schritt neu
+        public Raser.Obstacles obstacles
+        public List<Raser.SimVehicle> vehicles
+        public List<Raser.Vehicle> bodies      // dieselben Fahrzeuge (Verweise) für Raser.Physics
+        public List<Raser.Pawn> pawns          // die Spieler (Verweise; auf dem Server alle, in der Vorhersage die anderen): zu Fuß weicht man sich aus
+        public List<float> discs               // Fußgänger des Verkehrs: je Ost, Nord (Radius Raser.SimWorld.PersonRadius)
+        public defined float wetness
+        public Raser.BodyGrid grid             // die Fahrzeuge nach Zellen (Breitphase), vor jedem Schritt neu
 
         construct(Raser.Obstacles obstacles) {
             this.obstacles = try take obstacles
@@ -149,14 +149,14 @@ namespace Raser {
             this.grid = new Raser.BodyGrid()
         }
 
-        Raser.SimVehicle Find(defined int id) {
+        public Raser.SimVehicle Find(defined int id) {
             if (id == 0) { return undefined }
             foreach (v in this.vehicles) { if (v.id == id) { return v } }
             return undefined
         }
 
         // Ein neues Fahrzeug der Klasse kind ("auto", "transporter", "motorrad", "fahrrad") bei (e, n) in Richtung h.
-        Raser.SimVehicle Add(defined int id, string kind, defined float e, defined float n, defined float h) {
+        public Raser.SimVehicle Add(defined int id, string kind, defined float e, defined float n, defined float h) {
             var body = Raser.Vehicle.Of(kind)
             body.east = e
             body.north = n
@@ -167,7 +167,7 @@ namespace Raser {
             return this.vehicles[this.vehicles.Count - 1]
         }
 
-        undefined Remove(defined int id) {
+        public undefined Remove(defined int id) {
             for (int i = 0; i < this.vehicles.Count; i++) {
                 if (this.vehicles[i].id != id) { continue }
                 var body = this.vehicles[i].body
@@ -183,7 +183,7 @@ namespace Raser {
         }
 
         // Das nächste freie Fahrzeug in Reichweite des Spielers; undefined: keins.
-        Raser.SimVehicle NearestFree(Raser.Walker walker) {
+        public Raser.SimVehicle NearestFree(Raser.Walker walker) {
             Raser.SimVehicle found = undefined
             float best = Raser.SimWorld.Reach
             foreach (v in this.vehicles) {
@@ -198,7 +198,7 @@ namespace Raser {
         }
 
         // Steigt p ein (ins nächste freie Fahrzeug) oder aus (im Stand, wenn neben dem Fahrzeug Platz ist). true: gewechselt.
-        defined bool Use(Raser.Pawn p) {
+        public defined bool Use(Raser.Pawn p) {
             var car = this.Find(p.vehicle)
             if (car != undefined) {
                 if (Math.Abs(car.body.speed) >= Raser.SimWorld.StopSpeed) { return false }
@@ -217,7 +217,7 @@ namespace Raser {
 
         // Ein Takt des Spielers p mit den Eingaben c: ein- oder aussteigen (bei der Flanke von E), dann fahren oder gehen. Gibt true, wenn er
         // ein- oder ausgestiegen ist.
-        defined bool Control(Raser.Pawn p, Raser.Controls c) {
+        public defined bool Control(Raser.Pawn p, Raser.Controls c) {
             p.seq = c.seq
             bool press = c.IsUse && !p.useHeld
             p.useHeld = c.IsUse
@@ -246,7 +246,7 @@ namespace Raser {
 
         // Zu Fuß gegen die anderen zu Fuß (Spieler und Fußgänger des Verkehrs): einfache Kreise, wer sich bewegt, wird hinausgeschoben (in der Folge
         // der Liste - auf dem Server und in der Vorhersage dieselbe Rechnung).
-        undefined Crowd(Raser.Pawn p) {
+        public undefined Crowd(Raser.Pawn p) {
             var w = p.walker
             foreach (o in this.pawns) {
                 if (o == p || o.id == p.id || !o.OnFoot) { continue }
@@ -257,7 +257,7 @@ namespace Raser {
 
         // Die Fahrzeuge ohne Fahrer rollen, rutschen und drehen aus (ein Takt) - und stoßen dabei an Wände und andere Fahrzeuge (in der Folge der
         // Liste; ein eben angestoßenes, das später in der Liste steht, rollt im selben Takt schon los).
-        undefined Coast() {
+        public undefined Coast() {
             this.grid.Build(this.bodies)
             foreach (v in this.vehicles) {
                 if (v.driver != 0) { continue }
@@ -268,7 +268,7 @@ namespace Raser {
         }
 
         // Die Lage des Spielers: das Fahrzeug, in dem er sitzt, sonst er selbst - Ost, Nord, Richtung, Tempo.
-        float[] PlaceOf(Raser.Pawn p) {
+        public float[] PlaceOf(Raser.Pawn p) {
             var car = this.Find(p.vehicle)
             if (car != undefined) { return [car.body.east, car.body.north, car.body.heading, car.body.speed] }
             return [p.walker.east, p.walker.north, p.walker.heading, p.walker.speed]

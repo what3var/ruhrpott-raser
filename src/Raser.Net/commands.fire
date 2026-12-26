@@ -3,10 +3,10 @@
 namespace Raser {
     // Ein gelesener Befehl: Name (klein, ohne /), Argument (der Rest der Zeile), oder ein Fehler (dann gilt nur error).
     class Command {
-        string name
-        string args
-        string error                    // "" wenn er so ausgeführt werden darf
-        defined float hour              // /time: die Uhrzeit (Stunden)
+        public string name
+        public string args
+        public string error                    // "" wenn er so ausgeführt werden darf
+        public defined float hour              // /time: die Uhrzeit (Stunden)
 
         construct(string name, string args) {
             this.name = name
@@ -15,12 +15,12 @@ namespace Raser {
             this.hour = -1.0
         }
 
-        defined bool Ok { get { return this.error == "" } }
+        public defined bool Ok { get { return this.error == "" } }
     }
 
     class Commands {
         // Alle Befehle: Name, nur für Admins, Argument, Hilfe.
-        static string[] Table() {
+        public static string[] Table() {
             return ["help", "0", "", "zeigt die Befehle",
                     "players", "0", "", "wer da ist",
                     "kick", "1", "<name>", "wirft einen Spieler hinaus",
@@ -32,15 +32,15 @@ namespace Raser {
         }
 
         // Die Wetter, die /weather kennt (Raser.Weather.Preset).
-        static string[] Presets() { return ["klar", "wolkig", "bedeckt", "niesel", "regen", "starkregen", "dunst", "nebel", "dichter-nebel"] }
+        public static string[] Presets() { return ["klar", "wolkig", "bedeckt", "niesel", "regen", "starkregen", "dunst", "nebel", "dichter-nebel"] }
 
-        static defined bool IsPreset(string name) {
+        public static defined bool IsPreset(string name) {
             foreach (p in Raser.Commands.Presets()) { if (p == name) { return true } }
             return false
         }
 
         // -1: kein Befehl; 0: für alle; 1: nur für Admins.
-        static defined int Level(string name) {
+        public static defined int Level(string name) {
             var t = Raser.Commands.Table()
             for (int i = 0; i < t.length; i = i + 4) {
                 if (t[i] == name) { return t[i + 1].ToInt() }
@@ -49,7 +49,7 @@ namespace Raser {
         }
 
         // Liest eine Zeile ("/kick Bob") und prüft Rechte und Argument. Keine Zeile mit / am Anfang: error.
-        static Raser.Command Parse(string line, defined bool admin) {
+        public static Raser.Command Parse(string line, defined bool admin) {
             string s = ""
             if (line != undefined) { s = line.Trim() }
             if (!s.StartsWith("/")) {
@@ -91,7 +91,7 @@ namespace Raser {
         }
 
         // Die Hilfe: die Befehle, die man selbst darf, je Zeile einer.
-        static List<string> Help(defined bool admin) {
+        public static List<string> Help(defined bool admin) {
             var lines = new List<string>()
             var t = Raser.Commands.Table()
             for (int i = 0; i < t.length; i = i + 4) {
@@ -104,7 +104,7 @@ namespace Raser {
         }
 
         // "14:30" -> 14.5; -1 wenn es keine Uhrzeit ist (00:00 bis 23:59).
-        static defined float Clock(string text) {
+        public static defined float Clock(string text) {
             if (text == undefined) { return -1.0 }
             var parts = text.Trim().Split(":")
             if (parts.length != 2) { return -1.0 }
@@ -115,7 +115,7 @@ namespace Raser {
         }
 
         // Eine Zahl aus 1 bis 2 Ziffern, sonst -1.
-        static defined int Digits(string text) {
+        public static defined int Digits(string text) {
             if (text.Length < 1 || text.Length > 2) { return -1 }
             int v = 0
             for (int i = 0; i < text.Length; i++) {
@@ -127,7 +127,7 @@ namespace Raser {
         }
 
         // Ein Kontoname: 3 bis 16 Zeichen aus A-Z, a-z, 0-9, _ und -.
-        static defined bool ValidName(string name) {
+        public static defined bool ValidName(string name) {
             if (name == undefined || name.Length < 3 || name.Length > 16) { return false }
             for (int i = 0; i < name.Length; i++) {
                 int c = name[i].ToInt()
@@ -137,7 +137,7 @@ namespace Raser {
             return true
         }
 
-        static string Join(string items[], string by) {
+        public static string Join(string items[], string by) {
             string s = ""
             for (int i = 0; i < items.length; i++) {
                 if (i > 0) { s = s + by }
@@ -149,7 +149,7 @@ namespace Raser {
 
     // Texte von Spielern: ohne Steuerzeichen, getrimmt, gekürzt.
     class Texts {
-        static string Clean(string text, defined int max) {
+        public static string Clean(string text, defined int max) {
             if (text == undefined) { return "" }
             string s = ""
             int n = 0
@@ -163,7 +163,7 @@ namespace Raser {
         }
 
         // Für die Schrift der Anzeige (sie kennt keine Umlaute und kein ß): ä -> ae, ß -> ss, andere Zeichen über 126 -> ?.
-        static string Plain(string text) {
+        public static string Plain(string text) {
             if (text == undefined) { return "" }
             string s = ""
             for (int i = 0; i < text.Length; i++) {

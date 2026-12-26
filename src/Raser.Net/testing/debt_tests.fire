@@ -2,7 +2,7 @@
 #import "testing"
 
 class DeltaTests {
-    static Raser.Packet Round(Raser.Packet p) {
+    public static Raser.Packet Round(Raser.Packet p) {
         byte frame[] = Raser.Wire.Frame(p)
         var frames = new Raser.FrameReader(Raser.Protocol.MaxServerFrame)
         frames.Feed(frame, 0, frame.length)
@@ -10,7 +10,7 @@ class DeltaTests {
     }
 
     // Die Szene zum Takt t: 40 NPCs, die fahren bzw. gehen (einige kommen und gehen), ein Fahrzeug, das steht.
-    static List<Raser.Entity> Scene(defined int t) {
+    public static List<Raser.Entity> Scene(defined int t) {
         var list = new List<Raser.Entity>()
         for (int i = 0; i < 40; i++) {
             if (i % 7 == 3 && (t / 20) % 2 == 1) { continue }
@@ -38,7 +38,7 @@ class DeltaTests {
     }
 
     [Test "Delta gegen den bestätigten Snapshot: der Client hat genau den Stand des Servers, viel kleiner als ganz"]
-    undefined Delta() {
+    public undefined Delta() {
         var sent = new Dictionary<int, Raser.SnapState>(Owns.Values)
         var client = new Raser.SnapshotHistory()
         var acks = new List<int>()
@@ -86,7 +86,7 @@ class DeltaTests {
         Testing.Assert.IsTrue(delta * 100 < full * 45, "Delta deutlich kleiner: " + delta + " / " + full)
     }
 
-    static Raser.Packet Full(List<Raser.Entity> scene, Raser.Pawn pawn, defined int t) {
+    public static Raser.Packet Full(List<Raser.Entity> scene, Raser.Pawn pawn, defined int t) {
         var s = new Raser.Packet(Raser.Protocol.Snapshot)
         s.tick = t
         s.SetSelf(pawn, undefined)
@@ -95,7 +95,7 @@ class DeltaTests {
     }
 
     [Test "Ohne Grundlage ist ein Delta nicht zu lesen"]
-    undefined Missing() {
+    public undefined Missing() {
         var s = new Raser.Packet(Raser.Protocol.Snapshot)
         s.tick = 10
         var grund = new Raser.SnapState(4)
@@ -106,7 +106,7 @@ class DeltaTests {
     }
 
     [Test "Zu Fuß gegen zu Fuß: zwei Spieler und ein Fußgänger überlappen nie, auf Server und Vorhersage gleich"]
-    undefined Crowd() {
+    public undefined Crowd() {
         foreach (round in [0, 1]) {
             var w = new Raser.SimWorld(new Raser.Obstacles(""))
             var a = new Raser.Pawn(1)
@@ -162,7 +162,7 @@ class DeltaTests {
     }
 
     [Test "Kacheln aus dem Worker: Auftrag und Abholen, auch ohne Welt"]
-    undefined Tiles() {
+    public undefined Tiles() {
         var worker = new Raser.TileWorker("")
         var names = new List<string>()
         names.Add("1469_22285")

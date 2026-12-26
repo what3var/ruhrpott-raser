@@ -14,9 +14,9 @@
 
 namespace Raser {
     class GroundCut {
-        defined int terrainTop[4096]        // je Säule das oberste Voxel aus Gelände (absolut); -1000000: keines
-        defined int structureLow[4096]      // je Säule das unterste Voxel, das nicht Gelände ist; 1000000: keines
-        defined float tolerance
+        public defined int terrainTop[4096]        // je Säule das oberste Voxel aus Gelände (absolut); -1000000: keines
+        public defined int structureLow[4096]      // je Säule das unterste Voxel, das nicht Gelände ist; 1000000: keines
+        public defined float tolerance
 
         construct() {
             this.tolerance = 0.45
@@ -28,11 +28,11 @@ namespace Raser {
             }
         }
 
-        static defined bool IsTerrain(defined int m) { return m >= 1 && m <= 8 }
+        public static defined bool IsTerrain(defined int m) { return m >= 1 && m <= 8 }
 
         // Nimmt einen Chunk der Säule auf (die Chunks einer Säule in beliebiger Reihenfolge). Gesucht wird je Säule nur bis zum ersten Treffer -
         // Gelände von oben, das andere von unten -, geschrieben wird nur dann (ein Merker je Säule in einem Byte-Puffer).
-        undefined Add(Chunk c) {
+        public undefined Add(Chunk c) {
             if (c == undefined || c.IsEmpty) { return }
             defined int vz0 = c.key.VoxelZ
             byte mats[] = c.materials
@@ -76,7 +76,7 @@ namespace Raser {
         // Je Säule: 0 glatt, 1 etwas steht in dieser Säule auf dem Boden (Gebäude, Stufe), 2 das Gelände der Zelle (4 x 4 Säulen) weicht ab oder
         // fehlt - dann ist die ganze Zelle hart. Bei 1 bleibt nur diese Säule hart: das glatte Netz läuft daneben bis an die Wand (FarMesher.Block
         // füllt die Zelle Säule für Säule), so gibt es am Wandfuß keine Treppe aus 80-cm-Zellen.
-        byte[] Hard(FarMesher fm, defined float x0, defined float y0) {
+        public byte[] Hard(FarMesher fm, defined float x0, defined float y0) {
             byte cells[256]
             byte result[] = new byte[4096]
             defined int tops[] = this.terrainTop

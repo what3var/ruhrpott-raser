@@ -7,65 +7,65 @@
 
 namespace Raser {
     class OsmWay {
-        defined int id
-        List<int> nodes
-        Dictionary<string, string> tags
+        public defined int id
+        public List<int> nodes
+        public Dictionary<string, string> tags
 
         construct() {
             this.nodes = new List<int>()
             this.tags = new Dictionary<string, string>()
         }
 
-        string Tag(string key) { return this.tags.Get(key, undefined) }
+        public string Tag(string key) { return this.tags.Get(key, undefined) }
 
-        defined bool Closed { get { return this.nodes.Count >= 4 && this.nodes[0] == this.nodes[this.nodes.Count - 1] } }
+        public defined bool Closed { get { return this.nodes.Count >= 4 && this.nodes[0] == this.nodes[this.nodes.Count - 1] } }
     }
 
     class OsmPoint {
-        defined int id
-        defined float east
-        defined float north
-        Dictionary<string, string> tags
+        public defined int id
+        public defined float east
+        public defined float north
+        public Dictionary<string, string> tags
 
         construct() { }
     }
 
     // Was ein OSM-Merkmal im Spiel ist.
     class OsmFeature {
-        string source
-        string kind
-        string name
-        float points[]          // absolut (UTM)
-        defined bool area
-        defined float width
-        Material surface
-        defined int color
-        defined int priority
-        defined int lanes
-        defined int layer
-        string sidewalk
-        string tags             // Gebäude-Umrisse ("osm:building"): die Tags für Raser.Building.tags
+        public string source
+        public string kind
+        public string name
+        public float points[]          // absolut (UTM)
+        public defined bool area
+        public defined float width
+        public Material surface
+        public defined int color
+        public defined int priority
+        public defined int lanes
+        public defined int layer
+        public string sidewalk
+        public string tags             // Gebäude-Umrisse ("osm:building"): die Tags für Raser.Building.tags
         // Tunnel und Rampen (Raser.TunnelSolver, nach dem Lesen aller Daten): je Meter die Höhe der Fahrbahn und die Oberfläche darüber bzw.
         // daneben, die lichte Höhe (Raser.Road.profile, top, clearance); Tiefgaragen ("parking=underground"): Boden und lichte Höhe
-        float profile[]
-        float top[]
-        defined float clearance
-        defined float floor
+        public float profile[]
+        public float top[]
+        public defined float clearance
+        public defined float floor
 
         construct() { }
     }
 
     class OsmData {
-        Dictionary<int, int> nodeIndex
-        List<float> east
-        List<float> north
-        List<OsmWay> ways
-        HashSet<int> wayIds
-        Dictionary<int, int> wayIndex
-        List<OsmPoint> points
-        HashSet<int> pointIds
-        List<OsmWay> relations
-        HashSet<int> relationIds
+        public Dictionary<int, int> nodeIndex
+        public List<float> east
+        public List<float> north
+        public List<OsmWay> ways
+        public HashSet<int> wayIds
+        public Dictionary<int, int> wayIndex
+        public List<OsmPoint> points
+        public HashSet<int> pointIds
+        public List<OsmWay> relations
+        public HashSet<int> relationIds
 
         construct() {
             this.nodeIndex = new Dictionary<int, int>()
@@ -80,10 +80,10 @@ namespace Raser {
             this.relationIds = new HashSet<int>()
         }
 
-        defined int NodeCount { get { return this.east.Count } }
+        public defined int NodeCount { get { return this.east.Count } }
 
         // Liest eine Datei dazu.
-        undefined Read(byte data[]) {
+        public undefined Read(byte data[]) {
             var reader = new Raser.XmlReader(data)
             OsmWay way = undefined
             OsmWay relation = undefined
@@ -163,7 +163,7 @@ namespace Raser {
         }
 
         // Ein Gebiet für das Aussehen der Häuser (Raser.HouseStyle): Nutzung, Ort, Altstadt; undefined: keins.
-        static string ZoneOf(Dictionary<string, string> tags) {
+        public static string ZoneOf(Dictionary<string, string> tags) {
             string landuse = tags.Get("landuse", "")
             if (landuse == "residential" || landuse == "industrial" || landuse == "commercial" || landuse == "retail" || landuse == "farmyard" || landuse == "farmland" || landuse == "meadow" || landuse == "allotments" || landuse == "village_green") { return "landuse=" + landuse }
             string place = tags.Get("place", "")
@@ -173,7 +173,7 @@ namespace Raser {
         }
 
         // Die Tags eines Gebäude-Umrisses, die für das Aussehen zählen (undefined: kein Gebäude).
-        static string BuildingTags(Dictionary<string, string> tags) {
+        public static string BuildingTags(Dictionary<string, string> tags) {
             if (!tags.ContainsKey("building") && !tags.ContainsKey("building:part")) { return undefined }
             string keys[] = ["building", "building:levels", "building:material", "building:colour", "roof:shape", "roof:colour", "roof:material", "start_date", "amenity", "shop", "parking", "industrial", "historic", "heritage"]
             string out = ""
@@ -187,7 +187,7 @@ namespace Raser {
             return out
         }
 
-        static defined bool IsPoi(Dictionary<string, string> tags) {
+        public static defined bool IsPoi(Dictionary<string, string> tags) {
             if (tags.ContainsKey("amenity") || tags.ContainsKey("shop") || tags.ContainsKey("tourism") || tags.ContainsKey("leisure") || tags.ContainsKey("craft") || tags.ContainsKey("office")) { return true }
             string place = tags.Get("place", "")
             if (place == "city" || place == "town" || place == "village" || place == "hamlet" || place == "suburb" || place == "quarter" || place == "neighbourhood") { return true }
@@ -195,7 +195,7 @@ namespace Raser {
         }
 
         // Stadtmöbel und Vegetation (Raser.Prop): die Art, undefined für keines.
-        static string PropKind(Dictionary<string, string> tags) {
+        public static string PropKind(Dictionary<string, string> tags) {
             if (tags.Get("natural", "") == "tree") { return "tree" }
             if (tags.Get("highway", "") == "street_lamp") { return "lamp" }
             if (tags.Get("amenity", "") == "bench") { return "bench" }
@@ -206,7 +206,7 @@ namespace Raser {
         }
 
         // Die Punkte eines Wegs (absolut), undefined wenn Knoten fehlen.
-        float[] Line(OsmWay w) {
+        public float[] Line(OsmWay w) {
             float pts[] = new float[w.nodes.Count * 2]
             for (int i = 0; i < w.nodes.Count; i++) {
                 int at = this.nodeIndex.Get(w.nodes[i], -1)
@@ -218,7 +218,7 @@ namespace Raser {
         }
 
         // Ein geschlossener Ring ohne den wiederholten Endpunkt.
-        float[] Ring(OsmWay w) {
+        public float[] Ring(OsmWay w) {
             var line = this.Line(w)
             if (line == undefined || line.length < 8) { return undefined }
             float ring[] = new float[line.length - 2]
@@ -227,7 +227,7 @@ namespace Raser {
         }
 
         // Alle Merkmale, die das Spiel nutzt.
-        List<OsmFeature> Features() {
+        public List<OsmFeature> Features() {
             var result = new List<OsmFeature>()
             foreach (w in this.ways) {
                 var f = Raser.OsmData.Classify(w.tags)
@@ -303,7 +303,7 @@ namespace Raser {
         }
 
         // Breite einer Straße nach ihrer Art (Meter), wenn kein width-Tag da ist.
-        static defined float RoadWidth(string kind) {
+        public static defined float RoadWidth(string kind) {
             switch (kind) {
                 case "motorway": return 11.0
                 case "trunk": return 9.0
@@ -328,7 +328,7 @@ namespace Raser {
         }
 
         // Was ein Satz Tags im Spiel ist; undefined: nichts, was die Welt braucht.
-        static OsmFeature Classify(Dictionary<string, string> tags) {
+        public static OsmFeature Classify(Dictionary<string, string> tags) {
             var f = new Raser.OsmFeature()
             f.name = tags.Get("name", undefined)
             f.layer = 0
@@ -456,7 +456,7 @@ namespace Raser {
             return undefined
         }
 
-        static undefined Area(OsmFeature f, string kind, Material surface, defined int color, defined int priority) {
+        public static undefined Area(OsmFeature f, string kind, Material surface, defined int color, defined int priority) {
             f.kind = kind
             f.surface = surface
             f.color = color

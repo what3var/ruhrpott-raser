@@ -24,21 +24,21 @@
 // Gespeichert als Zahl je Voxel (0: voll) in einer Tabelle des Chunks, wie die Eckhöhen. Weitere Elemente (Bögen) bekommen die Werte danach.
 namespace Raser {
     class Plan {
-        static readonly defined int None = 0
-        static readonly defined int Diagonals = 168
-        static readonly defined int ArcBase = 169
-        static readonly defined int ArcRadius = 32       // der größte Radius einer Rundung (Voxel)
-        static readonly defined int ArcEnd = 262313      // 169 + 32 * 32 * 32 * 8
-        static readonly defined int MaxPoints = 8        // so viele Punkte hat ein Polygon höchstens
-        static readonly defined int CutBase = 262313
-        static readonly defined int RimSteps = 32        // Lagen je Seite
-        static readonly defined int CornerBase = 278697  // CutBase + 128 * 128
-        static readonly defined int CutEnd = 5013673     // CornerBase + 128 * 128 * 289
-        static readonly defined int ElevationBase = 5013673
-        static readonly defined int ElevationEnd = 5046441   // ElevationBase + 2 * 16384
+        public static readonly defined int None = 0
+        public static readonly defined int Diagonals = 168
+        public static readonly defined int ArcBase = 169
+        public static readonly defined int ArcRadius = 32       // der größte Radius einer Rundung (Voxel)
+        public static readonly defined int ArcEnd = 262313      // 169 + 32 * 32 * 32 * 8
+        public static readonly defined int MaxPoints = 8        // so viele Punkte hat ein Polygon höchstens
+        public static readonly defined int CutBase = 262313
+        public static readonly defined int RimSteps = 32        // Lagen je Seite
+        public static readonly defined int CornerBase = 278697  // CutBase + 128 * 128
+        public static readonly defined int CutEnd = 5013673     // CornerBase + 128 * 128 * 289
+        public static readonly defined int ElevationBase = 5013673
+        public static readonly defined int ElevationEnd = 5046441   // ElevationBase + 2 * 16384
 
         // Die Form der Diagonale: Länge n (1..6), Teil k (0..n-1), Ausrichtung o (0..7).
-        static defined int Diagonal(defined int n, defined int k, defined int o) {
+        public static defined int Diagonal(defined int n, defined int k, defined int o) {
             int nn = Math.Clamp(n, 1, 6)
             int kk = Math.Clamp(k, 0, nn - 1)
             // (n, k) laufen durch: n = 1: 0; n = 2: 1, 2; n = 3: 3, 4, 5; ... - der Index ist n (n - 1) / 2 + k
@@ -46,56 +46,56 @@ namespace Raser {
             return 1 + pair * 8 + (o & 7)
         }
 
-        static defined bool IsDiagonal(defined int p) { return p >= 1 && p <= 168 }
+        public static defined bool IsDiagonal(defined int p) { return p >= 1 && p <= 168 }
 
-        static defined int LengthOf(defined int p) {
+        public static defined int LengthOf(defined int p) {
             int pair = (p - 1) / 8
             int n = 1
             while ((n + 1) * n / 2 <= pair) { n++ }
             return n
         }
 
-        static defined int PartOf(defined int p) {
+        public static defined int PartOf(defined int p) {
             int n = Raser.Plan.LengthOf(p)
             return (p - 1) / 8 - n * (n - 1) / 2
         }
 
-        static defined int OrientationOf(defined int p) {
+        public static defined int OrientationOf(defined int p) {
             if (Raser.Plan.IsArc(p)) { return (p - 169) % 8 }
             return (p - 1) % 8
         }
 
         // Die Rundung: Radius r (1..32), Zelle (i, j) im Viertel, Ausrichtung o (0..7).
-        static defined int Arc(defined int r, defined int i, defined int j, defined int o) {
+        public static defined int Arc(defined int r, defined int i, defined int j, defined int o) {
             int rr = Math.Clamp(r, 1, 32)
             int ii = Math.Clamp(i, 0, rr - 1)
             int jj = Math.Clamp(j, 0, rr - 1)
             return 169 + (((rr - 1) * 32 + ii) * 32 + jj) * 8 + (o & 7)
         }
 
-        static defined bool IsArc(defined int p) { return p >= 169 && p < 262313 }
+        public static defined bool IsArc(defined int p) { return p >= 169 && p < 262313 }
 
         // Der Schnitt von a nach b (Lagen 0..127 auf dem Rand), gefüllt links davon.
-        static defined int Cut(defined int a, defined int b) { return 262313 + (a & 127) * 128 + (b & 127) }
+        public static defined int Cut(defined int a, defined int b) { return 262313 + (a & 127) * 128 + (b & 127) }
 
         // Die Ecke a -> v -> b; v = vy * 17 + vx auf dem Gitter 0..16 im Voxel.
-        static defined int CutCorner(defined int a, defined int v, defined int b) { return 278697 + ((a & 127) * 128 + (b & 127)) * 289 + Math.Clamp(v, 0, 288) }
+        public static defined int CutCorner(defined int a, defined int v, defined int b) { return 278697 + ((a & 127) * 128 + (b & 127)) * 289 + Math.Clamp(v, 0, 288) }
 
-        static defined bool IsCut(defined int p) { return p >= 262313 && p < 5013673 }
+        public static defined bool IsCut(defined int p) { return p >= 262313 && p < 5013673 }
 
         // Der Schnitt in der Ansicht: Achse (0: durchgezogen entlang y, 1: entlang x), von a nach b auf dem Rand des Quadrats (u, z), gefüllt links.
-        static defined int Elevation(defined int axis, defined int a, defined int b) { return 5013673 + (axis & 1) * 16384 + (a & 127) * 128 + (b & 127) }
+        public static defined int Elevation(defined int axis, defined int a, defined int b) { return 5013673 + (axis & 1) * 16384 + (a & 127) * 128 + (b & 127) }
 
-        static defined bool IsElevation(defined int p) { return p >= 5013673 && p < 5046441 }
-        static defined int ElevationAxis(defined int p) { return (p - 5013673) / 16384 }
+        public static defined bool IsElevation(defined int p) { return p >= 5013673 && p < 5046441 }
+        public static defined int ElevationAxis(defined int p) { return (p - 5013673) / 16384 }
 
         // Das Polygon in der Ansicht (u quer, z hoch, 0..1), gegen den Uhrzeigersinn.
-        static defined int ElevationPolygon(defined int p, defined float us[], defined float zs[]) {
+        public static defined int ElevationPolygon(defined int p, defined float us[], defined float zs[]) {
             return Raser.Plan.CutPolygon(262313 + (p - 5013673) % 16384, us, zs)
         }
 
         // Der Punkt der Lage s (0..127) auf dem Rand: unten nach rechts, rechts nach oben, oben nach links, links nach unten.
-        static defined float RimX(defined int s) {
+        public static defined float RimX(defined int s) {
             int side = (s & 127) / 32
             float f = (s % 32) / 32.0
             if (side == 0) { return f }
@@ -104,7 +104,7 @@ namespace Raser {
             return 0.0
         }
 
-        static defined float RimY(defined int s) {
+        public static defined float RimY(defined int s) {
             int side = (s & 127) / 32
             float f = (s % 32) / 32.0
             if (side == 0) { return 0.0 }
@@ -114,7 +114,7 @@ namespace Raser {
         }
 
         // Die Lage eines Punkts auf dem Rand (lx, ly im Voxel, 0..1): die nächste Seite, darauf auf 1/32 gerundet.
-        static defined int RimOf(defined float lx, defined float ly) {
+        public static defined int RimOf(defined float lx, defined float ly) {
             float d0 = Math.Abs(ly)
             float d1 = Math.Abs(1.0 - lx)
             float d2 = Math.Abs(1.0 - ly)
@@ -135,7 +135,7 @@ namespace Raser {
 
         // Das Polygon eines Schnitts: (v,) b, dann die Ecken des Voxels gegen den Uhrzeigersinn bis a. Bei einer Ecke steht v vorn - von dort sieht
         // man die ganze Fläche (auch bei einer Innenecke), der Fächer der Deckfläche bleibt richtig.
-        static defined int CutPolygon(defined int p, defined float xs[], defined float ys[]) {
+        public static defined int CutPolygon(defined int p, defined float xs[], defined float ys[]) {
             int a = 0
             int b = 0
             int v = -1
@@ -179,17 +179,17 @@ namespace Raser {
             }
             return m
         }
-        static defined int RadiusOf(defined int p) { return (p - 169) / 8192 + 1 }
-        static defined int ArcI(defined int p) { return ((p - 169) / 256) % 32 }
-        static defined int ArcJ(defined int p) { return ((p - 169) / 8) % 32 }
+        public static defined int RadiusOf(defined int p) { return (p - 169) / 8192 + 1 }
+        public static defined int ArcI(defined int p) { return ((p - 169) / 256) % 32 }
+        public static defined int ArcJ(defined int p) { return ((p - 169) / 8) % 32 }
 
         // Läuft der Bogen mit Radius r durch die Zelle (i, j)? (sonst ist sie ganz innen oder ganz außen)
-        static defined bool ArcCrosses(defined int r, defined int i, defined int j) {
+        public static defined bool ArcCrosses(defined int r, defined int i, defined int j) {
             return i * i + j * j < r * r && (i + 1) * (i + 1) + (j + 1) * (j + 1) > r * r
         }
 
         // Das Polygon der gefüllten Fläche im Voxel (Koordinaten 0..1, gegen den Uhrzeigersinn) nach xs/ys; gibt die Zahl der Punkte (3..5).
-        static defined int Polygon(defined int p, defined float xs[], defined float ys[]) {
+        public static defined int Polygon(defined int p, defined float xs[], defined float ys[]) {
             if (Raser.Plan.IsArc(p)) { return Raser.Plan.ArcPolygon(p, xs, ys) }
             if (Raser.Plan.IsCut(p)) { return Raser.Plan.CutPolygon(p, xs, ys) }
             if (Raser.Plan.IsElevation(p)) { p = 0 }          // im Grundriss voll
@@ -264,7 +264,7 @@ namespace Raser {
         // Das Polygon einer Rundung: das Quadrat der Zelle am Kreis beschnitten; zwischen Austritt und Eintritt zwei Punkte auf dem Bogen. Der erste
         // Punkt ist die Ecke fern vom Mittelpunkt, wenn sie dazugehört - von ihr aus sieht man jeden Punkt der Fläche (auch der nicht konvexen
         // Innenecke), so bleibt der Fächer der Deckfläche richtig.
-        static defined int ArcPolygon(defined int p, defined float xs[], defined float ys[]) {
+        public static defined int ArcPolygon(defined int p, defined float xs[], defined float ys[]) {
             int r = Raser.Plan.RadiusOf(p)
             int ci = Raser.Plan.ArcI(p)
             int cj = Raser.Plan.ArcJ(p)
@@ -365,7 +365,7 @@ namespace Raser {
         }
 
         // die Punkte 1 .. m-1 umkehren (der Umlauf dreht sich, der erste Punkt bleibt)
-        static undefined ReverseTail(defined float xs[], defined float ys[], defined int m) {
+        public static undefined ReverseTail(defined float xs[], defined float ys[], defined int m) {
             for (int i = 1; i < 1 + (m - 1) / 2; i++) {
                 int j = m - i
                 float tx = xs[i]
@@ -377,7 +377,7 @@ namespace Raser {
             }
         }
 
-        static undefined Reverse(defined float xs[], defined float ys[], defined int m) {
+        public static undefined Reverse(defined float xs[], defined float ys[], defined int m) {
             for (int i = 0; i < m / 2; i++) {
                 float tx = xs[i]
                 float ty = ys[i]
@@ -389,7 +389,7 @@ namespace Raser {
         }
 
         // Die gefüllte Fläche (Anteil am Voxel).
-        static defined float Area(defined int p) {
+        public static defined float Area(defined int p) {
             defined float xs[8]
             defined float ys[8]
             int m = Raser.Plan.Polygon(p, xs, ys)

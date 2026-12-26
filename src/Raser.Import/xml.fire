@@ -10,18 +10,18 @@ namespace Raser {
     enum XmlEvent { None = 0, Start = 1, End = 2, Text = 3, Eof = 4 }
 
     class XmlReader {
-        byte data[]
-        defined int pos
-        defined int length
-        XmlEvent kind
-        string name
-        string localName
-        defined bool selfClosing
-        defined bool pendingEnd
-        string text
-        List<string> attrNames
-        List<string> attrValues
-        defined int depth
+        public byte data[]
+        public defined int pos
+        public defined int length
+        public XmlEvent kind
+        public string name
+        public string localName
+        public defined bool selfClosing
+        public defined bool pendingEnd
+        public string text
+        public List<string> attrNames
+        public List<string> attrValues
+        public defined int depth
 
         construct(byte data[]) {
             this.data = data
@@ -34,14 +34,14 @@ namespace Raser {
             this.depth = 0
         }
 
-        string Slice(defined int start, defined int end) { return IO.Utf8.GetString(this.data, start, end - start) }
+        public string Slice(defined int start, defined int end) { return IO.Utf8.GetString(this.data, start, end - start) }
 
-        static defined bool IsSpace(defined int c) { return c == 32 || c == 9 || c == 10 || c == 13 }
+        public static defined bool IsSpace(defined int c) { return c == 32 || c == 9 || c == 10 || c == 13 }
 
-        static defined bool IsNameEnd(defined int c) { return c == 32 || c == 9 || c == 10 || c == 13 || c == 62 || c == 47 || c == 61 }
+        public static defined bool IsNameEnd(defined int c) { return c == 32 || c == 9 || c == 10 || c == 13 || c == 62 || c == 47 || c == 61 }
 
         // Das nächste Ereignis; false am Ende der Daten.
-        bool Next() {
+        public bool Next() {
             if (this.pendingEnd) {
                 this.pendingEnd = false
                 this.kind = Raser.XmlEvent.End
@@ -156,14 +156,14 @@ namespace Raser {
             return false
         }
 
-        undefined SetName(defined int start, defined int end) {
+        public undefined SetName(defined int start, defined int end) {
             this.name = this.Slice(start, end)
             int colon = this.name.IndexOf(':')
             if (colon >= 0) { this.localName = this.name.Substring(colon + 1) } else { this.localName = this.name }
         }
 
         // Der Wert eines Attributs (mit Präfix wie im Text, oder nur der lokale Name), undefined ohne.
-        string Attr(string attrName) {
+        public string Attr(string attrName) {
             for (int i = 0; i < this.attrNames.Count; i++) {
                 string n = this.attrNames[i]
                 if (n == attrName) { return this.attrValues[i] }
@@ -174,7 +174,7 @@ namespace Raser {
         }
 
         // Nach einem Start: der Text bis zum zugehörigen End (Kindelemente werden übersprungen, ihr Text angehängt).
-        string ReadText() {
+        public string ReadText() {
             if (this.kind != Raser.XmlEvent.Start) { return "" }
             if (this.selfClosing) {
                 this.Next()
@@ -195,7 +195,7 @@ namespace Raser {
         }
 
         // Überspringt das Element, dessen Start gerade gelesen wurde.
-        undefined Skip() {
+        public undefined Skip() {
             if (this.kind != Raser.XmlEvent.Start) { return }
             if (this.selfClosing) {
                 this.Next()
@@ -208,7 +208,7 @@ namespace Raser {
             }
         }
 
-        bool StartsAt(defined int at, string s) {
+        public bool StartsAt(defined int at, string s) {
             if (at + s.length > this.length) { return false }
             for (int i = 0; i < s.length; i++) {
                 if (this.data[at + i] != s[i].ToInt()) { return false }
@@ -216,7 +216,7 @@ namespace Raser {
             return true
         }
 
-        defined int Find(string s, defined int startAt) {
+        public defined int Find(string s, defined int startAt) {
             int first = s[0].ToInt()
             for (int p = startAt; p + s.length <= this.length; p++) {
                 if (this.data[p] == first && this.StartsAt(p, s)) { return p }
@@ -224,10 +224,10 @@ namespace Raser {
             throw new Raser.DataException("XML: '" + s + "' is missing.")
         }
 
-        undefined SkipPastText(string s) { this.pos = this.Find(s, this.pos) + s.length }
+        public undefined SkipPastText(string s) { this.pos = this.Find(s, this.pos) + s.length }
 
         // Überspringt bis hinter das Zeichen last (davor optional prev, -1: egal).
-        undefined SkipPast(defined int prev, defined int last) {
+        public undefined SkipPast(defined int prev, defined int last) {
             int p = this.pos + 1
             while (p < this.length) {
                 if (this.data[p] == last && (prev < 0 || this.data[p - 1] == prev)) {
@@ -239,7 +239,7 @@ namespace Raser {
             this.pos = this.length
         }
 
-        static string Unescape(string s) {
+        public static string Unescape(string s) {
             string r = s.Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"").Replace("&apos;", "'")
             int i = r.IndexOf("&#")
             while (i >= 0) {
@@ -260,7 +260,7 @@ namespace Raser {
             return r.Replace("&amp;", "&")
         }
 
-        static string CharText(defined int code) {
+        public static string CharText(defined int code) {
             if (code < 128) { return Raser.Fnv.CharOf(code) }
             var w = new Raser.ByteWriter(4)
             if (code < 2048) {

@@ -8,36 +8,36 @@
 // 110 km/h auf stehendem Wasser schwimmt der Wagen auf (Aquaplaning: 0,25).
 namespace Raser {
     class Vehicle {
-        defined float east
-        defined float north
-        defined float heading           // Grad
-        defined float speed             // m/s, rückwärts negativ
-        defined float steerAngle        // der Lenkeinschlag (Grad), folgt der Eingabe mit Verzögerung
-        defined bool sliding            // die Reifen halten den Bogen nicht (oder Aquaplaning)
-        defined float grip              // der Grip des letzten Schritts
-        defined float health            // der Zustand: 1 heil, 0 kaputt (fährt nicht mehr)
-        defined float fuel              // der Tank: 1 voll, 0 leer (fährt nicht mehr)
-        defined float pushE             // angestoßen: so schnell rutscht das Fahrzeug quer zu allem (m/s nach Osten, Norden), bis die Reifen es halten
-        defined float pushN
-        defined float lean              // Grad, nach links positiv: so weit legt sich ein Zweirad in die Kurve (Autos: 0)
-        defined int bridge              // auf einer Brücke: die ID ihrer Straße (Raser.BridgeDeck.road), 0: auf dem Gelände
-        defined float spin              // Grad/s, gegen den Uhrzeigersinn (wie heading): so dreht ein Stoß außerhalb der Mitte das Fahrzeug um seine
+        public defined float east
+        public defined float north
+        public defined float heading           // Grad
+        public defined float speed             // m/s, rückwärts negativ
+        public defined float steerAngle        // der Lenkeinschlag (Grad), folgt der Eingabe mit Verzögerung
+        public defined bool sliding            // die Reifen halten den Bogen nicht (oder Aquaplaning)
+        public defined float grip              // der Grip des letzten Schritts
+        public defined float health            // der Zustand: 1 heil, 0 kaputt (fährt nicht mehr)
+        public defined float fuel              // der Tank: 1 voll, 0 leer (fährt nicht mehr)
+        public defined float pushE             // angestoßen: so schnell rutscht das Fahrzeug quer zu allem (m/s nach Osten, Norden), bis die Reifen es halten
+        public defined float pushN
+        public defined float lean              // Grad, nach links positiv: so weit legt sich ein Zweirad in die Kurve (Autos: 0)
+        public defined int bridge              // auf einer Brücke: die ID ihrer Straße (Raser.BridgeDeck.road), 0: auf dem Gelände
+        public defined float spin              // Grad/s, gegen den Uhrzeigersinn (wie heading): so dreht ein Stoß außerhalb der Mitte das Fahrzeug um seine
                                         // Hochachse - die Reifen bremsen es (SpinBrake), die Fahrt behält dabei ihre Richtung (sie wird zum Rutschen)
         // das Fahrzeug
-        defined float wheelbase
-        defined float topSpeed          // m/s
-        defined float power             // Beschleunigung aus dem Stand (m/s²)
-        defined float brakes            // Verzögerung bei vollem Bremsen und Grip 1 (m/s²)
-        defined float maxSteer          // Grad im Stand
-        defined float mass              // kg (für den Stoß zwischen Fahrzeugen)
-        defined float tank              // so viel Antrieb fasst ein voller Tank (Gas x power x s, also m/s); 0: braucht keinen (Fahrrad)
+        public defined float wheelbase
+        public defined float topSpeed          // m/s
+        public defined float power             // Beschleunigung aus dem Stand (m/s²)
+        public defined float brakes            // Verzögerung bei vollem Bremsen und Grip 1 (m/s²)
+        public defined float maxSteer          // Grad im Stand
+        public defined float mass              // kg (für den Stoß zwischen Fahrzeugen)
+        public defined float tank              // so viel Antrieb fasst ein voller Tank (Gas x power x s, also m/s); 0: braucht keinen (Fahrrad)
         // die Klasse und die Maße (für Modell und Aufprall: zwei Kreise mit radius, je spread m vor und hinter der Mitte)
-        string kind                     // "auto", "transporter", "motorrad", "fahrrad"
-        string name
-        defined float length
-        defined float width
-        defined float radius
-        defined float spread
+        public string kind                     // "auto", "transporter", "motorrad", "fahrrad"
+        public string name
+        public defined float length
+        public defined float width
+        public defined float radius
+        public defined float spread
 
         construct() {
             this.wheelbase = 2.6
@@ -56,22 +56,22 @@ namespace Raser {
         }
 
         // Das Trägheitsmoment um die Hochachse (kg m²): ein Quader mit Länge und Breite, die Masse gleich verteilt.
-        defined float Inertia() { return this.mass * (this.length * this.length + this.width * this.width) / 12.0 }
+        public defined float Inertia() { return this.mass * (this.length * this.length + this.width * this.width) / 12.0 }
 
         // So schnell bremsen die Reifen das Drehen (Grad/s²) bei Grip g: Reibung mal Gewicht an einem Hebel von einem Viertel der Länge, durch das
         // Trägheitsmoment - zu gut einem Drittel (rollende Reifen schieben weniger als blockierte). Auto etwa 110 °/s², Transporter 85, Motorrad 230.
-        defined float SpinBrake(defined float g) { return 0.35 * 9.0 * g * 3.0 * this.length / (this.length * this.length + this.width * this.width) * 180.0 / Math.PI }
+        public defined float SpinBrake(defined float g) { return 0.35 * 9.0 * g * 3.0 * this.length / (this.length * this.length + this.width * this.width) * 180.0 / Math.PI }
 
         // Wie stark (Grad/s) ein Stoß dreht, der das Tempo der Mitte um dv m/s ändert, mit dem Hebel arm (m, Kreuzprodukt Hebel x Stoßrichtung,
         // positiv: gegen den Uhrzeigersinn): der Drehimpuls arm · m · dv durch das Trägheitsmoment - und weil die Drehung einen Teil des Stoßes
         // schluckt, durch 1 + arm² · m / I (ein Stoß am Rand eines Körpers, der nicht fest sitzt).
-        defined float SpinOf(defined float arm, defined float dv) {
+        public defined float SpinOf(defined float arm, defined float dv) {
             float k = 12.0 / (this.length * this.length + this.width * this.width)
             return arm * dv * k / (1.0 + arm * arm * k) * 180.0 / Math.PI
         }
 
         // Ein Stoß ändert das Tempo um (dvE, dvN) m/s: der Teil entlang der Richtung geht ins Tempo, der quer dazu ins Rutschen.
-        undefined Kick(defined float dvE, defined float dvN) {
+        public undefined Kick(defined float dvE, defined float dvN) {
             float h = this.heading * Math.PI / 180.0
             float fx = -Math.Sin(h)
             float fy = Math.Cos(h)
@@ -81,7 +81,7 @@ namespace Raser {
             this.pushN = this.pushN + dvN - along * fy
         }
 
-        undefined Size(defined float length, defined float width) {
+        public undefined Size(defined float length, defined float width) {
             this.length = length
             this.width = width
             this.radius = width / 2.0 + 0.1
@@ -89,7 +89,7 @@ namespace Raser {
         }
 
         // Ein Fahrzeug seiner Klasse (Roadmap M3: Fahrrad, Motorrad, Auto, Nutzfahrzeug); unbekannt: ein Auto.
-        static Vehicle Of(string kind) {
+        public static Vehicle Of(string kind) {
             var v = new Raser.Vehicle()
             if (kind == "transporter") {
                 v.kind = kind
@@ -129,10 +129,10 @@ namespace Raser {
             return v
         }
 
-        defined bool IsBike() { return this.kind == "motorrad" || this.kind == "fahrrad" }
+        public defined bool IsBike() { return this.kind == "motorrad" || this.kind == "fahrrad" }
 
         // Der Grip aus der Nässe (0 .. 1) und dem Tempo.
-        static defined float GripOf(defined float wetness, defined float speed) {
+        public static defined float GripOf(defined float wetness, defined float speed) {
             float w = Math.Clamp(wetness, 0.0, 1.0)
             float g = 1.0 - 0.3 * Math.Min(w / 0.6, 1.0)
             if (w > 0.6) {
@@ -143,7 +143,7 @@ namespace Raser {
         }
 
         // Ein Schritt: throttle 0 .. 1 (Gas), brake 0 .. 1, steer -1 (rechts) .. 1 (links), reverse: Rückwärtsgang, wetness 0 .. 1.
-        undefined Step(defined float dt, defined float throttle, defined float brake, defined float steer, defined bool reverse, defined float wetness) {
+        public undefined Step(defined float dt, defined float throttle, defined float brake, defined float steer, defined bool reverse, defined float wetness) {
             float g = Raser.Vehicle.GripOf(wetness, this.speed)
             this.grip = g
             float v = this.speed
@@ -223,7 +223,7 @@ namespace Raser {
         // Eine Berührung mit einer Wand: der Punkt offset m vor (hinter: negativ) der Mitte steckt depth m tief, (nx, ny) zeigt aus der Wand heraus.
         // Der Wagen wird herausgeschoben und dreht sich dabei um seine Mitte (vorn gedrückt: die Nase weicht aus), das Tempo in die Wand
         // hinein geht verloren: schräg rutscht er an der Wand entlang, frontal prallt er leicht zurück; der Zustand sinkt mit der Wucht (DamageOf). Gibt das Tempo in die Wand (m/s).
-        defined float Collide(defined float offset, defined float nx, defined float ny, defined float depth) {
+        public defined float Collide(defined float offset, defined float nx, defined float ny, defined float depth) {
             float h = this.heading * Math.PI / 180.0
             float fx = -Math.Sin(h)
             float fy = Math.Cos(h)
@@ -265,14 +265,14 @@ namespace Raser {
         }
 
         // Das Drehen begrenzt (höchstens 200 °/s).
-        defined float Turned(defined float spin) { return Math.Clamp(spin, -200.0, 200.0) }
+        public defined float Turned(defined float spin) { return Math.Clamp(spin, -200.0, 200.0) }
 
         // Ein Stoß zwischen zwei Fahrzeugen (Körper mit Masse und Trägheitsmoment): der Kreis von a offA m vor seiner Mitte steckt depth m tief
         // im Kreis von b offB m vor dessen Mitte, (nx, ny) zeigt von b zu a. Beide werden nach ihren Massen auseinandergeschoben; nähern sie sich am
         // Berührpunkt (Tempo, Rutschen und Drehen beider zusammen), bekommen beide einen Stoß an diesem Punkt - fast unelastisch (e = 0,15), mit
         // Reibung quer (bis 0,2 des Stoßes). Außerhalb der Mitte dreht er (Kreuzprodukt Hebel x Stoß durch das Trägheitsmoment), beide nehmen
         // Schaden (DamageOf). Gibt das Tempo, mit dem sie sich am Berührpunkt näherten (m/s; 0: nicht).
-        static defined float Impact(Raser.Vehicle a, defined float offA, Raser.Vehicle b, defined float offB, defined float nx, defined float ny, defined float depth) {
+        public static defined float Impact(Raser.Vehicle a, defined float offA, Raser.Vehicle b, defined float offB, defined float nx, defined float ny, defined float depth) {
             float ha = a.heading * Math.PI / 180.0
             float hb = b.heading * Math.PI / 180.0
             float fax = -Math.Sin(ha)
@@ -329,7 +329,7 @@ namespace Raser {
 
         // Der Schaden eines Aufpralls mit into m/s in die Wand (Anteil am Zustand): bis 2 m/s (7 km/h) keiner, dann mit dem Quadrat der Wucht -
         // 18 km/h kosten 2,5 %, 50 km/h frontal 39 %, ab 76 km/h ist der Wagen hin.
-        static defined float DamageOf(defined float into) {
+        public static defined float DamageOf(defined float into) {
             float over = Math.Max(0.0, into - 2.0) / 19.0
             return Math.Min(1.0, over * over)
         }
@@ -337,7 +337,7 @@ namespace Raser {
         // Ein Stoß gegen ein anderes Fahrzeug, nach Collide: dieses fuhr mit into m/s hinein, (nx, ny) zeigt vom anderen weg zu diesem. Beide
         // bekommen das gemeinsame Tempo eines unelastischen Stoßes (into x eigene Masse / beide Massen): das andere rutscht los (pushE, pushN),
         // dieses behält davon den Teil entlang seiner Richtung. Das andere nimmt Schaden wie dieses.
-        undefined Shove(Raser.Vehicle other, defined float nx, defined float ny, defined float into) {
+        public undefined Shove(Raser.Vehicle other, defined float nx, defined float ny, defined float into) {
             if (into <= 0.0) { return }
             float dv = into * this.mass / (this.mass + other.mass)
             other.pushE = other.pushE - nx * dv
@@ -348,7 +348,7 @@ namespace Raser {
         }
 
         // Ein Aufprall: zurück an die alte Stelle, das Tempo zum Teil umgekehrt.
-        undefined Bounce(defined float east, defined float north) {
+        public undefined Bounce(defined float east, defined float north) {
             this.east = east
             this.north = north
             this.speed = -this.speed * 0.25

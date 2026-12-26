@@ -16,7 +16,7 @@
 
 // Die Optionen der Kommandozeile (--name wert).
 class ServerOptions {
-    Dictionary<string, string> values
+    public Dictionary<string, string> values
 
     construct(string items[]) {
         this.values = new Dictionary<string, string>()
@@ -33,25 +33,25 @@ class ServerOptions {
         }
     }
 
-    string Get(string name, string fallback) { return this.values.Get(name, fallback) }
+    public string Get(string name, string fallback) { return this.values.Get(name, fallback) }
 }
 
 class Server {
     // Der Host zum Lauschen: leer heißt alle Adressen (IPv6 und IPv4). Geht IPv6 nicht (ein Rechner ohne IPv6: "Address family not supported"),
     // fällt fire nicht selbst auf IPv4 zurück (docs/FIRE.md) - dann 0.0.0.0.
-    static string ListenHost(string host, defined int port) {
+    public static string ListenHost(string host, defined int port) {
         if (host != "") { return host }
         try {
             var probe = new Net.TcpListener("", port, 1)
             probe.Close()
             return ""
         } catch (Exception e) {
-            print("Lauschen auf allen Adressen geht nicht (" + e.message + "): nur IPv4 (0.0.0.0)")
+            print("Lauschen auf allen Adressen geht nicht (" + e.Message + "): nur IPv4 (0.0.0.0)")
         }
         return "0.0.0.0"
     }
 
-    static defined int Main(string items[]) {
+    public static defined int Main(string items[]) {
         var options = new ServerOptions(items)
         string data = options.Get("data", "data")
         string release = options.Get("release", "")
@@ -89,7 +89,7 @@ class Server {
                 Gateway.Log("Launcher-API auf Port " + httpPort + ", Release " + api.version + " mit " + api.files.Count + " Dateien")
                 http.Run()
             } catch (Exception e) {
-                Gateway.Log("Launcher-API: " + e.message)
+                Gateway.Log("Launcher-API: " + e.Message)
                 terminate(1)
             }
         }
@@ -110,7 +110,7 @@ class Server {
             try {
                 gateway.Tick()
             } catch (Exception e) {
-                Gateway.Log("FEHLER im Gateway: " + e.message)
+                Gateway.Log("FEHLER im Gateway: " + e.Message)
                 throw e
             }
             int steps = 0
@@ -119,7 +119,7 @@ class Server {
                 try {
                     region.Step(Gateway.Millis())
                 } catch (Exception e) {
-                    Gateway.Log("FEHLER im Takt " + region.tick + ": " + e.message)
+                    Gateway.Log("FEHLER im Takt " + region.tick + ": " + e.Message)
                     throw e
                 }
                 // alle 10 s die Stände der Spieler in die Datenbank

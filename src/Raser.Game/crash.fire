@@ -5,7 +5,7 @@
 // --config ordner wie für spiel.json) und nennt ihn auf der Fehlerausgabe. Darin: die Ausnahme (Klasse und Meldung) und wo sie auftrat, die
 // Versionen (Generator, Netz-Cache, Protokoll), das System, die Kommandozeile, die Einstellungen (spiel.json) und die letzten Ereignisse und
 // Zustände des Spiels (CrashLog.Note, je 10 s ein Stand: Ort, Fahrzeug, Bilder je Sekunde, Objekte). Die letzten 20 Berichte bleiben.
-// (fire kennt keinen Stack-Trace: wo genau es knallte, sagen die Meldung und die letzten Einträge.)
+// Wo genau es knallte, sagt der Stacktrace (Funktion, Datei, Zeile; auch im Release - nur ein Build mit -m PERFORMANCE hat keinen).
 #import "filesystem"
 #import "time"
 #import "reflection"
@@ -14,21 +14,21 @@
 #import "raser.net"
 
 class CrashLog {
-    static List<string> notes = new List<string>()        // die letzten Einträge (höchstens Keep)
-    static readonly defined int Keep = 120
-    static string configDir = undefined
+    public static List<string> notes = new List<string>()        // die letzten Einträge (höchstens Keep)
+    public static readonly defined int Keep = 120
+    public static string configDir = undefined
 
     // Wohin die Berichte gehen (der Ordner der Einstellungen; undefined: der übliche).
-    static undefined Configure(string dir) { CrashLog.configDir = dir }
+    public static undefined Configure(string dir) { CrashLog.configDir = dir }
 
     // Ein Eintrag (mit Uhrzeit) für den nächsten Bericht.
-    static undefined Note(string text) {
+    public static undefined Note(string text) {
         CrashLog.notes.Add(DateTime.Now.ToString("HH:mm:ss") + "  " + text)
         if (CrashLog.notes.Count > CrashLog.Keep) { CrashLog.notes.RemoveAt(0) }
     }
 
     // Die Klasse einer Ausnahme ("DestroyedException", "Raser.DataException", ...).
-    static string KindOf(Exception e) {
+    public static string KindOf(Exception e) {
         try {
             var t = Type.Of(e)
             if (t != undefined) { return t.Name }
@@ -37,13 +37,15 @@ class CrashLog {
     }
 
     // Schreibt den Bericht; gibt seinen Pfad ("" wenn das Schreiben scheiterte - dann steht alles auf der Fehlerausgabe).
-    static string Write(Exception e, string place) {
+    public static string Write(Exception e, string place) {
         string kind = CrashLog.KindOf(e)
         string text = "Ruhrpott-Raser - Absturzbericht\n"
         text = text + "Zeit:        " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\n"
         text = text + "Wo:          " + place + "\n"
         text = text + "Ausnahme:    " + kind + "\n"
-        text = text + "Meldung:     " + e.message + "\n\n"
+        text = text + "Meldung:     " + e.Message + "\n"
+        if (e.StackTrace != "") { text = text + e.StackTrace + "\n" }
+        text = text + "\n"
         text = text + "Versionen:   Generator " + Raser.Voxelizer.Version + ", Netz-Cache " + Raser.NearBuilder.CacheVersion + ", Protokoll " + Raser.Protocol.Version + "\n"
         text = text + "System:      " + Environment.Platform + "\n"
         string args = ""
@@ -67,23 +69,24 @@ class CrashLog {
             CrashLog.Tidy(dir)
         } catch (Exception failed) {
             path = ""
-            text = text + "\n(Bericht nicht gespeichert: " + failed.message + ")\n"
+            text = text + "\n(Bericht nicht gespeichert: " + failed.Message + ")\n"
         }
         // auf die Fehlerausgabe: die Kurzfassung und wo der Bericht liegt (ohne Datei: alles)
-        string head = "Unhandled exception of type '" + kind + "': " + e.message
+        string head = "Unhandled exception of type '" + kind + "': " + e.Message
+        if (e.StackTrace != "") { head = head + "\n" + e.StackTrace }
         if (path != "") { print(head + "\nAbsturzbericht: " + path) } else { print(head + "\n" + text) }
         return path
     }
 
     // Der Ordner der Berichte.
-    static string Dir() {
+    public static string Dir() {
         string root = CrashLog.configDir
         if (root == undefined || root == "") { root = GameSettings.ConfigDir() }
         return IO.Path.Combine(root, "logs")
     }
 
     // Nur die letzten 20 Berichte behalten (die Namen sortieren nach der Zeit).
-    static undefined Tidy(string dir) {
+    public static undefined Tidy(string dir) {
         var names = new List<string>()
         foreach (f in IO.Directory.GetFiles(dir)) {
             string name = IO.Path.GetFileName(f)

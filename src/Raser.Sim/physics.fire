@@ -7,10 +7,10 @@
 namespace Raser {
     class Physics {
         // Der Startpunkt: auf der nächsten Straße für Autos (bis 80 m), in ihrer Richtung; sonst der Punkt selbst nach Norden. Gibt Ost, Nord, Richtung.
-        static float[] Start(Raser.FileTileStore store, defined float e, defined float n) { return Raser.Physics.StartIn(store.Load(Raser.TileKey.Of(e, n)), e, n) }
+        public static float[] Start(Raser.FileTileStore store, defined float e, defined float n) { return Raser.Physics.StartIn(store.Load(Raser.TileKey.Of(e, n)), e, n) }
 
         // Dasselbe mit der schon geladenen Kachel unter (e, n) (undefined: keine).
-        static float[] StartIn(Raser.Tile tile, defined float e, defined float n) {
+        public static float[] StartIn(Raser.Tile tile, defined float e, defined float n) {
             float result[] = [e, n, 0.0]
             var key = Raser.TileKey.Of(e, n)
             if (tile == undefined) { return result }
@@ -45,10 +45,10 @@ namespace Raser {
         // Parkplätze am Straßenrand: auf Straßen für Autos (ab 5 m breit) der Startkachel, je Abschnitt (ab 10 m) in der Mitte rechts am Rand der
         // Fahrbahn, in Fahrtrichtung - 20 bis 200 m vom Start, je mindestens 25 m auseinander, die nächsten zuerst; nicht in Gebäuden, an Bäumen,
         // Laternen und Ampeln. Gibt je Platz Ost, Nord, Richtung.
-        static List<float> Parking(Raser.FileTileStore store, Raser.Obstacles obstacles, defined float e, defined float n, defined int count) { return Raser.Physics.ParkingIn(store.Load(Raser.TileKey.Of(e, n)), obstacles, e, n, count) }
+        public static List<float> Parking(Raser.FileTileStore store, Raser.Obstacles obstacles, defined float e, defined float n, defined int count) { return Raser.Physics.ParkingIn(store.Load(Raser.TileKey.Of(e, n)), obstacles, e, n, count) }
 
         // Dasselbe mit der schon geladenen Kachel unter (e, n) (undefined: keine).
-        static List<float> ParkingIn(Raser.Tile tile, Raser.Obstacles obstacles, defined float e, defined float n, defined int count) {
+        public static List<float> ParkingIn(Raser.Tile tile, Raser.Obstacles obstacles, defined float e, defined float n, defined int count) {
             var found = new List<float>()
             var key = Raser.TileKey.Of(e, n)
             if (tile == undefined || count <= 0) { return found }
@@ -108,7 +108,7 @@ namespace Raser {
         // Wänden entlang, angefahrene Fahrzeuge bekommen einen Stoß am Berührpunkt (Raser.Vehicle.Impact: beide, mit Drehung) und prallen danach
         // selbst an Wänden ab. Dasselbe für jedes bewegte Fahrzeug, ob gefahren oder angestoßen (Parked, SimWorld.Coast) - so stößt ein
         // angestoßenes das nächste an. grid: die Fahrzeuge nach Zellen (Raser.BodyGrid, für alle gebaut; undefined: alle durchsehen). true: aufgeprallt.
-        static defined bool Advance(Raser.Vehicle car, List<Raser.Vehicle> all, Raser.Obstacles obstacles, defined float dt, defined float throttle, defined float brake, defined float steer, defined bool reverse, defined float wetness, Raser.BodyGrid grid = undefined) {
+        public static defined bool Advance(Raser.Vehicle car, List<Raser.Vehicle> all, Raser.Obstacles obstacles, defined float dt, defined float throttle, defined float brake, defined float steer, defined bool reverse, defined float wetness, Raser.BodyGrid grid = undefined) {
             float pace = Math.Abs(car.speed) + Math.Abs(car.pushE) + Math.Abs(car.pushN) + Math.Abs(car.spin) * Math.PI / 180.0 * (car.spread + car.radius)
             int parts = Math.Max(1, Math.Ceiling(pace * dt / 0.5)!int)
             // die Fahrzeuge, die erreichbar sind (einmal je Schritt: Breitphase)
@@ -126,7 +126,7 @@ namespace Raser {
 
         // Die zwei Kreise (vorn, hinten) eines Fahrzeugs gegen die Wände: Gebäude und Pfosten (auf einer Brücke ohne die Pfosten), auf der Brücke
         // die Brüstungen, darunter die Pfeiler. true: mit mehr als 0,5 m/s aufgeprallt.
-        static defined bool Walls(Raser.Vehicle car, Raser.Obstacles obstacles) {
+        public static defined bool Walls(Raser.Vehicle car, Raser.Obstacles obstacles) {
             bool hit = false
             for (int c = 0; c < 2; c++) {
                 float offset = car.spread - 2.0 * car.spread * c
@@ -148,7 +148,7 @@ namespace Raser {
 
         // Ein Fahrzeug gegen die anderen in near (auf derselben Ebene), je Kreis gegen Kreis: Stoß am Berührpunkt (Raser.Vehicle.Impact); das
         // angestoßene wird gleich gegen die Wände gehalten (so schiebt man keinen Wagen in ein Haus). true: mit mehr als 0,5 m/s.
-        static defined bool Bump(Raser.Vehicle car, List<Raser.Vehicle> near, Raser.Obstacles obstacles) {
+        public static defined bool Bump(Raser.Vehicle car, List<Raser.Vehicle> near, Raser.Obstacles obstacles) {
             bool hit = false
             foreach (other in near) {
                 if (other == car || other.bridge != car.bridge) { continue }
@@ -180,7 +180,7 @@ namespace Raser {
         }
 
         // Die Fahrzeuge aus all, die car in diesem Schritt erreichen kann (ohne car): aus dem Gitter, sonst alle in Reichweite.
-        static List<Raser.Vehicle> Candidates(Raser.Vehicle car, List<Raser.Vehicle> all, Raser.BodyGrid grid, defined float travel) {
+        public static List<Raser.Vehicle> Candidates(Raser.Vehicle car, List<Raser.Vehicle> all, Raser.BodyGrid grid, defined float travel) {
             var found = new List<Raser.Vehicle>()
             float reach = travel + car.spread + car.radius + Raser.BodyGrid.Margin
             if (grid != undefined) {
@@ -197,11 +197,11 @@ namespace Raser {
         }
 
         // Steht oder ruht das Fahrzeug (kein Tempo, kein Rutschen, kein Drehen)?
-        static defined bool Resting(Raser.Vehicle v) { return v.speed == 0.0 && v.pushE == 0.0 && v.pushN == 0.0 && v.spin == 0.0 }
+        public static defined bool Resting(Raser.Vehicle v) { return v.speed == 0.0 && v.pushE == 0.0 && v.pushN == 0.0 && v.spin == 0.0 }
 
         // Die abgestellten Fahrzeuge (alle außer driven; undefined: alle) rollen und rutschen aus, gebremst - und stoßen dabei an Wände und
         // andere Fahrzeuge wie ein gefahrenes.
-        static undefined Parked(Raser.Vehicle driven, List<Raser.Vehicle> vehicles, Raser.Obstacles obstacles, defined float dt, defined float wetness, Raser.BodyGrid grid = undefined) {
+        public static undefined Parked(Raser.Vehicle driven, List<Raser.Vehicle> vehicles, Raser.Obstacles obstacles, defined float dt, defined float wetness, Raser.BodyGrid grid = undefined) {
             foreach (v in vehicles) {
                 if (v == driven || Raser.Physics.Resting(v)) { continue }
                 Raser.Physics.Advance(v, vehicles, obstacles, dt, 0.0, 1.0, 0.0, false, wetness, grid)
@@ -213,7 +213,7 @@ namespace Raser {
         // Spieler (driven[k] false), die sich bewegen, gegen alle Autos des Verkehrs. Je ein Stoß am Berührpunkt (Raser.Vehicle.Impact): ein Auto
         // des Verkehrs, das so einen Stoß bekommt, rutscht los (Raser.Traffic macht im nächsten Schritt einen Unfallwagen daraus). Die
         // gefahrenen prallen an den Autos des Verkehrs selbst ab (dort, wo sie gerechnet werden).
-        static undefined Wrecks(List<Raser.Vehicle> npc, List<bool> loose, List<Raser.Vehicle> vehicles, List<bool> driven, Raser.Obstacles obstacles) {
+        public static undefined Wrecks(List<Raser.Vehicle> npc, List<bool> loose, List<Raser.Vehicle> vehicles, List<bool> driven, Raser.Obstacles obstacles) {
             for (int i = 0; i < npc.Count; i++) {
                 var b = npc[i]
                 if (!loose[i] || Raser.Physics.Resting(b)) { continue }
@@ -232,7 +232,7 @@ namespace Raser {
         }
 
         // Das nächste Fahrzeug in Reichweite (3,5 m) des Spielers; -1: keins.
-        static defined int Nearest(List<Raser.Vehicle> vehicles, Raser.Walker walker) {
+        public static defined int Nearest(List<Raser.Vehicle> vehicles, Raser.Walker walker) {
             int found = -1
             float best = 3.5
             for (int i = 0; i < vehicles.Count; i++) {
@@ -246,7 +246,7 @@ namespace Raser {
         }
 
         // Aussteigen: der Spieler neben die Fahrertür (links), sonst rechts; false: kein Platz.
-        static defined bool GetOut(Raser.Vehicle car, Raser.Walker walker, Raser.Obstacles obstacles) {
+        public static defined bool GetOut(Raser.Vehicle car, Raser.Walker walker, Raser.Obstacles obstacles) {
             float h = car.heading * Math.PI / 180.0
             foreach (side in [1.0, -1.0]) {
                 float e = car.east - Math.Cos(h) * (car.width / 2.0 + 0.8) * side
@@ -263,7 +263,7 @@ namespace Raser {
         }
 
         // Ein Schritt des Spielers: Wände und der Wagen halten ihn auf.
-        static undefined Walk(Raser.Walker walker, List<Raser.Vehicle> vehicles, Raser.Obstacles obstacles, defined float dt, defined float forward, defined float turn, defined bool sprint) {
+        public static undefined Walk(Raser.Walker walker, List<Raser.Vehicle> vehicles, Raser.Obstacles obstacles, defined float dt, defined float forward, defined float turn, defined bool sprint) {
             walker.Step(dt, forward, turn, sprint)
             walker.bridge = obstacles.Level(walker.east, walker.north, walker.bridge)
             if (obstacles.Push(walker.east, walker.north, 0.35, walker.bridge == 0, !obstacles.Underground(walker.east, walker.north, walker.bridge))) { walker.Push(obstacles.pushX, obstacles.pushY, obstacles.depth) }
@@ -277,13 +277,13 @@ namespace Raser {
             }
         }
 
-        static defined float Distance(Raser.Vehicle car, Raser.Walker walker) {
+        public static defined float Distance(Raser.Vehicle car, Raser.Walker walker) {
             return Math.Sqrt((car.east - walker.east) * (car.east - walker.east) + (car.north - walker.north) * (car.north - walker.north))
         }
 
         // Übernimmt den Zustand eines Fahrzeugs (Lage, Tempo, Lenkung, Stoß, Drehen, Schräglage, Zustand, Tank) und, wenn kind anders ist, die Klasse
         // mit ihren Maßen.
-        static undefined CopyState(Raser.Vehicle src, Raser.Vehicle dst) {
+        public static undefined CopyState(Raser.Vehicle src, Raser.Vehicle dst) {
             if (dst.kind != src.kind) {
                 dst.kind = src.kind
                 dst.name = src.name
@@ -312,7 +312,7 @@ namespace Raser {
             dst.spin = src.spin
         }
 
-        static undefined CopyWalker(Raser.Walker src, Raser.Walker dst) {
+        public static undefined CopyWalker(Raser.Walker src, Raser.Walker dst) {
             dst.east = src.east
             dst.north = src.north
             dst.heading = src.heading
@@ -326,11 +326,11 @@ namespace Raser {
     // Die Breitphase: die Fahrzeuge nach Zellen (Size m) ihrer Mitte - wer nahe an einen Punkt kommen kann, steht in den Zellen ringsum. Einmal
     // je Takt gebaut (SimWorld); bis zum Ende des Takts bewegen sie sich höchstens um Margin m (bis 120 km/h).
     class BodyGrid {
-        static readonly defined float Size = 8.0
-        static readonly defined float Margin = 4.0
-        Dictionary<int, List<int>> cells
-        List<Raser.Vehicle> source
-        List<int> used                  // die Zellen, die gerade etwas enthalten
+        public static readonly defined float Size = 8.0
+        public static readonly defined float Margin = 4.0
+        public Dictionary<int, List<int>> cells
+        public List<Raser.Vehicle> source
+        public List<int> used                  // die Zellen, die gerade etwas enthalten
 
         construct() {
             this.cells = new Dictionary<int, List<int>>(Owns.Values)
@@ -339,7 +339,7 @@ namespace Raser {
         }
 
         // Die Fahrzeuge (Verweise; die Liste muss bis zum nächsten Build gleich bleiben) nach Zellen.
-        undefined Build(List<Raser.Vehicle> all) {
+        public undefined Build(List<Raser.Vehicle> all) {
             foreach (c in this.used) { this.cells[c].Clear() }
             this.used.Clear()
             // nach langen Fahrten nicht unbegrenzt leere Zellen behalten
@@ -358,10 +358,10 @@ namespace Raser {
             }
         }
 
-        static defined int CellOf(defined int ce, defined int cn) { return ce * 73856093 + cn * 19349663 }
+        public static defined int CellOf(defined int ce, defined int cn) { return ce * 73856093 + cn * 19349663 }
 
         // Die Fahrzeuge, deren Mitte höchstens etwa radius m von (e, n) liegt, nach out (in der Folge der Liste: auf beiden Seiten gleich).
-        undefined Near(defined float e, defined float n, defined float radius, List<Raser.Vehicle> out) {
+        public undefined Near(defined float e, defined float n, defined float radius, List<Raser.Vehicle> out) {
             if (this.source == undefined) { return }
             int c0 = Math.Floor((e - radius) / Raser.BodyGrid.Size)!int
             int c1 = Math.Floor((e + radius) / Raser.BodyGrid.Size)!int

@@ -23,6 +23,10 @@ Gleichzeitig der **Extremtest für die Programmiersprache [fire](https://github.
 `RuhrpottRaser.firesln` ist eine fire-Solution mit den Projekten `Raser.Core`, `Raser.World`, `Raser.Import` (Bibliotheken, je mit Tests in `testing/`)
 und `Raser.Tool` (das Werkzeug der Pipeline):
 
+Gebaut wird mit **fire `clippy`** ab 0340c7c1 (26.12.2026); ältere Stände übersetzen das Projekt nicht mehr. fire braucht kein .NET mehr, nur gcc oder
+clang (Windows: w64devkit). Im Ordner von fire baut `make dist` den Compiler nach `out/spark/forge` (gut zehn Minuten), `make` dazu die IDE spark; unter
+Windows `build.bat`.
+
 ```bash
 forge test RuhrpottRaser.firesln                                   # alle Tests
 forge build RuhrpottRaser.firesln --engine native -m RELEASE --toolchain gcc      # src/Raser.Tool/bin/linux-rel/Raser.Tool

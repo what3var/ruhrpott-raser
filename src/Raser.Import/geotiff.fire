@@ -7,22 +7,22 @@
 
 namespace Raser {
     class GeoRaster {
-        defined int width
-        defined int height
-        defined float east          // linke Kante des ersten Pixels
-        defined float north         // obere Kante des ersten Pixels
-        defined float pixel         // Pixelgröße in Metern
-        defined float noData
-        float[32] values[]          // Zeile für Zeile von Norden nach Süden
+        public defined int width
+        public defined int height
+        public defined float east          // linke Kante des ersten Pixels
+        public defined float north         // obere Kante des ersten Pixels
+        public defined float pixel         // Pixelgröße in Metern
+        public defined float noData
+        public float[32] values[]          // Zeile für Zeile von Norden nach Süden
 
         construct() { this.noData = -9999.0 }
 
-        defined bool Covers(defined float e, defined float n) {
+        public defined bool Covers(defined float e, defined float n) {
             return e >= this.east && n <= this.north && e < this.east + this.width * this.pixel && n > this.north - this.height * this.pixel
         }
 
         // Der Wert des Pixels (c, r), am Rand festgehalten; NaN für "keine Daten".
-        defined float Pixel(defined int c, defined int r) {
+        public defined float Pixel(defined int c, defined int r) {
             if (c < 0) { c = 0 }
             if (r < 0) { r = 0 }
             if (c >= this.width) { c = this.width - 1 }
@@ -31,7 +31,7 @@ namespace Raser {
         }
 
         // Bilinear zwischen den Pixelmitten. undefined außerhalb oder ohne Daten.
-        any At(defined float e, defined float n) {
+        public any At(defined float e, defined float n) {
             if (!this.Covers(e, n)) { return undefined }
             float fx = (e - this.east) / this.pixel - 0.5
             float fy = (this.north - n) / this.pixel - 0.5
@@ -55,24 +55,24 @@ namespace Raser {
 
     class GeoTiff {
         // Eine 32-Bit-Float aus ihren Bits (NaN und Unendlich: wie "keine Daten").
-        static defined float Float32(defined int bits) {
+        public static defined float Float32(defined int bits) {
             if (((bits >> 23) & 255) == 255) { return -1.0e30 }
             return Bits.ToFloat32(bits)
         }
 
-        static GeoRaster Read(byte data[]) {
+        public static GeoRaster Read(byte data[]) {
             var t = new Raser.TiffFile(data)
             return t.Decode()
         }
     }
 
     class TiffFile {
-        byte data[]
-        defined bool little
-        Dictionary<int, List<int>> tags
-        List<float> scale
-        List<float> tiepoint
-        string noData
+        public byte data[]
+        public defined bool little
+        public Dictionary<int, List<int>> tags
+        public List<float> scale
+        public List<float> tiepoint
+        public string noData
 
         construct(byte data[]) {
             this.data = data
@@ -90,13 +90,13 @@ namespace Raser {
             this.ReadIfd(this.U32(4))
         }
 
-        defined int U8(defined int at) { return this.data[at] }
+        public defined int U8(defined int at) { return this.data[at] }
 
-        defined int U16(defined int at) { return this.data.ReadUInt16(at, this.little) }
+        public defined int U16(defined int at) { return this.data.ReadUInt16(at, this.little) }
 
-        defined int U32(defined int at) { return this.data.ReadUInt32(at, this.little) }
+        public defined int U32(defined int at) { return this.data.ReadUInt32(at, this.little) }
 
-        undefined ReadIfd(defined int offset) {
+        public undefined ReadIfd(defined int offset) {
             int count = this.U16(offset)
             for (int i = 0; i < count; i++) {
                 int e = offset + 2 + i * 12
@@ -141,7 +141,7 @@ namespace Raser {
             }
         }
 
-        static defined int TypeSize(defined int type) {
+        public static defined int TypeSize(defined int type) {
             switch (type) {
                 case 1: return 1
                 case 2: return 1
@@ -161,12 +161,12 @@ namespace Raser {
             return 1
         }
 
-        defined int Tag(defined int tag, defined int fallback) {
+        public defined int Tag(defined int tag, defined int fallback) {
             if (!this.tags.ContainsKey(tag)) { return fallback }
             return this.tags[tag][0]
         }
 
-        GeoRaster Decode() {
+        public GeoRaster Decode() {
             int width = this.Tag(256, 0)
             int height = this.Tag(257, 0)
             int bits = this.Tag(258, 8)
@@ -183,7 +183,8 @@ namespace Raser {
             var raster = new Raser.GeoRaster()
             raster.width = width
             raster.height = height
-            raster.values = new float[width * height]
+            float[32] fresh[width * height]
+            raster.values = take fresh
             if (this.noData != undefined) {
                 any nd = this.noData.Trim().TryToFloat()
                 if (nd != undefined) { raster.noData = nd }
@@ -217,14 +218,14 @@ namespace Raser {
                     } else {
                         v = strip[b]
                     }
-                    raster.values[i + k] = v
+                    raster.values[i + k] = v$float[32]
                 }
                 row = row + rows
             }
             return raster
         }
 
-        byte[] Strip(defined int offset, defined int count, defined int compression, defined int expected) {
+        public byte[] Strip(defined int offset, defined int count, defined int compression, defined int expected) {
             if (compression == 1) {
                 byte raw[] = new byte[expected]
                 this.data.CopyTo(raw, 0, offset, Math.Min(expected, count))
@@ -239,7 +240,7 @@ namespace Raser {
 
     // LZW, wie TIFF es nutzt: Codes von 9 bis 12 Bit, höchstes Bit zuerst, 256 = Clear, 257 = Ende, Wechsel der Breite einen Code früher.
     class Lzw {
-        static byte[] Decode(byte packed[], defined int expected) {
+        public static byte[] Decode(byte packed[], defined int expected) {
             byte out[] = new byte[expected]
             int starts[4096]
             int lengths[4096]
@@ -272,7 +273,7 @@ namespace Raser {
                 int start = pos
                 int length = 0
                 if (code < 256) {
-                    out[pos] = code
+                    out[pos] = code$byte
                     length = 1
                     if (prev >= 0 && next < 4096) {
                         starts[next] = prevStart

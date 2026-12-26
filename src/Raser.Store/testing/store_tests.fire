@@ -6,7 +6,7 @@
 #import "raser.world"
 
 class StoreSample {
-    static Raser.Tile Make() {
+    public static Raser.Tile Make() {
         var tile = new Raser.Tile(new Raser.TileKey(1469, 22284))
         var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258)
         for (int r = 0; r < 258; r++) {
@@ -71,7 +71,7 @@ class StoreSample {
 
 class WkbTests {
     [Test "Polygon, Linie, Punkt: hin und zurück"]
-    undefined RoundTrip() {
+    public undefined RoundTrip() {
         float ring[] = [376000.125, 5704000.5, 376010.0, 5704000.5, 376010.0, 5704010.75]
         var back = Raser.Wkb.ReadPolygon(Raser.Wkb.Polygon(ring))
         Testing.Assert.AreEqual(6, back.length)
@@ -84,7 +84,7 @@ class WkbTests {
     }
 
     [Test "Dachflächen als MultiPolygonZ"]
-    undefined Roofs() {
+    public undefined Roofs() {
         var tile = StoreSample.Make()
         var faces = tile.data.buildings[0].roofs
         var bytes = Raser.Wkb.MultiPolygonZ(faces)
@@ -99,9 +99,9 @@ class WkbTests {
 }
 
 class PostgresTests {
-    static string Url() { return Environment.Get("RASER_TEST_POSTGRES") }
+    public static string Url() { return Environment.Get("RASER_TEST_POSTGRES") }
 
-    static Raser.PostgresTileStore Open() {
+    public static Raser.PostgresTileStore Open() {
         string user = Environment.Get("RASER_TEST_POSTGRES_USER")
         string password = Environment.Get("RASER_TEST_POSTGRES_PASSWORD")
         if (user == undefined) { user = "postgres" }
@@ -112,7 +112,7 @@ class PostgresTests {
     }
 
     [Test "Kachel speichern und als räumliche Abfrage laden"]
-    undefined SaveLoad() {
+    public undefined SaveLoad() {
         if (PostgresTests.Url() == undefined) { return }
         var store = PostgresTests.Open()
         var tile = StoreSample.Make()

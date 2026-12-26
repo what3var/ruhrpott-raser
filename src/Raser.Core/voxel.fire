@@ -28,14 +28,14 @@ namespace Raser {
 
     // Die Werte eines Raser.Materials. Physikalische Werte sind von Anfang an da (Konzept, Abschnitt 7: Zerstörbarkeit), werden aber noch nicht genutzt.
     class MaterialInfo {
-        Material id
-        string name
-        defined bool solid
-        defined bool transparent
-        defined int color            // Standard-Farbindex
-        defined float threshold      // Bruchschwelle (relativ, 1 = Ziegel)
-        defined float toughness      // wie viel Energie ein Voxel aufzehrt (relativ)
-        defined float density        // kg/m³
+        public Material id
+        public string name
+        public defined bool solid
+        public defined bool transparent
+        public defined int color            // Standard-Farbindex
+        public defined float threshold      // Bruchschwelle (relativ, 1 = Ziegel)
+        public defined float toughness      // wie viel Energie ein Voxel aufzehrt (relativ)
+        public defined float density        // kg/m³
 
         construct(Material id, string name, defined bool solid, defined bool transparent, defined int color, defined float threshold, defined float toughness, defined float density) {
             this.id = id
@@ -54,91 +54,91 @@ namespace Raser {
     // Fassaden und Dächer (Generator 30) in zwei weiteren Bänken: 128 .. 159 und 180 .. 255, je Farbe vier Einträge hintereinander (Grundfarbe,
     // dann Dreckstufen 1 .. 3). 160 .. 179 sind Schilder, Licht und Türen ohne Kachel.
     class Palette {
-        static readonly defined int None = 0
-        static readonly defined int Soil = 1
-        static readonly defined int Grass = 2
-        static readonly defined int Sand = 3
-        static readonly defined int Gravel = 4
-        static readonly defined int Rock = 5
-        static readonly defined int Water = 6
-        static readonly defined int Asphalt = 7
-        static readonly defined int Paving = 8
-        static readonly defined int Concrete = 9
-        static readonly defined int Wood = 10
-        static readonly defined int Glass = 11
-        static readonly defined int Metal = 12
-        static readonly defined int Brick = 13          // Ruhrpott-Rot
-        static readonly defined int Plaster = 14        // Weiß
-        static readonly defined int RoofTiles = 15
-        static readonly defined int RoadMarking = 16
-        static readonly defined int BrickDark = 17
-        static readonly defined int BrickLight = 18
-        static readonly defined int PlasterCream = 19
-        static readonly defined int PlasterGrey = 20
-        static readonly defined int PlasterYellow = 21
-        static readonly defined int RoofDark = 22
-        static readonly defined int RoofFlat = 23
-        static readonly defined int Forest = 24
-        static readonly defined int Field = 25
-        static readonly defined int Rail = 26
-        static readonly defined int Leaves = 27
-        static readonly defined int LeavesDark = 28
-        static readonly defined int LeavesLight = 29
-        static readonly defined int Bark = 30
-        static readonly defined int Sidewalk = 31          // Gehweg: schmale Pflastersteine, heller als die Fahrbahn
+        public static readonly defined int None = 0
+        public static readonly defined int Soil = 1
+        public static readonly defined int Grass = 2
+        public static readonly defined int Sand = 3
+        public static readonly defined int Gravel = 4
+        public static readonly defined int Rock = 5
+        public static readonly defined int Water = 6
+        public static readonly defined int Asphalt = 7
+        public static readonly defined int Paving = 8
+        public static readonly defined int Concrete = 9
+        public static readonly defined int Wood = 10
+        public static readonly defined int Glass = 11
+        public static readonly defined int Metal = 12
+        public static readonly defined int Brick = 13          // Ruhrpott-Rot
+        public static readonly defined int Plaster = 14        // Weiß
+        public static readonly defined int RoofTiles = 15
+        public static readonly defined int RoadMarking = 16
+        public static readonly defined int BrickDark = 17
+        public static readonly defined int BrickLight = 18
+        public static readonly defined int PlasterCream = 19
+        public static readonly defined int PlasterGrey = 20
+        public static readonly defined int PlasterYellow = 21
+        public static readonly defined int RoofDark = 22
+        public static readonly defined int RoofFlat = 23
+        public static readonly defined int Forest = 24
+        public static readonly defined int Field = 25
+        public static readonly defined int Rail = 26
+        public static readonly defined int Leaves = 27
+        public static readonly defined int LeavesDark = 28
+        public static readonly defined int LeavesLight = 29
+        public static readonly defined int Bark = 30
+        public static readonly defined int Sidewalk = 31          // Gehweg: schmale Pflastersteine, heller als die Fahrbahn
         // ohne Kachel im Atlas (flach): Schilder und Licht
-        static readonly defined int SignWhite = 160
-        static readonly defined int SignRed = 161
-        static readonly defined int SignBlue = 162
-        static readonly defined int SignYellow = 163
-        static readonly defined int SignGreen = 164
-        static readonly defined int Lamp = 165
-        static readonly defined int FlowerPink = 166      // Blüten in Beeten
-        static readonly defined int FlowerYellow = 167
-        static readonly defined int FlowerWhite = 168
-        static readonly defined int GlassLit = 169        // Glas eines Fensters, hinter dem abends Licht brennt (am Tag wie Glas)
-        static readonly defined int Window = 170          // ferne Stufe: ein Fenster als undurchsichtige Fläche (Glas vor dunklem Inneren)
-        static readonly defined int WindowLit = 171       // dasselbe mit Licht dahinter (am Tag gleich, nachts leuchtet es)
-        static readonly defined int WindowFrame = 172     // ferne Stufe: Schaufenster und Türen aus Glas, etwas heller
-        static readonly defined int StainedBlue = 173     // Kirchenfenster: farbiges Glas
-        static readonly defined int StainedRed = 174
-        static readonly defined int StainedAmber = 175
-        static readonly defined int ClockFace = 176       // Zifferblatt einer Turmuhr
-        static readonly defined int DoorGreen = 177       // Haustüren und Fensterläden (flach): Zechengrün, Ochsenblut, Taubenblau
-        static readonly defined int DoorRed = 178
-        static readonly defined int DoorBlue = 179
+        public static readonly defined int SignWhite = 160
+        public static readonly defined int SignRed = 161
+        public static readonly defined int SignBlue = 162
+        public static readonly defined int SignYellow = 163
+        public static readonly defined int SignGreen = 164
+        public static readonly defined int Lamp = 165
+        public static readonly defined int FlowerPink = 166      // Blüten in Beeten
+        public static readonly defined int FlowerYellow = 167
+        public static readonly defined int FlowerWhite = 168
+        public static readonly defined int GlassLit = 169        // Glas eines Fensters, hinter dem abends Licht brennt (am Tag wie Glas)
+        public static readonly defined int Window = 170          // ferne Stufe: ein Fenster als undurchsichtige Fläche (Glas vor dunklem Inneren)
+        public static readonly defined int WindowLit = 171       // dasselbe mit Licht dahinter (am Tag gleich, nachts leuchtet es)
+        public static readonly defined int WindowFrame = 172     // ferne Stufe: Schaufenster und Türen aus Glas, etwas heller
+        public static readonly defined int StainedBlue = 173     // Kirchenfenster: farbiges Glas
+        public static readonly defined int StainedRed = 174
+        public static readonly defined int StainedAmber = 175
+        public static readonly defined int ClockFace = 176       // Zifferblatt einer Turmuhr
+        public static readonly defined int DoorGreen = 177       // Haustüren und Fensterläden (flach): Zechengrün, Ochsenblut, Taubenblau
+        public static readonly defined int DoorRed = 178
+        public static readonly defined int DoorBlue = 179
         // Fassaden und Dächer (je vier Einträge: + 1 .. 3 die Dreckstufen)
-        static readonly defined int RoofOrange = 128      // neue Tonziegel, hell rotorange (Zechensiedlungen)
-        static readonly defined int RoofAnthracite = 132  // Betondachstein anthrazit
-        static readonly defined int RoofBrown = 136       // Ziegel braun
-        static readonly defined int RoofSlate = 140       // Schieferdach (kleine Schuppen)
-        static readonly defined int Sandstone = 144       // Ruhrsandstein, Quader (öffentliche Bauten, Sockel)
-        static readonly defined int StoneGrey = 148       // grauer Werkstein (Rathaus)
-        static readonly defined int Timber = 152          // Fachwerk: dunkle Balken
-        static readonly defined int Clinker = 156         // dunkler Klinker (Sockel)
-        static readonly defined int PlasterBeige = 180    // Putz sandbeige
-        static readonly defined int PlasterOchre = 184    // Putz ocker
-        static readonly defined int PlasterGreen = 188    // Putz pastellgrün (50er)
-        static readonly defined int PlasterPink = 192     // Putz lachs/rosa
-        static readonly defined int PlasterBlue = 196     // Putz hellblau-grau
-        static readonly defined int PlasterTaupe = 200    // Kratzputz graubraun (alte Zechenhäuser)
-        static readonly defined int PlasterSilver = 204   // Putz hellgrau
-        static readonly defined int BrickYellow = 208     // gelber Ziegel
-        static readonly defined int BrickBrown = 212      // brauner Klinker (60er)
-        static readonly defined int BrickCross = 216      // dunkelroter Ziegel im Kreuzverband, Binder dunkler (Gründerzeit)
-        static readonly defined int Slate = 220           // Schieferverkleidung (Giebel, Wetterseite)
-        static readonly defined int Eternit = 224         // Faserzementplatten grau
-        static readonly defined int WashedConcrete = 228  // Waschbeton (Platten mit Kieseln)
-        static readonly defined int ConcretePanel = 232   // helle Betonplatten (Hochhaus)
-        static readonly defined int CurtainDark = 236     // Vorhangfassade aus dunklem Glas und Metall (70er Rathaus)
-        static readonly defined int MetalRibbed = 240     // Trapezblech hellgrau (Hallen)
-        static readonly defined int MetalBlue = 244       // Trapezblech blaugrau
-        static readonly defined int PanelWhite = 248      // Sandwichpaneele hellgrau-weiß, waagerecht (Hallen)
-        static readonly defined int PanelRed = 252        // Sandwichpaneele oxidrot
+        public static readonly defined int RoofOrange = 128      // neue Tonziegel, hell rotorange (Zechensiedlungen)
+        public static readonly defined int RoofAnthracite = 132  // Betondachstein anthrazit
+        public static readonly defined int RoofBrown = 136       // Ziegel braun
+        public static readonly defined int RoofSlate = 140       // Schieferdach (kleine Schuppen)
+        public static readonly defined int Sandstone = 144       // Ruhrsandstein, Quader (öffentliche Bauten, Sockel)
+        public static readonly defined int StoneGrey = 148       // grauer Werkstein (Rathaus)
+        public static readonly defined int Timber = 152          // Fachwerk: dunkle Balken
+        public static readonly defined int Clinker = 156         // dunkler Klinker (Sockel)
+        public static readonly defined int PlasterBeige = 180    // Putz sandbeige
+        public static readonly defined int PlasterOchre = 184    // Putz ocker
+        public static readonly defined int PlasterGreen = 188    // Putz pastellgrün (50er)
+        public static readonly defined int PlasterPink = 192     // Putz lachs/rosa
+        public static readonly defined int PlasterBlue = 196     // Putz hellblau-grau
+        public static readonly defined int PlasterTaupe = 200    // Kratzputz graubraun (alte Zechenhäuser)
+        public static readonly defined int PlasterSilver = 204   // Putz hellgrau
+        public static readonly defined int BrickYellow = 208     // gelber Ziegel
+        public static readonly defined int BrickBrown = 212      // brauner Klinker (60er)
+        public static readonly defined int BrickCross = 216      // dunkelroter Ziegel im Kreuzverband, Binder dunkler (Gründerzeit)
+        public static readonly defined int Slate = 220           // Schieferverkleidung (Giebel, Wetterseite)
+        public static readonly defined int Eternit = 224         // Faserzementplatten grau
+        public static readonly defined int WashedConcrete = 228  // Waschbeton (Platten mit Kieseln)
+        public static readonly defined int ConcretePanel = 232   // helle Betonplatten (Hochhaus)
+        public static readonly defined int CurtainDark = 236     // Vorhangfassade aus dunklem Glas und Metall (70er Rathaus)
+        public static readonly defined int MetalRibbed = 240     // Trapezblech hellgrau (Hallen)
+        public static readonly defined int MetalBlue = 244       // Trapezblech blaugrau
+        public static readonly defined int PanelWhite = 248      // Sandwichpaneele hellgrau-weiß, waagerecht (Hallen)
+        public static readonly defined int PanelRed = 252        // Sandwichpaneele oxidrot
 
-        static int colors[] = Raser.Palette.Build()
+        public static int colors[] = Raser.Palette.Build()
 
-        static int[] Build() {
+        public static int[] Build() {
             int c[256]
             for (int i = 0; i < 256; i++) { c[i] = (i << 16) | (i << 8) | i }   // ein Grauverlauf für alles Unbenannte
             c[0] = 0x000000
@@ -229,12 +229,12 @@ namespace Raser {
         }
 
         // Liegt c in einer der Fassaden-Bänke (128 .. 159, 180 .. 255)?
-        static defined bool IsFacade(defined int c) { return (c >= 128 && c < 160) || (c >= 180 && c < 256) }
+        public static defined bool IsFacade(defined int c) { return (c >= 128 && c < 160) || (c >= 180 && c < 256) }
 
-        static defined int Rgb(defined int index) { return Raser.Palette.colors[index & 255] }
+        public static defined int Rgb(defined int index) { return Raser.Palette.colors[index & 255] }
 
         // Eine Farbe in der Dreckstufe level (0 .. 3): je Stufe 8 % dunkler und 10 % zum Grau des Rußes hin.
-        static defined int Soiled(defined int rgb, defined int level) {
+        public static defined int Soiled(defined int rgb, defined int level) {
             float f = 1.0 - 0.08 * level
             float g = 0.10 * level
             int r = Math.Round((((rgb >> 16) & 255) * (1.0 - g) + 70 * g) * f)!int
@@ -245,7 +245,7 @@ namespace Raser {
 
         // Der Index einer benannten Farbe (unter 32 oder aus einer Fassaden-Bank) in der Dreckstufe level (dazu gezählt, höchstens 3); andere
         // Farben bleiben.
-        static defined int Dirty(defined int index, defined int level) {
+        public static defined int Dirty(defined int index, defined int level) {
             if (level <= 0) { return index }
             if (Raser.Palette.IsFacade(index)) { return Raser.Palette.BaseOf(index) + Math.Min(Raser.Palette.DirtOf(index) + level, 3) }
             if (index <= 0 || index >= 128 || index % 32 == 0) { return index }
@@ -253,12 +253,12 @@ namespace Raser {
         }
 
         // Die benannte Grundfarbe und die Dreckstufe eines Index.
-        static defined int BaseOf(defined int index) {
+        public static defined int BaseOf(defined int index) {
             if (index < 128) { return index % 32 }
             if (Raser.Palette.IsFacade(index)) { return index - index % 4 }
             return index
         }
-        static defined int DirtOf(defined int index) {
+        public static defined int DirtOf(defined int index) {
             if (index < 128) { return index / 32 }
             if (Raser.Palette.IsFacade(index)) { return index % 4 }
             return 0
@@ -266,9 +266,9 @@ namespace Raser {
     }
 
     class Materials {
-        static List<MaterialInfo> table = Raser.Materials.Build()
+        public static List<MaterialInfo> table = Raser.Materials.Build()
 
-        static List<MaterialInfo> Build() {
+        public static List<MaterialInfo> Build() {
             var t = new List<MaterialInfo>()
             t.Add(new MaterialInfo(Raser.Material.Air, "Luft", false, true, 0, 0.0, 0.0, 1.2))
             t.Add(new MaterialInfo(Raser.Material.Soil, "Erde", true, false, Raser.Palette.Soil, 0.3, 0.6, 1500.0))
@@ -290,40 +290,50 @@ namespace Raser {
             return t
         }
 
-        static MaterialInfo Of(Material m) { return Raser.Materials.table[m!int] }
+        public static MaterialInfo Of(Material m) { return Raser.Materials.table[m!int] }
 
-        static defined int Count() { return Raser.Materials.table.Count }
+        // Das Material mit diesem Namen ("Brick"), sonst eine Raser.DataException. (Nicht `Raser.Material.Parse`: in einem Programm mit scene3d
+        // verwechselt fire das Enum mit dessen Klasse `Material`, docs/FIRE.md.)
+        public static Material Parse(any name) {
+            for (int i = 0; i <= Raser.Material.Leaves!int; i++) {
+                Raser.Material m = i!Raser.Material
+                if (m.ToString() == name) { return m }
+            }
+            throw new Raser.DataException("Unbekanntes Material: " + name)
+        }
 
-        static defined bool IsSolid(defined int id) { return id > 0 && id < Raser.Materials.table.Count && Raser.Materials.table[id].solid }
+        public static defined int Count() { return Raser.Materials.table.Count }
+
+        public static defined bool IsSolid(defined int id) { return id > 0 && id < Raser.Materials.table.Count && Raser.Materials.table[id].solid }
     }
 
     // Die Form eines Voxels: vier Eckhöhen in Vierteln (1..4). Ecken: 0 = (x0, y0), 1 = (x1, y0), 2 = (x1, y1), 3 = (x0, y1).
     // Gespeichert ist Höhe - 1 in je zwei Bit; 0xFF ist der volle Würfel.
     class Shape {
-        static readonly defined int Full = 255
+        public static readonly defined int Full = 255
 
-        static readonly defined float Step = 0.0666666666666667     // ein Drittel Voxel (m)
+        public static readonly defined float Step = 0.0666666666666667     // ein Drittel Voxel (m)
 
         // Aus vier Eckhöhen in Dritteln (0..3; 3 an allen Ecken: voll = 255).
-        static defined int Make(defined int h0, defined int h1, defined int h2, defined int h3) {
+        public static defined int Make(defined int h0, defined int h1, defined int h2, defined int h3) {
             return Raser.Shape.Clamp(h0) | (Raser.Shape.Clamp(h1) << 2) | (Raser.Shape.Clamp(h2) << 4) | (Raser.Shape.Clamp(h3) << 6)
         }
 
-        static defined int Clamp(defined int h) {
+        public static defined int Clamp(defined int h) {
             if (h < 0) { return 0 }
             if (h > 3) { return 3 }
             return h
         }
 
         // Die Höhe der Ecke (0..3 Drittel).
-        static defined int Corner(defined int shape, defined int corner) { return (shape >> (corner * 2)) & 3 }
+        public static defined int Corner(defined int shape, defined int corner) { return (shape >> (corner * 2)) & 3 }
 
         // Alle Ecken auf der Unterkante: das Voxel hat keinen Inhalt.
-        static defined bool IsEmpty(defined int shape) { return (shape & 255) == 0 }
+        public static defined bool IsEmpty(defined int shape) { return (shape & 255) == 0 }
 
-        static defined bool IsFull(defined int shape) { return (shape & 255) == 255 }
+        public static defined bool IsFull(defined int shape) { return (shape & 255) == 255 }
 
         // Die Höhe einer Ecke in Metern über der Unterkante des Voxels.
-        static defined float CornerMeters(defined int shape, defined int corner) { return Raser.Shape.Corner(shape, corner) * 0.2 / 3.0 }
+        public static defined float CornerMeters(defined int shape, defined int corner) { return Raser.Shape.Corner(shape, corner) * 0.2 / 3.0 }
     }
 }

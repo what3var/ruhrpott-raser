@@ -17,18 +17,18 @@
 
 namespace Raser {
     class Override {
-        string target
-        string tile
-        string generator
-        string note
-        defined bool remove
-        JsonObject set
-        string file
+        public string target
+        public string tile
+        public string generator
+        public string note
+        public defined bool remove
+        public JsonObject set
+        public string file
 
         construct() { }
 
         // Ein fester Text für den Hash (Schlüssel sortiert, damit die Reihenfolge in der Datei nichts ändert).
-        string Canonical() {
+        public string Canonical() {
             string s = "t=" + this.target + ";k=" + this.tile + ";g=" + this.generator + ";r=" + this.remove
             if (this.set != undefined) {
                 var keys = new List<string>()
@@ -41,14 +41,14 @@ namespace Raser {
     }
 
     class OverrideSet {
-        List<Override> items
+        public List<Override> items
 
         construct() { this.items = new List<Override>() }
 
-        defined int Count { get { return this.items.Count } }
+        public defined int Count { get { return this.items.Count } }
 
         // Liest eine Datei im Format oben dazu.
-        undefined AddText(string text, string file = "") {
+        public undefined AddText(string text, string file = "") {
             any root = Json.Parse(text)
             if (!(root is of JsonObject) || !root.Has("overrides")) { throw new Raser.DataException(file + ": an override file is { \"overrides\": [ ... ] }.") }
             any list = root.Get("overrides")
@@ -71,7 +71,7 @@ namespace Raser {
         }
 
         // Die Overrides, die eine Kachel betreffen: ihre eigenen und die ihrer Merkmale.
-        List<Override> For(Tile tile) {
+        public List<Override> For(Tile tile) {
             var sources = new HashSet<string>()
             foreach (b in tile.data.buildings) { sources.Add(b.source) }
             foreach (r in tile.data.roads) { sources.Add(r.source) }
@@ -85,7 +85,7 @@ namespace Raser {
         }
 
         // Der Hash der Overrides einer Kachel (0: keine).
-        defined int HashFor(Tile tile) {
+        public defined int HashFor(Tile tile) {
             var list = this.For(tile)
             if (list.Count == 0) { return 0 }
             var texts = new List<string>()
@@ -97,7 +97,7 @@ namespace Raser {
         }
 
         // Wendet die Overrides auf die Merkmale der Kachel an (an Ort und Stelle). Unbekannte Felder sind ein Fehler mit Datei und Ziel.
-        undefined Apply(Tile tile) {
+        public undefined Apply(Tile tile) {
             var list = this.For(tile)
             foreach (o in list) {
                 if (o.target == undefined) {
@@ -122,13 +122,13 @@ namespace Raser {
             }
         }
 
-        static undefined Unknown(Override o, string key) {
+        public static undefined Unknown(Override o, string key) {
             string place = o.target
             if (place == undefined) { place = "tile " + o.tile }
             throw new Raser.DataException(o.file + ": the override of " + place + " sets '" + key + "', which it cannot change.")
         }
 
-        static undefined ApplyTile(TileData d, Override o) {
+        public static undefined ApplyTile(TileData d, Override o) {
             foreach (k in o.set.Keys()) {
                 any v = o.set.Get(k)
                 switch (k) {
@@ -139,7 +139,7 @@ namespace Raser {
             }
         }
 
-        static undefined ApplyBuilding(Building b, Override o) {
+        public static undefined ApplyBuilding(Building b, Override o) {
             if (o.set == undefined) { return }
             foreach (k in o.set.Keys()) {
                 any v = o.set.Get(k)
@@ -157,16 +157,16 @@ namespace Raser {
                     case "cellars": b.cellars = v
                     case "function": b.function = v
                     case "name": b.name = v
-                    case "wall": b.wall = Raser.Material.Parse(v)
+                    case "wall": b.wall = Raser.Materials.Parse(v)
                     case "wallColor": b.wallColor = v
-                    case "roof": b.roof = Raser.Material.Parse(v)
+                    case "roof": b.roof = Raser.Materials.Parse(v)
                     case "roofColor": b.roofColor = v
                     case default: Raser.OverrideSet.Unknown(o, k)
                 }
             }
         }
 
-        static undefined ApplyRoad(Road r, Override o) {
+        public static undefined ApplyRoad(Road r, Override o) {
             if (o.set == undefined) { return }
             foreach (k in o.set.Keys()) {
                 any v = o.set.Get(k)
@@ -175,20 +175,20 @@ namespace Raser {
                     case "kind": r.kind = v
                     case "lanes": r.lanes = v
                     case "layer": r.layer = v
-                    case "surface": r.surface = Raser.Material.Parse(v)
+                    case "surface": r.surface = Raser.Materials.Parse(v)
                     case "color": r.color = v
                     case default: Raser.OverrideSet.Unknown(o, k)
                 }
             }
         }
 
-        static undefined ApplyArea(Area a, Override o) {
+        public static undefined ApplyArea(Area a, Override o) {
             if (o.set == undefined) { return }
             foreach (k in o.set.Keys()) {
                 any v = o.set.Get(k)
                 switch (k) {
                     case "kind": a.kind = v
-                    case "surface": a.surface = Raser.Material.Parse(v)
+                    case "surface": a.surface = Raser.Materials.Parse(v)
                     case "color": a.color = v
                     case "priority": a.priority = v
                     case default: Raser.OverrideSet.Unknown(o, k)

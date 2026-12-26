@@ -11,17 +11,17 @@
 // Wo eine Grenze ein Grundstück berührt (eine ihrer Flächen ist keine öffentliche, oder die Stelle liegt am Haus), bleibt sie im Raster.
 namespace Raser {
     class PublicSpace {
-        static readonly defined float PlotMargin = 5.0
+        public static readonly defined float PlotMargin = 5.0
 
         // Ist eine Fläche dieser Art öffentlicher Raum (ihre Grenzen dürfen natürlich verlaufen)?
-        static defined bool IsPublic(string kind) {
+        public static defined bool IsPublic(string kind) {
             if (kind == undefined) { return false }
             return kind == "landuse=grass" || kind == "landuse=forest" || kind == "natural=wood" || kind == "natural=scrub" || kind == "natural=heath" || kind == "natural=water" || kind == "natural=wetland" || kind == "natural=grassland" || kind == "landuse=meadow" || kind == "landuse=village_green" || kind == "landuse=recreation_ground" || kind == "landuse=cemetery" || kind == "leisure=park" || kind == "leisure=garden" || kind == "leisure=playground" || kind == "leisure=pitch" || kind == "place=square" || kind == "highway=pedestrian" || kind == "waterway=riverbank"
         }
 
         // Liegt (x, y) auf einem Grundstück am Haus (bis PlotMargin an einem Grundriss der Kachel)? (Raser.FarMesher prüft dasselbe mit seinen
         // Rechtecken der Gebäude.)
-        static defined bool AtHouse(TileData data, defined float x, defined float y) {
+        public static defined bool AtHouse(TileData data, defined float x, defined float y) {
             if (data == undefined) { return false }
             float m = Raser.PublicSpace.PlotMargin
             foreach (b in data.buildings) {

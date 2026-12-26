@@ -8,19 +8,19 @@
 #import "raser.net"
 
 class ChatOverlay {
-    static readonly defined int Closed = 0
-    static readonly defined int Typing = 1
-    static readonly defined int Console = 2
+    public static readonly defined int Closed = 0
+    public static readonly defined int Typing = 1
+    public static readonly defined int Console = 2
 
-    defined int mode
-    string input
-    defined int openedAt            // Ticks: die Taste, die geöffnet hat, kommt oft gleich noch als Text (^, `)
-    Brush ink
-    Brush shade
-    Brush system
-    Brush answer
-    Brush error
-    Brush dim
+    public defined int mode
+    public string input
+    public defined int openedAt            // Ticks: die Taste, die geöffnet hat, kommt oft gleich noch als Text (^, `)
+    public Brush ink
+    public Brush shade
+    public Brush system
+    public Brush answer
+    public Brush error
+    public Brush dim
 
     construct() {
         this.mode = ChatOverlay.Closed
@@ -34,13 +34,13 @@ class ChatOverlay {
         this.dim = new SolidBrush(0xFFB0B0B0)
     }
 
-    defined bool Active { get { return this.mode != ChatOverlay.Closed } }
+    public defined bool Active { get { return this.mode != ChatOverlay.Closed } }
 
     // Die Taste der Konsole: ^ bzw. ` (Taste links neben der 1, Scancode 53, auf jeder Belegung).
-    static defined bool IsConsoleKey(defined int key, defined int scancode) { return scancode == 53 || key == 96 || key == 94 }
+    public static defined bool IsConsoleKey(defined int key, defined int scancode) { return scancode == 53 || key == 96 || key == 94 }
 
     // Ein Ereignis des Fensters (Window.NextEvent); true: verbraucht, das Spiel soll es nicht sehen.
-    defined bool Handle(any ev, NetSession session) {
+    public defined bool Handle(any ev, NetSession session) {
         int type = ev[0]
         if (type == EventType.KeyUp) { return false }
         if (type == EventType.KeyDown) {
@@ -81,13 +81,13 @@ class ChatOverlay {
         return false
     }
 
-    undefined Open(defined int mode) {
+    public undefined Open(defined int mode) {
         this.mode = mode
         this.input = ""
         this.openedAt = DateTime.UtcNow.Ticks
     }
 
-    Brush BrushOf(defined int kind) {
+    public Brush BrushOf(defined int kind) {
         if (kind == Raser.Protocol.FromSystem) { return this.system }
         if (kind == Raser.Protocol.Answer) { return this.answer }
         if (kind == Raser.Protocol.Error) { return this.error }
@@ -95,7 +95,7 @@ class ChatOverlay {
     }
 
     // Zeichnet Chat bzw. Konsole (nach dem Bild, wie die Anzeige).
-    undefined Draw(Renderer hud, defined int width, defined int height, NetSession session) {
+    public undefined Draw(Renderer hud, defined int width, defined int height, NetSession session) {
         int line = hud.TextHeight() + 2
         int now = DateTime.UtcNow.Ticks
         if (this.mode == ChatOverlay.Console) {

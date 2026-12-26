@@ -7,7 +7,7 @@
 // Keine echten Marken: Bänder und Blenden in neutralen Farben, ohne Schrift.
 namespace Raser {
     class KindParts {
-        static undefined Build(MeshPart opaque, MeshPart glass, RoofModel m, FarMesher far, defined float x0, defined float y0, defined float size) {
+        public static undefined Build(MeshPart opaque, MeshPart glass, RoofModel m, FarMesher far, defined float x0, defined float y0, defined float size) {
             if (m.kind == Raser.BuildingKinds.None) { return }
             float cx = (m.box.minX + m.box.maxX) / 2.0
             float cy = (m.box.minY + m.box.maxY) / 2.0
@@ -30,7 +30,7 @@ namespace Raser {
         }
 
         // Ein Quader mit fünf Seiten (ohne Boden), entlang u (Einheitsvektor) ausgerichtet: Mitte (x, y), halbe Länge a entlang u, halbe Breite c quer.
-        static undefined Box(MeshPart part, defined float x, defined float y, defined float ux, defined float uy, defined float a, defined float c, defined float z0, defined float z1, defined int color, defined int material) {
+        public static undefined Box(MeshPart part, defined float x, defined float y, defined float ux, defined float uy, defined float a, defined float c, defined float z0, defined float z1, defined int color, defined int material) {
             float vx = -uy
             float vy = ux
             float p0x = x - ux * a - vx * c
@@ -50,7 +50,7 @@ namespace Raser {
 
         // Tankstelle: Inseln (Bordstein 15 cm) entlang der langen Seite des Dachs, alle 5 m, je zwei Zapfsäulen (weiß, oben in der Farbe der
         // Station, ein dunkles Feld als Anzeige).
-        static undefined Pumps(MeshPart part, RoofModel m, FarMesher far) {
+        public static undefined Pumps(MeshPart part, RoofModel m, FarMesher far) {
             float ux = m.dx
             float uy = m.dy
             float vx = -uy
@@ -82,7 +82,7 @@ namespace Raser {
         }
 
         // Preismast: 6 m hoch an der Ecke des Dachs zur Straße (3 m davor), oben ein Feld in der Farbe der Station, darunter drei weiße Preistafeln.
-        static undefined PriceSign(MeshPart part, RoofModel m, FarMesher far) {
+        public static undefined PriceSign(MeshPart part, RoofModel m, FarMesher far) {
             var f = m.facade
             int best = -1
             for (int r = 0; r < f.runs.Count; r++) {
@@ -111,7 +111,7 @@ namespace Raser {
 
         // Ein Band auf der Wand (Werbeband, Blende, Schild) entlang der Läufe zur Straße: below m unter der Traufe, height hoch, 4 cm vor der Wand.
         // onlyMain: nur auf der Hauptseite (der Lauf mit der Tür, sonst der nächste zur Straße).
-        static undefined Band(MeshPart part, RoofModel m, defined float below, defined float height, defined bool onlyMain) {
+        public static undefined Band(MeshPart part, RoofModel m, defined float below, defined float height, defined bool onlyMain) {
             var f = m.facade
             float top = m.building.eaves - below + height
             float bottom = m.building.eaves - below
@@ -136,7 +136,7 @@ namespace Raser {
         }
 
         // Die Hauptseite: der Lauf mit einer Tür im Erdgeschoss, sonst der nächste zur Straße, sonst der längste.
-        static defined int MainRun(RoofModel m) {
+        public static defined int MainRun(RoofModel m) {
             var f = m.facade
             int best = 0
             for (int r = 0; r < f.runs.Count; r++) {
@@ -154,7 +154,7 @@ namespace Raser {
         }
 
         // Vordach über der Front eines Markts: 2,5 m tief auf 3,2 m Höhe über die ganze Hauptseite, vorn eine Blende in der Farbe des Bands.
-        static undefined Porch(MeshPart part, RoofModel m) {
+        public static undefined Porch(MeshPart part, RoofModel m) {
             var f = m.facade
             int r = Raser.KindParts.MainRun(m)
             var fr = f.runs[r]
@@ -178,7 +178,7 @@ namespace Raser {
         }
 
         // Markisen über den Scheiben eines Kiosks zur Straße: schräg 1,2 m vor die Wand, in Streifen (Farbe des Kiosks und Weiß).
-        static undefined Awnings(MeshPart part, RoofModel m) {
+        public static undefined Awnings(MeshPart part, RoofModel m) {
             var f = m.facade
             float z = m.groundVoxel * 0.2 + 2.6
             for (int r = 0; r < f.runs.Count; r++) {
@@ -205,7 +205,7 @@ namespace Raser {
 
         // Sheddach: Reihen quer zur langen Seite alle 6 m - eine senkrechte Glasfläche (1,4 m) und dahinter die schräge Dachfläche (4,5 m) bis aufs
         // flache Dach; an den Enden die Dreiecke.
-        static undefined Sheds(MeshPart opaque, MeshPart glass, RoofModel m) {
+        public static undefined Sheds(MeshPart opaque, MeshPart glass, RoofModel m) {
             float ux = m.dx
             float uy = m.dy
             float vx = -uy

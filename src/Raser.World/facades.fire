@@ -13,18 +13,18 @@
 namespace Raser {
     // Ein Platz auf einem Lauf: Mitte und halbe Breite (m), die Art.
     class FacadeSlot {
-        defined float center
-        defined float half
-        defined int kind
+        public defined float center
+        public defined float half
+        public defined int kind
     }
 
     class FacadeRun {
-        defined float length
-        defined bool closed
-        defined bool street
-        defined float distance          // zur nächsten Straße (m)
-        List<FacadeSlot> ground
-        List<FacadeSlot> upper
+        public defined float length
+        public defined bool closed
+        public defined bool street
+        public defined float distance          // zur nächsten Straße (m)
+        public List<FacadeSlot> ground
+        public List<FacadeSlot> upper
 
         construct() {
             this.ground = new List<FacadeSlot>()
@@ -34,74 +34,74 @@ namespace Raser {
 
     class Facade {
         // die Arten (je Säule und Geschoss)
-        static readonly defined int Wall = 0
-        static readonly defined int Window = 1           // Lochfenster (1,4 m breit, mit Rahmen): 1,0 .. 2,4 m im Geschoss
-        static readonly defined int Shop = 2             // Schaufenster: 0,4 .. 2,6 m
-        static readonly defined int Door = 3             // Haustür (Holz): 0 .. 2,2 m
-        static readonly defined int RaisedDoor = 4       // Haustür drei Stufen hoch (0,6 .. 2,6 m, darüber der Bogen), davor die Stufen
-        static readonly defined int GlassDoor = 5        // Ladentür, Automatiktür: Glas 0 .. 2,4 m
-        static readonly defined int Garage = 6           // Garagentor (Metall): 0 .. 2,2 m
-        static readonly defined int Ribbon = 7           // Fensterband: 1,2 .. 2,4 m
-        static readonly defined int Tall = 8             // hohe Fenster (Pavillon): 0,4 m bis kurz unter das Dach
-        static readonly defined int Large = 9            // öffentliche Bauten: 0,8 .. 2,6 m
-        static readonly defined int Lancet = 10          // Kirche: hohes Spitzbogenfenster mit farbigem Glas
-        static readonly defined int Portal = 11          // Kirche: Portal mit Rundbogen (Holz)
-        static readonly defined int Louvre = 12          // Kirchturm: Schallöffnung mit Spitzbogen (Holzlamellen)
-        static readonly defined int Clock = 13           // Kirchturm: Uhr auf der Wand (keine Öffnung)
-        static readonly defined int Gate = 14            // Halle: Rolltor (Metall) 0 .. 4,4 m, 4 m breit
-        static readonly defined int Clerestory = 15      // Halle: Lichtband unter der Traufe (1,6 .. 0,8 m darunter)
-        static readonly defined int OpenBay = 16         // Parkhaus: offen über der Brüstung (1,2 m) bis unter die nächste Decke
-        static readonly defined int Frame = 128          // dazu: die Säule ist der Rahmen am Rand des Fensters
+        public static readonly defined int Wall = 0
+        public static readonly defined int Window = 1           // Lochfenster (1,4 m breit, mit Rahmen): 1,0 .. 2,4 m im Geschoss
+        public static readonly defined int Shop = 2             // Schaufenster: 0,4 .. 2,6 m
+        public static readonly defined int Door = 3             // Haustür (Holz): 0 .. 2,2 m
+        public static readonly defined int RaisedDoor = 4       // Haustür drei Stufen hoch (0,6 .. 2,6 m, darüber der Bogen), davor die Stufen
+        public static readonly defined int GlassDoor = 5        // Ladentür, Automatiktür: Glas 0 .. 2,4 m
+        public static readonly defined int Garage = 6           // Garagentor (Metall): 0 .. 2,2 m
+        public static readonly defined int Ribbon = 7           // Fensterband: 1,2 .. 2,4 m
+        public static readonly defined int Tall = 8             // hohe Fenster (Pavillon): 0,4 m bis kurz unter das Dach
+        public static readonly defined int Large = 9            // öffentliche Bauten: 0,8 .. 2,6 m
+        public static readonly defined int Lancet = 10          // Kirche: hohes Spitzbogenfenster mit farbigem Glas
+        public static readonly defined int Portal = 11          // Kirche: Portal mit Rundbogen (Holz)
+        public static readonly defined int Louvre = 12          // Kirchturm: Schallöffnung mit Spitzbogen (Holzlamellen)
+        public static readonly defined int Clock = 13           // Kirchturm: Uhr auf der Wand (keine Öffnung)
+        public static readonly defined int Gate = 14            // Halle: Rolltor (Metall) 0 .. 4,4 m, 4 m breit
+        public static readonly defined int Clerestory = 15      // Halle: Lichtband unter der Traufe (1,6 .. 0,8 m darunter)
+        public static readonly defined int OpenBay = 16         // Parkhaus: offen über der Brüstung (1,2 m) bis unter die nächste Decke
+        public static readonly defined int Frame = 128          // dazu: die Säule ist der Rahmen am Rand des Fensters
 
         // die Stile
-        static readonly defined int Residential = 0
-        static readonly defined int ShopStyle = 1
-        static readonly defined int Market = 2
-        static readonly defined int Pavilion = 3
-        static readonly defined int Commercial = 4
-        static readonly defined int Public = 5
-        static readonly defined int GarageStyle = 6
-        static readonly defined int None = 7
-        static readonly defined int Church = 8
-        static readonly defined int Hall = 9            // Halle: Rolltore zur Straße, Lichtbänder, kein Zwischenboden (Raser.BuildingKinds)
-        static readonly defined int Parking = 10        // Parkhaus: offene Geschosse mit Brüstungen
+        public static readonly defined int Residential = 0
+        public static readonly defined int ShopStyle = 1
+        public static readonly defined int Market = 2
+        public static readonly defined int Pavilion = 3
+        public static readonly defined int Commercial = 4
+        public static readonly defined int Public = 5
+        public static readonly defined int GarageStyle = 6
+        public static readonly defined int None = 7
+        public static readonly defined int Church = 8
+        public static readonly defined int Hall = 9            // Halle: Rolltore zur Straße, Lichtbänder, kein Zwischenboden (Raser.BuildingKinds)
+        public static readonly defined int Parking = 10        // Parkhaus: offene Geschosse mit Brüstungen
 
-        defined int style
-        defined bool ccw
+        public defined int style
+        public defined bool ccw
         // je Kante: Anfang, Richtung, Länge, Lauf, Lage des Anfangs im Lauf
-        defined float ax[]
-        defined float ay[]
-        defined float ux[]
-        defined float uy[]
-        defined float len[]
-        defined int runOf[]
-        defined float offset[]
-        List<FacadeRun> runs
+        public defined float ax[]
+        public defined float ay[]
+        public defined float ux[]
+        public defined float uy[]
+        public defined float len[]
+        public defined int runOf[]
+        public defined float offset[]
+        public List<FacadeRun> runs
         // die erhöhten Türen (für die Stufen davor): Punkt auf der Wand, Normale nach außen, halbe Breite
-        List<float> stairs
+        public List<float> stairs
 
         // nach At: die Arten in der Säule und welches Fenster es ist (Lauf und Platz - für Licht dahinter, je Fenster gleich)
-        defined int ground
-        defined int upper
-        defined int groundSlot
-        defined int upperSlot
-        defined float distance          // zur nächsten Kante des Grundrisses (m)
-        defined float slotOffset        // die Lage im Platz des Erdgeschosses (m von seiner Mitte, entlang der Wand) und seine halbe Breite
-        defined float slotHalf
-        defined float wallX             // die Richtung der Wand (Einheitsvektor entlang)
-        defined float wallY
+        public defined int ground
+        public defined int upper
+        public defined int groundSlot
+        public defined int upperSlot
+        public defined float distance          // zur nächsten Kante des Grundrisses (m)
+        public defined float slotOffset        // die Lage im Platz des Erdgeschosses (m von seiner Mitte, entlang der Wand) und seine halbe Breite
+        public defined float slotHalf
+        public defined float wallX             // die Richtung der Wand (Einheitsvektor entlang)
+        public defined float wallY
         // für Fachwerk: das Wandstück zwischen den Fenstern der Obergeschosse, in dem die Säule liegt (m vom linken und rechten Rand: Fenster
         // oder Ende des Laufs); inSlot: die Säule liegt in einem Fensterplatz
-        defined float gapLeft
-        defined float gapRight
-        defined bool inSlot
+        public defined float gapLeft
+        public defined float gapRight
+        public defined bool inSlot
 
         construct() {
             this.runs = new List<FacadeRun>()
             this.stairs = new List<float>()
         }
 
-        static defined int StyleOf(Building b, defined float area) {
+        public static defined int StyleOf(Building b, defined float area) {
             string f = b.function
             if (f == undefined) { f = "" }
             float height = b.eaves - b.ground
@@ -125,7 +125,7 @@ namespace Raser {
 
         // Plant die Fassade eines Gebäudes (Grundriss kachel-lokal in m) an den Straßen der Kachel.
         // style: der Stil, wenn das Aussehen ihn vorgibt (Raser.BuildingKinds; -1: nach der Nutzung, Raser.Facade.StyleOf).
-        static Facade Plan(Building b, List<Road> roads, defined int style = -1) {
+        public static Facade Plan(Building b, List<Road> roads, defined int style = -1) {
             var f = new Raser.Facade()
             float ring[] = b.footprint
             int n = ring.length / 2
@@ -317,7 +317,7 @@ namespace Raser {
         }
 
         // n Plätze gleichmäßig über die Länge L (etwa alle pitch m), je width breit; zu den Enden mindestens 0,5 m.
-        static undefined Slots(List<FacadeSlot> out, defined float L, defined float pitch, defined float width, defined int kind) {
+        public static undefined Slots(List<FacadeSlot> out, defined float L, defined float pitch, defined float width, defined int kind) {
             int n = Math.Floor(L / pitch)!int
             if (n == 0 && L >= width + 1.0) { n = 1 }
             if (n == 0) { return }
@@ -333,7 +333,7 @@ namespace Raser {
             }
         }
 
-        static undefined One(List<FacadeSlot> out, defined float center, defined float half, defined int kind) {
+        public static undefined One(List<FacadeSlot> out, defined float center, defined float half, defined int kind) {
             var s = new Raser.FacadeSlot()
             s.center = center
             s.half = half
@@ -343,11 +343,11 @@ namespace Raser {
 
         // Kirchen-Elemente: von wo bis wo (m, absolut) - cz0 die Unterkante, cspring der Kämpfer (bis dort gerade), crise der Stich des Bogens
         // (Spitzbogen: Fenster und Schallöffnung, Rundbogen: Portal); cz0 >= cspring: passt nicht. g: der Boden (m), eaves: die Traufe.
-        defined float cz0
-        defined float cspring
-        defined float crise
+        public defined float cz0
+        public defined float cspring
+        public defined float crise
 
-        undefined ChurchExtent(defined int kind, defined float g, defined float eaves, defined float half) {
+        public undefined ChurchExtent(defined int kind, defined float g, defined float eaves, defined float half) {
             float top = Math.Floor(eaves / 0.2) * 0.2
             this.cz0 = 0.0
             this.cspring = 0.0
@@ -373,13 +373,13 @@ namespace Raser {
         }
 
         // Die Höhe des Bogens über dem Kämpfer an der Stelle off im Platz: Rundbogen beim Portal, sonst Spitzbogen.
-        static defined float ArchRise(defined int kind, defined float rise, defined float off, defined float half) {
+        public static defined float ArchRise(defined int kind, defined float rise, defined float off, defined float half) {
             float t = Math.Clamp(Math.Abs(off) / Math.Max(half, 0.1), 0.0, 1.0)
             if (kind == Raser.Facade.Portal) { return rise * Math.Sqrt(Math.Max(1.0 - t * t, 0.0)) }
             return rise * (1.0 - t * Math.Sqrt(t))
         }
 
-        static defined float RoadDistance(List<Road> roads, defined float x, defined float y) {
+        public static defined float RoadDistance(List<Road> roads, defined float x, defined float y) {
             float best = 1.0e30
             foreach (r in roads) {
                 if (r.kind == undefined || !r.kind.StartsWith("highway=") || r.layer != 0 || r.points == undefined || r.points.length < 4) { continue }
@@ -390,12 +390,12 @@ namespace Raser {
         }
 
         // ein Punkt auf Lauf r bei s (m): px, py, Normale nach außen pnx, pny
-        defined float px
-        defined float py
-        defined float pnx
-        defined float pny
+        public defined float px
+        public defined float py
+        public defined float pnx
+        public defined float pny
 
-        undefined PointOn(defined int r, defined float s) {
+        public undefined PointOn(defined int r, defined float s) {
             int n = this.len.length
             // die Kante des Laufs, auf der s liegt (ein Lauf kann über den Anfang des Rings hinweg laufen: nach der Lage im Lauf, nicht nach dem
             // Index); sonst die mit dem nächsten Ende
@@ -417,7 +417,7 @@ namespace Raser {
             this.Normal(best)
         }
 
-        undefined Normal(defined int k) {
+        public undefined Normal(defined int k) {
             if (this.ccw) {
                 this.pnx = this.uy[k]
                 this.pny = -this.ux[k]
@@ -428,7 +428,7 @@ namespace Raser {
         }
 
         // Die Arten für die Säule an (x, y) (kachel-lokal, m): nach ground (Erdgeschoss) und upper (darüber).
-        undefined At(defined float x, defined float y) {
+        public undefined At(defined float x, defined float y) {
             this.ground = Raser.Facade.Wall
             this.upper = Raser.Facade.Wall
             this.groundSlot = 0
@@ -482,7 +482,7 @@ namespace Raser {
             this.gapRight = right - along
         }
 
-        static defined int SlotAt(List<FacadeSlot> slots, defined float along) {
+        public static defined int SlotAt(List<FacadeSlot> slots, defined float along) {
             for (int i = 0; i < slots.Count; i++) {
                 if (Math.Abs(along - slots[i].center) < slots[i].half) { return i }
             }
@@ -490,7 +490,7 @@ namespace Raser {
         }
 
         // Die Art an der Stelle along; + Frame in der äußeren Säule eines Fensters (der Rahmen ringsum - Fensterkreuze sind hier selten).
-        static defined int KindAt(List<FacadeSlot> slots, defined float along) {
+        public static defined int KindAt(List<FacadeSlot> slots, defined float along) {
             foreach (s in slots) {
                 float d = Math.Abs(along - s.center)
                 if (d < s.half) {
@@ -506,7 +506,7 @@ namespace Raser {
         // die Endpunkte liegen auf der Wand an den Rändern des Platzes (bei runden Wänden auf verschiedenen Kanten: die Scheibe ist die Sehne),
         // 20 cm nach innen versetzt (in der Laibung). Je Element 9 Werte: ax, ay, bx, by, z0, z1 (m, absolut), Art, Platz (Lauf * 4096 + Nummer),
         // Geschoss. Die Höhen wie die Öffnungen der Voxel (Raser.Voxelizer.Opening): groundVoxel ist das Boden-Voxel, ein Geschoss 14 Voxel.
-        undefined Panes(Building b, defined int groundVoxel, List<float> out) {
+        public undefined Panes(Building b, defined int groundVoxel, List<float> out) {
             float g = groundVoxel * 0.2
             for (int r = 0; r < this.runs.Count; r++) {
                 var fr = this.runs[r]
@@ -605,7 +605,7 @@ namespace Raser {
         // Rechteck bis zum Scheitel frei; das Bogenstück füllt die Zwickel über die ganze Wanddicke - glatt in jeder Wandrichtung. Je Stück 10
         // Werte: ax, ay, bx, by (die Ränder der Öffnung auf der Wandflucht), Kämpfer, Stich, Oberkante (m, absolut), Art (0 Rundbogen, 1 Spitzbogen),
         // die Normale nach außen (nx, ny).
-        undefined Arches(Building b, defined int groundVoxel, List<float> out) {
+        public undefined Arches(Building b, defined int groundVoxel, List<float> out) {
             float g = groundVoxel * 0.2
             for (int r = 0; r < this.runs.Count; r++) {
                 var fr = this.runs[r]
@@ -649,10 +649,10 @@ namespace Raser {
         }
 
         // Die Oberkante der Öffnung über einem Bogen: der Scheitel, auf ganze Voxel aufgerundet.
-        static defined float ArchTop(defined float spring, defined float rise) { return Math.Ceiling((spring + rise) / 0.2 - 0.001) * 0.2 }
+        public static defined float ArchTop(defined float spring, defined float rise) { return Math.Ceiling((spring + rise) / 0.2 - 0.001) * 0.2 }
 
         // Die Stufen vor einer erhöhten Tür an (x, y): 0 .. 3 (die höchste direkt an der Wand, je Stufe 30 cm tief).
-        defined int StepsAt(defined float x, defined float y) {
+        public defined int StepsAt(defined float x, defined float y) {
             for (int k = 0; k + 4 < this.stairs.Count; k = k + 5) {
                 float rx = x - this.stairs[k]
                 float ry = y - this.stairs[k + 1]

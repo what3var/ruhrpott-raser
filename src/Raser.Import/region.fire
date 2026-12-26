@@ -9,14 +9,14 @@
 
 namespace Raser {
     class Region {
-        List<GeoRaster> dgm
-        List<LodBuilding> buildings
-        List<OsmFeature> features
-        List<Box2> featureBoxes
-        List<OsmPoint> pois
-        List<string> sources
-        List<TerrainEdit> edits         // Tunnel und Rampen: Änderungen am Höhenraster (Raser.TunnelSolver, vor der ersten Kachel)
-        defined bool solved
+        public List<GeoRaster> dgm
+        public List<LodBuilding> buildings
+        public List<OsmFeature> features
+        public List<Box2> featureBoxes
+        public List<OsmPoint> pois
+        public List<string> sources
+        public List<TerrainEdit> edits         // Tunnel und Rampen: Änderungen am Höhenraster (Raser.TunnelSolver, vor der ersten Kachel)
+        public defined bool solved
 
         construct() {
             this.dgm = new List<GeoRaster>()
@@ -28,17 +28,17 @@ namespace Raser {
             this.edits = new List<TerrainEdit>()
         }
 
-        undefined AddDgm(GeoRaster raster, string source) {
+        public undefined AddDgm(GeoRaster raster, string source) {
             this.dgm.Add(take raster)
             this.sources.Add(source)
         }
 
-        undefined AddBuildings(List<LodBuilding> list, string source) {
+        public undefined AddBuildings(List<LodBuilding> list, string source) {
             while (list.Count > 0) { this.buildings.Add(list.TakeAt(0)) }
             this.sources.Add(source)
         }
 
-        undefined AddOsm(OsmData osm, string source) {
+        public undefined AddOsm(OsmData osm, string source) {
             var list = osm.Features()
             while (list.Count > 0) {
                 var f = list.TakeAt(0)
@@ -52,7 +52,7 @@ namespace Raser {
         }
 
         // Die Höhe an einem absoluten Punkt aus dem DGM, das ihn abdeckt (undefined ohne).
-        any HeightAt(defined float e, defined float n) {
+        public any HeightAt(defined float e, defined float n) {
             foreach (r in this.dgm) {
                 any h = r.At(e, n)
                 if (h != undefined) { return h }
@@ -61,7 +61,7 @@ namespace Raser {
         }
 
         // Die Kacheln, die die Region abdeckt (aus den DGM-Rastern).
-        List<TileKey> TileKeys() {
+        public List<TileKey> TileKeys() {
             var keys = new List<TileKey>()
             if (this.dgm.Count == 0) { return keys }
             float minE = 1.0e30
@@ -87,7 +87,7 @@ namespace Raser {
             return keys
         }
 
-        Tile Build(TileKey key) {
+        public Tile Build(TileKey key) {
             // Tunnel, Rampen und Tiefgaragen: einmal für die ganze Region (Raser.TunnelSolver)
             if (!this.solved) {
                 this.solved = true
@@ -198,7 +198,7 @@ namespace Raser {
                     road.kind = f.kind
                     road.points = take local
                     road.width = f.width
-                    road.surface = f.surface
+                    road.surface = f.surface ?? Raser.Material.Asphalt
                     road.color = f.color
                     road.lanes = f.lanes
                     road.layer = f.layer
@@ -251,7 +251,7 @@ namespace Raser {
 
         // Richtet ein Prop zur nächsten Straße aus: Laternen, Bänke und Schilder zeigen zur Straße; eine Ampel auf der Fahrbahn (ein Knoten der Straße)
         // rückt an den rechten Rand und zeigt entgegen der Fahrtrichtung.
-        static undefined Orient(Tile tile, Prop prop) {
+        public static undefined Orient(Tile tile, Prop prop) {
             if (prop.kind == "tree" || prop.kind == "bin") { return }
             float best = 1.0e30
             float qx = prop.x
@@ -318,10 +318,10 @@ namespace Raser {
         // Bestreut Wälder (alle 5 m ein Baum, verrückt) und Parks (alle 12 m, jeder zweite) mit Bäumen - deterministisch aus der ID der Fläche;
         // nicht in Gebäuden und nicht auf Straßen.
         // (Wälder und Parks bepflanzt Raser.Greens beim Laden jeder Kachel - nicht mehr der Import.)
-        static undefined Scatter(Tile tile) { }
+        public static undefined Scatter(Tile tile) { }
 
         // Steht dort ein Gebäude oder eine Straße (mit 1 m Abstand)?
-        static defined bool Occupied(Tile tile, defined float x, defined float y) {
+        public static defined bool Occupied(Tile tile, defined float x, defined float y) {
             foreach (b in tile.data.buildings) {
                 if (b.footprint != undefined && Raser.Geo.Inside(b.footprint, x, y)) { return true }
             }
@@ -331,7 +331,7 @@ namespace Raser {
             return false
         }
 
-        static string PoiKind(Dictionary<string, string> tags) {
+        public static string PoiKind(Dictionary<string, string> tags) {
             string keys[] = ["amenity", "shop", "tourism", "leisure", "craft", "office", "place"]
             foreach (k in keys) {
                 if (tags.ContainsKey(k)) { return k + "=" + tags[k] }
@@ -339,7 +339,7 @@ namespace Raser {
             return "poi"
         }
 
-        Building Building(LodBuilding lb, defined float e0, defined float n0) {
+        public Building Building(LodBuilding lb, defined float e0, defined float n0) {
             var b = new Raser.Building()
             b.source = "lod2:" + lb.id
             b.id = Raser.Ids.Stable(Raser.IdKind.Building, b.source)
@@ -385,7 +385,7 @@ namespace Raser {
         }
 
         // Gebäude mit einem POI im Grundriss bekommen dessen Art und Namen (Konzept, Abschnitt 6: Gebäudetypen aus OSM-Tags).
-        static undefined AssignFunctions(Tile tile) {
+        public static undefined AssignFunctions(Tile tile) {
             foreach (p in tile.data.pois) {
                 foreach (b in tile.data.buildings) {
                     if (p.kind.StartsWith("place=")) { break }          // Ortsnamen sind keine Nutzung

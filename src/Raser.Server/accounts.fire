@@ -8,9 +8,9 @@
 
 // Ein angemeldetes Konto.
 class Account {
-    defined int id
-    string name
-    defined bool admin
+    public defined int id
+    public string name
+    public defined bool admin
 
     construct(defined int id, string name, defined bool admin) {
         this.id = id
@@ -21,12 +21,12 @@ class Account {
 
 // Das Ergebnis von Register und Login: HTTP-Status (200, 400, 401, 409), bei 200 Token, Name, Admin und Ablauf (s seit 1970), sonst der Fehler.
 class AuthResult {
-    defined int status
-    string error
-    string token
-    string user
-    defined bool admin
-    defined int expires
+    public defined int status
+    public string error
+    public string token
+    public string user
+    public defined bool admin
+    public defined int expires
 
     construct(defined int status, string error) {
         this.status = status
@@ -39,11 +39,11 @@ class AuthResult {
 }
 
 class Accounts {
-    static readonly defined int SessionSeconds = 86400     // 24 h
+    public static readonly defined int SessionSeconds = 86400     // 24 h
 
-    Data.Connection db
-    string adminName                // --admin: dieses Konto ist Admin ("" keins: dann das erste)
-    defined int rounds
+    public Data.Connection db
+    public string adminName                // --admin: dieses Konto ist Admin ("" keins: dann das erste)
+    public defined int rounds
 
     construct(string path, string adminName, defined int rounds = 20000) {
         this.db = new Data.Connection("sqlite:" + path + "?timeout=5000")
@@ -59,15 +59,15 @@ class Accounts {
         this.db.Execute("CREATE TABLE IF NOT EXISTS saves (account INTEGER PRIMARY KEY, data BLOB NOT NULL, saved INTEGER NOT NULL)")
     }
 
-    static defined int Now() { return (DateTime.UtcNow.Ticks - TimeSpan.UnixEpoch) / 10000000 }
+    public static defined int Now() { return (DateTime.UtcNow.Ticks - TimeSpan.UnixEpoch) / 10000000 }
 
     // Den Admin aus --admin eintragen (beim Start; das Konto kann auch erst später kommen: dann bei Register).
-    undefined PromoteConfigured() {
+    public undefined PromoteConfigured() {
         if (this.adminName == "") { return }
         this.db.Execute("UPDATE accounts SET admin = 1 WHERE name = ?", [this.adminName])
     }
 
-    AuthResult Register(string user, string password) {
+    public AuthResult Register(string user, string password) {
         if (!Raser.Commands.ValidName(user)) { return new AuthResult(400, "Der Name braucht 3 bis 16 Zeichen aus A-Z, a-z, 0-9, _ und -.") }
         if (!Raser.Passwords.Valid(password)) { return new AuthResult(400, "Das Passwort braucht 6 bis 128 Zeichen.") }
         if (this.Find(user) != undefined) { return new AuthResult(409, "Der Name ist schon vergeben.") }
@@ -87,7 +87,7 @@ class Accounts {
         return this.Issue(account)
     }
 
-    AuthResult Login(string user, string password) {
+    public AuthResult Login(string user, string password) {
         if (user == undefined || password == undefined || user.Length > 64 || password.Length > Raser.Passwords.MaxLength) { return new AuthResult(401, "Name oder Passwort falsch.") }
         var rows = this.db.Rows("SELECT id, name, salt, hash, rounds, admin FROM accounts WHERE name = ?", [user])
         if (rows.Count == 0) {
@@ -102,7 +102,7 @@ class Accounts {
     }
 
     // Eine neue Sitzung für das Konto; in der Datenbank steht nur der SHA-256 des Tokens.
-    AuthResult Issue(Account account) {
+    public AuthResult Issue(Account account) {
         int now = Accounts.Now()
         this.db.Execute("DELETE FROM sessions WHERE expires < ?", [now])
         string token = Net.SecureRandom.Hex(32)
@@ -117,7 +117,7 @@ class Accounts {
     }
 
     // Das Konto zu einem Token, undefined, wenn es keins gibt oder es abgelaufen ist.
-    Account Validate(string token) {
+    public Account Validate(string token) {
         if (token == undefined || token.Length != 64) { return undefined }
         var rows = this.db.Rows("SELECT a.id, a.name, a.admin FROM sessions s JOIN accounts a ON a.id = s.account WHERE s.token = ? AND s.expires >= ?", [Hash.Sha256.HexOf(token), Accounts.Now()])
         if (rows.Count == 0) { return undefined }
@@ -125,7 +125,7 @@ class Accounts {
         return new Account(row.Int("id"), row.Text("name"), row.Int("admin") != 0)
     }
 
-    Account Find(string name) {
+    public Account Find(string name) {
         var rows = this.db.Rows("SELECT id, name, admin FROM accounts WHERE name = ?", [name])
         if (rows.Count == 0) { return undefined }
         var row = rows[0]
@@ -133,44 +133,44 @@ class Accounts {
     }
 
     // Der gespeicherte Stand (PlayerSave); undefined: keiner.
-    byte[] LoadSave(defined int account) {
+    public byte[] LoadSave(defined int account) {
         var rows = this.db.Rows("SELECT data FROM saves WHERE account = ?", [account])
         if (rows.Count == 0) { return undefined }
         return rows[0].Bytes("data")
     }
 
-    undefined StoreSave(defined int account, byte data[]) {
+    public undefined StoreSave(defined int account, byte data[]) {
         this.db.Execute("INSERT OR REPLACE INTO saves (account, data, saved) VALUES (?, ?, ?)", [account, data, Accounts.Now()])
     }
 
     // Das gespeicherte Bargeld (Cent); -1: noch keins.
-    defined int Cash(defined int account) {
+    public defined int Cash(defined int account) {
         var rows = this.db.Rows("SELECT cash FROM accounts WHERE id = ?", [account])
         if (rows.Count == 0) { return -1 }
         return rows[0].Int("cash")
     }
 
-    undefined SetCash(defined int account, defined int cents) {
+    public undefined SetCash(defined int account, defined int cents) {
         this.db.Execute("UPDATE accounts SET cash = ? WHERE id = ?", [cents, account])
     }
 
     // Macht ein Konto zum Admin; false, wenn es das Konto nicht gibt.
-    defined bool Grant(string name) {
+    public defined bool Grant(string name) {
         return this.db.Execute("UPDATE accounts SET admin = 1 WHERE name = ?", [name]) > 0
     }
 
-    defined int Count() {
+    public defined int Count() {
         any n = this.db.Scalar("SELECT COUNT(*) FROM accounts")
         return n
     }
 
     // Zeitpunkt (s seit 1970) als "2026-11-18T12:00:00Z".
-    static string Iso(defined int seconds) {
+    public static string Iso(defined int seconds) {
         var d = DateTime.FromUnixSeconds(seconds)
         return d.Year + "-" + Accounts.Two(d.Month) + "-" + Accounts.Two(d.Day) + "T" + Accounts.Two(d.Hour) + ":" + Accounts.Two(d.Minute) + ":" + Accounts.Two(d.Second) + "Z"
     }
 
-    static string Two(defined int v) {
+    public static string Two(defined int v) {
         if (v < 10) { return "0" + v }
         return "" + v
     }

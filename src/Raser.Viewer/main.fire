@@ -37,7 +37,7 @@
 #import "raser.client"
 
 class Viewer {
-    static defined int Main(string items[]) {
+    public static defined int Main(string items[]) {
         var options = new Options(items)
         var store = new Raser.FileTileStore(options.Get("world", "world"))
         string at = options.Get("at", "376130,5704900")

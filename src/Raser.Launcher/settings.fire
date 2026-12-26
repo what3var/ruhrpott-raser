@@ -5,9 +5,9 @@
 
 namespace Launcher {
     class Settings {
-        string server
-        string user
-        string install
+        public string server
+        public string user
+        public string install
 
         construct() {
             this.server = "127.0.0.1:7480"
@@ -15,10 +15,10 @@ namespace Launcher {
             this.install = ""
         }
 
-        static string FileOf(string dir) { return IO.Path.Combine(dir, "launcher.json") }
+        public static string FileOf(string dir) { return IO.Path.Combine(dir, "launcher.json") }
 
         // Liest die Einstellungen; was fehlt oder unlesbar ist, bleibt beim Standard.
-        static Launcher.Settings Load(string dir) {
+        public static Launcher.Settings Load(string dir) {
             var s = new Launcher.Settings()
             try {
                 string file = Launcher.Settings.FileOf(dir)
@@ -28,7 +28,7 @@ namespace Launcher {
             return s
         }
 
-        undefined Read(string text) {
+        public undefined Read(string text) {
             any o = Json.Parse(text)
             if (!(o is of JsonObject)) { return }
             any server = o.Get("server")
@@ -39,12 +39,12 @@ namespace Launcher {
             if (install is of string) { this.install = install }
         }
 
-        string ToJson() {
+        public string ToJson() {
             return "{\n  \"server\": " + Json.Serialize(this.server) + ",\n  \"user\": " + Json.Serialize(this.user) + ",\n  \"install\": " + Json.Serialize(this.install) + "\n}\n"
         }
 
         // Schreibt sie (über eine Zwischendatei); ein Fehler ist nur eine Meldung, kein Abbruch.
-        string Save(string dir) {
+        public string Save(string dir) {
             try {
                 if (!IO.Directory.Exists(dir)) { IO.Directory.CreateDirectory(dir) }
                 string file = Launcher.Settings.FileOf(dir)
@@ -52,7 +52,7 @@ namespace Launcher {
                 IO.File.Move(file + ".neu", file, true)
                 return ""
             } catch (Exception e) {
-                return "Einstellungen nicht gespeichert: " + e.message
+                return "Einstellungen nicht gespeichert: " + e.Message
             }
         }
     }

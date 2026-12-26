@@ -8,17 +8,17 @@
 
 // Was das Spiel für /api/status meldet (geschrieben vom Hauptthread, gelesen von der Launcher-API).
 class ServerStatus {
-    static int players = 0
-    static string region = "ruhr-1"
-    static int started = 0
+    public static int players = 0
+    public static string region = "ruhr-1"
+    public static int started = 0
 }
 
 // Eine Datei des Release: Pfad (relativ, mit /), Größe, SHA-256.
 class ReleaseFile {
-    string path
-    string full
-    defined int size
-    string sha256
+    public string path
+    public string full
+    public defined int size
+    public string sha256
 
     construct(string path, string full, defined int size, string sha256) {
         this.path = path
@@ -29,13 +29,13 @@ class ReleaseFile {
 }
 
 class LauncherApi {
-    Accounts accounts
-    string release                  // das Verzeichnis des Client-Builds ("" keins)
-    string data
-    string version
-    string notes
-    List<ReleaseFile> files
-    string filesJson
+    public Accounts accounts
+    public string release                  // das Verzeichnis des Client-Builds ("" keins)
+    public string data
+    public string version
+    public string notes
+    public List<ReleaseFile> files
+    public string filesJson
 
     construct(string dbPath, string adminName, string release, string data) {
         this.accounts = new Accounts(dbPath, adminName)
@@ -48,7 +48,7 @@ class LauncherApi {
     }
 
     // Liest das Release: alle Dateien darunter mit Größe und SHA-256, dazu version.txt (erste Zeile: Version, der Rest: Hinweise).
-    undefined Index() {
+    public undefined Index() {
         if (this.release == "" || !IO.Directory.Exists(this.release)) {
             this.filesJson = "[]"
             return
@@ -89,22 +89,22 @@ class LauncherApi {
         }
     }
 
-    static Http.Response Json(defined int status, string body) {
+    public static Http.Response Json(defined int status, string body) {
         var r = Http.Response.FromJson(body, status)
-        r.headers.Set("Content-Type", "application/json; charset=utf-8")
-        r.headers.Set("Cache-Control", "no-store")
+        r.Headers.Set("Content-Type", "application/json; charset=utf-8")
+        r.Headers.Set("Cache-Control", "no-store")
         return r
     }
 
-    static Http.Response Error(defined int status, string message) { return LauncherApi.Json(status, "{\"error\": " + Json.Serialize(message) + "}") }
+    public static Http.Response Error(defined int status, string message) { return LauncherApi.Json(status, "{\"error\": " + Json.Serialize(message) + "}") }
 
     // Beantwortet eine Anfrage (Http.Server.Fallback).
-    Http.Response Handle(Http.Request r) {
+    public Http.Response Handle(Http.Request r) {
         try {
-            string path = r.path
-            bool get = r.method == "GET" || r.method == "HEAD"
+            string path = r.Path
+            bool get = r.Method == "GET" || r.Method == "HEAD"
             if (path == "/api/register" || path == "/api/login") {
-                if (r.method != "POST") { return LauncherApi.Error(405, "Nur POST.") }
+                if (r.Method != "POST") { return LauncherApi.Error(405, "Nur POST.") }
                 return this.Auth(r, path == "/api/register")
             }
             if (path == "/api/version") {
@@ -126,13 +126,13 @@ class LauncherApi {
             }
             return LauncherApi.Error(404, "Unbekannt: " + path)
         } catch (Exception e) {
-            print("http: Fehler bei " + r.method + " " + r.path + ": " + e.message)
+            print("http: Fehler bei " + r.Method + " " + r.Path + ": " + e.Message)
             return LauncherApi.Error(500, "Interner Fehler.")
         }
         return LauncherApi.Error(500, "Interner Fehler.")
     }
 
-    Http.Response Auth(Http.Request r, defined bool register) {
+    public Http.Response Auth(Http.Request r, defined bool register) {
         any body = undefined
         try { body = Json.Parse(r.Text()) } catch (Exception e) { return LauncherApi.Error(400, "Der Inhalt ist kein JSON.") }
         if (body == undefined || !(body is of JsonObject)) { return LauncherApi.Error(400, "Erwartet: {\"user\": \"...\", \"password\": \"...\"}") }
@@ -142,22 +142,22 @@ class LauncherApi {
         AuthResult result = undefined
         if (register) { result = this.accounts.Register(user, password) } else { result = this.accounts.Login(user, password) }
         if (result.status != 200) {
-            print("http: " + r.path + " " + user + " -> " + result.status)
+            print("http: " + r.Path + " " + user + " -> " + result.status)
             return LauncherApi.Error(result.status, result.error)
         }
         string admin = "false"
         if (result.admin) { admin = "true" }
-        print("http: " + r.path + " " + result.user + " ok (admin " + admin + ")")
+        print("http: " + r.Path + " " + result.user + " ok (admin " + admin + ")")
         return LauncherApi.Json(200, "{\"token\": " + Json.Serialize(result.token) + ", \"user\": " + Json.Serialize(result.user) + ", \"admin\": " + admin + ", \"expires\": " + Json.Serialize(Accounts.Iso(result.expires)) + "}")
     }
 
     // Eine Datei des Release - nur eine, die im Index steht (also kein .., kein Pfad außerhalb).
-    Http.Response File(string rel) {
+    public Http.Response File(string rel) {
         if (rel.Contains("..") || rel.Contains("\\") || rel.StartsWith("/")) { return LauncherApi.Error(404, "Keine solche Datei.") }
         foreach (f in this.files) {
             if (f.path == rel) {
                 var r = new Http.Response(200, IO.File.ReadAllBytes(f.full))
-                r.headers.Set("Content-Type", "application/octet-stream")
+                r.Headers.Set("Content-Type", "application/octet-stream")
                 return r
             }
         }
@@ -165,7 +165,7 @@ class LauncherApi {
     }
 
     // news.json aus dem Release oder dem Datenverzeichnis (ein JSON-Array), sonst [].
-    string News() {
+    public string News() {
         foreach (dir in [this.release, this.data]) {
             if (dir == "") { continue }
             string file = IO.Path.Combine(dir, "news.json")

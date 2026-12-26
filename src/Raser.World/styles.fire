@@ -14,43 +14,43 @@
 namespace Raser {
     // Was die Wahl eines Hauses über seine Umgebung weiß (Raser.HouseStyle.Assign).
     class HouseContext {
-        TileData data
-        defined float area
-        defined float cx            // die Mitte (kachel-lokal, m)
-        defined float cy
-        defined int setting
-        defined int type
-        defined int id              // Hash der ID (mit Seed)
-        defined int fam             // Hash der Familie
+        public TileData data
+        public defined float area
+        public defined float cx            // die Mitte (kachel-lokal, m)
+        public defined float cy
+        public defined int setting
+        public defined int type
+        public defined int id              // Hash der ID (mit Seed)
+        public defined int fam             // Hash der Familie
 
         construct() { }
     }
 
     class HouseStyle {
         // die Bautypen
-        static readonly defined int Small = 0       // Siedlungs- und Zechenhaus, Einfamilienhaus
-        static readonly defined int Row = 1         // Zeilenbau der 50er/60er
-        static readonly defined int Old = 2         // Altbau: Gründerzeit, Blockrand, Wiederaufbau
-        static readonly defined int High = 3        // Hochhaus (ab 19 m Traufe)
-        static readonly defined int Work = 4        // Gewerbe, Büro, Halle, Markt
-        static readonly defined int Civic = 5       // öffentlich: Rathaus, Schule, Verwaltung
-        static readonly defined int Church = 6
-        static readonly defined int Shed = 7        // Garagen, Nebengebäude, Überdachungen
+        public static readonly defined int Small = 0       // Siedlungs- und Zechenhaus, Einfamilienhaus
+        public static readonly defined int Row = 1         // Zeilenbau der 50er/60er
+        public static readonly defined int Old = 2         // Altbau: Gründerzeit, Blockrand, Wiederaufbau
+        public static readonly defined int High = 3        // Hochhaus (ab 19 m Traufe)
+        public static readonly defined int Work = 4        // Gewerbe, Büro, Halle, Markt
+        public static readonly defined int Civic = 5       // öffentlich: Rathaus, Schule, Verwaltung
+        public static readonly defined int Church = 6
+        public static readonly defined int Shed = 7        // Garagen, Nebengebäude, Überdachungen
 
-        static readonly defined float Cell = 150.0  // das Raster der Viertel (m)
+        public static readonly defined float Cell = 150.0  // das Raster der Viertel (m)
 
         // Ein Wert in [0, 1) aus Zahlen und einem Salz.
-        static defined float Rand(defined int a, defined int b, defined int salt) {
+        public static defined float Rand(defined int a, defined int b, defined int salt) {
             int h = Raser.Fnv.Mix(Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.Start(), a), b), salt))
             return ((h >> 20) & 65535) / 65536.0
         }
 
         // Eine aus n Möglichkeiten (0 .. n - 1).
-        static defined int Pick(defined int a, defined int b, defined int salt, defined int n) {
+        public static defined int Pick(defined int a, defined int b, defined int salt, defined int n) {
             return Math.Min(Math.Floor(Raser.HouseStyle.Rand(a, b, salt) * n)!int, n - 1)
         }
 
-        static defined int TypeOf(RoofModel m, defined float area) {
+        public static defined int TypeOf(RoofModel m, defined float area) {
             Building b = m.building
             string f = b.function
             if (f == undefined) { f = "" }
@@ -72,7 +72,7 @@ namespace Raser {
         }
 
         // Wählt das Aussehen aller Gebäude einer Kachel (Ursprung der Kachel in der Welt: e0, n0 in m; roads: ihre Straßen).
-        static undefined Assign(List<RoofModel> models, TileData data, defined float e0, defined float n0, defined int seed) {
+        public static undefined Assign(List<RoofModel> models, TileData data, defined float e0, defined float n0, defined int seed) {
             int n = models.Count
             defined float areas[n]
             for (int i = 0; i < n; i++) { areas[i] = Math.Abs(Raser.Geo.Area(models[i].building.footprint)) }
@@ -102,15 +102,15 @@ namespace Raser {
         }
 
         // die Orte (Raser.RoofModel.setting)
-        static readonly defined int Town = 0           // Wohngebiet, Vorort
-        static readonly defined int Center = 1         // Innenstadt: dicht, große Häuser
-        static readonly defined int OldTown = 2        // Altstadt, alter Ortskern: dicht, kleine alte Häuser
-        static readonly defined int Rural = 3          // Dorf, Hof, locker zwischen Feldern
-        static readonly defined int Industrial = 4     // Industriegebiet
-        static readonly defined int Commercial = 5     // Gewerbe- und Einkaufsgebiet
+        public static readonly defined int Town = 0           // Wohngebiet, Vorort
+        public static readonly defined int Center = 1         // Innenstadt: dicht, große Häuser
+        public static readonly defined int OldTown = 2        // Altstadt, alter Ortskern: dicht, kleine alte Häuser
+        public static readonly defined int Rural = 3          // Dorf, Hof, locker zwischen Feldern
+        public static readonly defined int Industrial = 4     // Industriegebiet
+        public static readonly defined int Commercial = 5     // Gewerbe- und Einkaufsgebiet
 
         // Liegt (x, y) in einem Gebiet der Art kind (Flächen mit Belag oder Gebiete ohne, Raser.TileData.zones)?
-        static string ZoneAt(TileData data, defined float x, defined float y) {
+        public static string ZoneAt(TileData data, defined float x, defined float y) {
             if (data == undefined) { return "" }
             string found = ""
             if (data.zones == undefined) { return "" }
@@ -130,7 +130,7 @@ namespace Raser {
 
         // Der Ort eines Hauses aus den Daten: Gebiete (OSM landuse, place, historic), Felder in der Nähe, wie dicht und wie groß die Häuser ringsum
         // sind, das Baujahr (OSM start_date). Häuser an der Kachelgrenze nur nach den Gebieten (die Nachbarkachel kennt andere Nachbarn).
-        static defined int SettingOf(RoofModel m, defined int self, List<RoofModel> models, defined float areas[], TileData data) {
+        public static defined int SettingOf(RoofModel m, defined int self, List<RoofModel> models, defined float areas[], TileData data) {
             Building b = m.building
             float cx = (m.box.minX + m.box.maxX) / 2.0
             float cy = (m.box.minY + m.box.maxY) / 2.0
@@ -182,7 +182,7 @@ namespace Raser {
             return Raser.HouseStyle.Town
         }
 
-        static defined float RingDistance(float ring[], defined float x, defined float y) {
+        public static defined float RingDistance(float ring[], defined float x, defined float y) {
             int n = ring.length / 2
             float best = 1.0e30
             for (int k = 0; k < n; k++) {
@@ -195,7 +195,7 @@ namespace Raser {
 
         // Was der Ort am Aussehen ändert: Fachwerk in der Altstadt (Balken auf weißem Putz) und auf dem Land (Ausfachung aus rotem Backstein), dort
         // auch Scheunen; im Industrie- und Gewerbegebiet kein Fachwerk.
-        static undefined Local(RoofModel m, HouseContext ctx) {
+        public static undefined Local(RoofModel m, HouseContext ctx) {
             Building b = m.building
             int type = ctx.type
             int id = ctx.id
@@ -241,7 +241,7 @@ namespace Raser {
 
         // Wozu ein Haus gehört: zur nächsten Straße (bis 35 m; ihre ID ist über Kachelgrenzen gleich) - eine Siedlung, eine Zeile, ein Block an
         // einer Straße sehen verwandt aus; sonst zur Zelle des Viertels (150 m in der Welt).
-        static defined int Neighbourhood(RoofModel m, List<Road> roads, defined float e0, defined float n0) {
+        public static defined int Neighbourhood(RoofModel m, List<Road> roads, defined float e0, defined float n0) {
             float cx = (m.box.minX + m.box.maxX) / 2.0
             float cy = (m.box.minY + m.box.maxY) / 2.0
             float best = 35.0
@@ -261,10 +261,10 @@ namespace Raser {
         }
 
         // Reicht das Haus (fast) über den Rand der Kachel?
-        static defined bool OnEdge(RoofModel m) { return m.box.minX < 0.5 || m.box.minY < 0.5 || m.box.maxX > 255.5 || m.box.maxY > 255.5 }
+        public static defined bool OnEdge(RoofModel m) { return m.box.minX < 0.5 || m.box.minY < 0.5 || m.box.maxX > 255.5 || m.box.maxY > 255.5 }
 
         // Berühren sich die Grundrisse (bis 30 cm)?
-        static defined bool Touches(RoofModel a, RoofModel b) {
+        public static defined bool Touches(RoofModel a, RoofModel b) {
             if (!a.box.Overlaps(b.box.minX - 0.3, b.box.minY - 0.3, b.box.maxX + 0.3, b.box.maxY + 0.3)) { return false }
             float pa[] = a.building.footprint
             float pb[] = b.building.footprint
@@ -283,7 +283,7 @@ namespace Raser {
         }
 
         // Ein Teil übernimmt das Aussehen des Hauptgebäudes (das Dach nur bei gleicher Art).
-        static undefined Follow(RoofModel part, RoofModel main) {
+        public static undefined Follow(RoofModel part, RoofModel main) {
             part.wallColor = main.wallColor
             part.wallMaterial = main.wallMaterial
             part.plinthColor = main.plinthColor
@@ -302,7 +302,7 @@ namespace Raser {
         }
 
         // Das Material zu einer Wandfarbe (Zerstörbarkeit, Raser.Materials).
-        static defined int MaterialOf(defined int color) {
+        public static defined int MaterialOf(defined int color) {
             int b = Raser.Palette.BaseOf(color)
             if (b == Raser.Palette.Brick || b == Raser.Palette.BrickDark || b == Raser.Palette.BrickLight || b == Raser.Palette.BrickYellow || b == Raser.Palette.BrickBrown || b == Raser.Palette.BrickCross || b == Raser.Palette.Clinker) { return Raser.Material.Brick!int }
             if (b == Raser.Palette.Sandstone || b == Raser.Palette.StoneGrey) { return Raser.Material.Rock!int }
@@ -312,13 +312,13 @@ namespace Raser {
             return Raser.Material.Plaster!int
         }
 
-        static defined bool IsBrick(defined int color) { return Raser.HouseStyle.MaterialOf(color) == Raser.Material.Brick!int }
+        public static defined bool IsBrick(defined int color) { return Raser.HouseStyle.MaterialOf(color) == Raser.Material.Brick!int }
 
         // Eine Farbe aus options, nach dem Wert h und einem Salz.
-        static defined int Of(int options[], defined int h, defined int salt) { return options[Raser.HouseStyle.Pick(h, 0, salt, options.length)] }
+        public static defined int Of(int options[], defined int h, defined int salt) { return options[Raser.HouseStyle.Pick(h, 0, salt, options.length)] }
 
         // Das Aussehen eines Gebäudes für sich.
-        static undefined Choose(RoofModel m, HouseContext ctx, defined int place, defined int seed) {
+        public static undefined Choose(RoofModel m, HouseContext ctx, defined int place, defined int seed) {
             Building b = m.building
             float area = ctx.area
             int type = Raser.HouseStyle.TypeOf(m, area)
@@ -412,7 +412,7 @@ namespace Raser {
         }
 
         // Siedlungs- und Zechenhäuser, Einfamilienhäuser.
-        static undefined SmallHouse(RoofModel m, defined int fam, defined int id) {
+        public static undefined SmallHouse(RoofModel m, defined int fam, defined int id) {
             Building b = m.building
             int family = Raser.HouseStyle.Pick(fam, 0, 1, 6)
             if (family == 0) {
@@ -474,7 +474,7 @@ namespace Raser {
         }
 
         // Zeilenbau der 50er/60er: Pastell je Siedlung, ein Dach für alle, Balkone.
-        static undefined RowHouse(RoofModel m, defined int fam, defined int id) {
+        public static undefined RowHouse(RoofModel m, defined int fam, defined int id) {
             int family = Raser.HouseStyle.Pick(fam, 0, 1, 5)
             if (family == 0) {
                 m.wallColor = Raser.HouseStyle.Of([Raser.Palette.PlasterYellow, Raser.Palette.PlasterCream, Raser.Palette.PlasterOchre, Raser.Palette.PlasterBeige], id, 2)
@@ -495,7 +495,7 @@ namespace Raser {
         }
 
         // Altbau: Gründerzeit verputzt oder Backstein, Wiederaufbau schlicht; Steinsockel, Gesims, Läden unten verkleidet.
-        static undefined OldHouse(RoofModel m, defined int fam, defined int id, defined float area) {
+        public static undefined OldHouse(RoofModel m, defined int fam, defined int id, defined float area) {
             // verputzt doppelt so oft wie die anderen (die Innenstädte sind nach dem Krieg meist verputzt wieder aufgebaut)
             int family = Math.Max(Raser.HouseStyle.Pick(fam, 0, 1, 5) - 1, 0)
             if (family == 0) {
@@ -522,7 +522,7 @@ namespace Raser {
         }
 
         // Hochhaus: Platten, heller Putz, Waschbeton; Balkone.
-        static undefined HighHouse(RoofModel m, defined int fam, defined int id) {
+        public static undefined HighHouse(RoofModel m, defined int fam, defined int id) {
             int walls[] = [Raser.Palette.ConcretePanel, Raser.Palette.Plaster, Raser.Palette.PlasterSilver, Raser.Palette.WashedConcrete, Raser.Palette.BrickBrown, Raser.Palette.PlasterBeige]
             m.wallColor = walls[(Raser.HouseStyle.Pick(fam, 0, 2, 6) + Raser.HouseStyle.Pick(id, 0, 2, 2)) % 6]
             m.roofColor = Raser.Palette.RoofFlat
@@ -533,7 +533,7 @@ namespace Raser {
         }
 
         // Gewerbe: Hallen in Blech, Büros in Glas, Platten, Waschbeton oder Ziegel.
-        static undefined WorkHouse(RoofModel m, defined int id, defined float area) {
+        public static undefined WorkHouse(RoofModel m, defined int id, defined float area) {
             Building b = m.building
             float h = b.eaves - b.ground
             m.frameColor = Raser.Palette.Metal + 64
@@ -553,7 +553,7 @@ namespace Raser {
 
         // Öffentliche Bauten: groß und mit Steildach Werkstein oder Backstein (Rathaus), groß und flach die 70er (Glas, Waschbeton), klein Ziegel
         // oder Putz.
-        static undefined CivicHouse(RoofModel m, defined int id, defined float area) {
+        public static undefined CivicHouse(RoofModel m, defined int id, defined float area) {
             Building b = m.building
             float h = b.eaves - b.ground
             m.frameColor = Raser.Palette.Metal + 64

@@ -9,34 +9,34 @@ namespace Raser {
     class SkyLook {
         // Die Kuppel und die Wolkenschicht teilen die Aufteilung der Texturzeilen: v = 0 .. Below unter dem Horizont (-20° .. 0°), darüber
         // bis 1 der Himmel bis zum Zenit, zum Horizont hin feiner (Höhe = 90° * t^1,5).
-        static readonly defined float Below = 0.08
-        static readonly defined float CloudBase = 1.6       // Höhe der Wolkenschicht (km)
+        public static readonly defined float Below = 0.08
+        public static readonly defined float CloudBase = 1.6       // Höhe der Wolkenschicht (km)
 
-        Raser.Weather weather
-        defined float e                 // Sonnenhöhe (Grad)
-        defined float sx                // Richtung zur Sonne
-        defined float sy
-        defined float sz
-        defined float hx                // waagrecht zur Sonne (Einheitsvektor)
-        defined float hy
+        public Raser.Weather weather
+        public defined float e                 // Sonnenhöhe (Grad)
+        public defined float sx                // Richtung zur Sonne
+        public defined float sy
+        public defined float sz
+        public defined float hx                // waagrecht zur Sonne (Einheitsvektor)
+        public defined float hy
         // die Farben dieses Augenblicks (0 .. 255)
-        float zenith[]
-        float horizon[]
-        float glow[]                    // der Horizont zur Sonne hin
-        float disc[]                    // die Sonnenscheibe
-        float city[]                    // die Lichtglocke der Stadt
-        float overcastTop[]
-        float overcastLow[]
-        float fogColor[]
-        defined float glowWidth         // wie weit das Glühen um die Sonne herum reicht (Exponent: groß = schmal)
-        defined float glowHeight        // wie hoch es reicht (Anteil von z)
-        defined float glowStrength
-        defined float mie               // Stärke des Scheins um die Sonne
-        defined float sunUp             // die Sonne ist da (0 .. 1: unter dem Horizont 0)
-        defined float night             // 0 Tag .. 1 Nacht
-        defined float daylight          // 0 Nacht .. 1 Tag
-        defined float overcast          // die Kuppel unter der Wolkendecke: 0 blau .. 1 grau
-        defined float haze              // Dunst bzw. Nebel über allem (0 .. 1)
+        public float zenith[]
+        public float horizon[]
+        public float glow[]                    // der Horizont zur Sonne hin
+        public float disc[]                    // die Sonnenscheibe
+        public float city[]                    // die Lichtglocke der Stadt
+        public float overcastTop[]
+        public float overcastLow[]
+        public float fogColor[]
+        public defined float glowWidth         // wie weit das Glühen um die Sonne herum reicht (Exponent: groß = schmal)
+        public defined float glowHeight        // wie hoch es reicht (Anteil von z)
+        public defined float glowStrength
+        public defined float mie               // Stärke des Scheins um die Sonne
+        public defined float sunUp             // die Sonne ist da (0 .. 1: unter dem Horizont 0)
+        public defined float night             // 0 Tag .. 1 Nacht
+        public defined float daylight          // 0 Nacht .. 1 Tag
+        public defined float overcast          // die Kuppel unter der Wolkendecke: 0 blau .. 1 grau
+        public defined float haze              // Dunst bzw. Nebel über allem (0 .. 1)
 
         construct(Raser.Weather w) {
             this.weather = w
@@ -87,18 +87,18 @@ namespace Raser {
         }
 
         // Zum Testen: die Farbe in Richtung Höhe/Azimut (Grad).
-        defined int At(defined float elevation, defined float azimuth) {
+        public defined int At(defined float elevation, defined float azimuth) {
             float rad = Math.PI / 180.0
             return this.Color(Math.Sin(azimuth * rad) * Math.Cos(elevation * rad), Math.Cos(azimuth * rad) * Math.Cos(elevation * rad), Math.Sin(elevation * rad))
         }
 
         // Die Farbe des Himmels (ohne Wolkenschicht und Sonnenscheibe) in Richtung (x, y, z) - eine Einheitsrichtung.
-        defined int Color(defined float x, defined float y, defined float z) {
+        public defined int Color(defined float x, defined float y, defined float z) {
             float c[] = this.Rgb(x, y, z)
             return Raser.SkyLook.Pack(c[0], c[1], c[2])
         }
 
-        float[] Rgb(defined float x, defined float y, defined float z) {
+        public float[] Rgb(defined float x, defined float y, defined float z) {
             float up = Math.Max(z, 0.0)
             // Rayleigh: zum Horizont hin heller und weißer (der Weg durch die Luft wird länger)
             float t = (1.0 - up) ^ 4.0
@@ -156,18 +156,18 @@ namespace Raser {
         }
 
         // Der Horizont in Richtung azimuth (Grad): die Farbe, in der ferne Gebäude im Dunst verschwinden (knapp über dem Horizont).
-        defined int Horizon(defined float azimuth) { return this.At(0.5, azimuth) }
+        public defined int Horizon(defined float azimuth) { return this.At(0.5, azimuth) }
 
         // ---- die Bilder ----
 
         // Die Höhe (Grad) einer Texturzeile v (0 .. 1) der Kuppel und der Wolken.
-        static defined float ElevationOf(defined float v) {
+        public static defined float ElevationOf(defined float v) {
             if (v < Raser.SkyLook.Below) { return -20.0 + 20.0 * v / Raser.SkyLook.Below }
             return 90.0 * (((v - Raser.SkyLook.Below) / (1.0 - Raser.SkyLook.Below)) ^ 1.5)
         }
 
         // Die Kuppel: width x height Texel, u = Azimut (0 Nord, 0,5 Süd, im Uhrzeigersinn), v nach ElevationOf; Zeile 0 ist v = 0.
-        byte[] DomeRgba(defined int width, defined int height) {
+        public byte[] DomeRgba(defined int width, defined int height) {
             byte data[] = new byte[width * height * 4]
             float rad = Math.PI / 180.0
             for (int j = 0; j < height; j++) {
@@ -178,9 +178,9 @@ namespace Raser {
                     float az = (i + 0.5) / width * 2.0 * Math.PI
                     float c[] = this.Rgb(Math.Sin(az) * ce, Math.Cos(az) * ce, z)
                     int at = (j * width + i) * 4
-                    data[at] = Raser.SkyLook.Byte(c[0])
-                    data[at + 1] = Raser.SkyLook.Byte(c[1])
-                    data[at + 2] = Raser.SkyLook.Byte(c[2])
+                    data[at] = Raser.SkyLook.Byte(c[0])$byte
+                    data[at + 1] = Raser.SkyLook.Byte(c[1])$byte
+                    data[at + 2] = Raser.SkyLook.Byte(c[2])$byte
                     data[at + 3] = 255
                 }
             }
@@ -191,7 +191,7 @@ namespace Raser {
         // der Blick die Schicht trifft - so werden die Wolken zum Horizont hin flach und dicht wie echte. Weiches Rauschen in fünf Oktaven
         // (Wertrauschen, die feinen Oktaven fallen weg, wo ein Texel zu groß für sie ist); Bedeckung nach weather.clouds, dicke Wolken unten
         // dunkler, dünne Ränder vor der Sonne hell, abends von der Sonne orange, nachts von der Stadt angestrahlt. Alpha: Deckkraft.
-        byte[] CloudRgba(defined int width, defined int height) {
+        public byte[] CloudRgba(defined int width, defined int height) {
             byte data[] = new byte[width * height * 4]
             var w = this.weather
             float rad = Math.PI / 180.0
@@ -257,10 +257,10 @@ namespace Raser {
                     // in der Ferne gehen sie in den Dunst über
                     float hz[] = this.Rgb(dx * ce, dy * ce, z)
                     float m = far * 0.7 + this.haze * 0.5
-                    data[at] = Raser.SkyLook.Byte(r + (hz[0] - r) * m)
-                    data[at + 1] = Raser.SkyLook.Byte(g + (hz[1] - g) * m)
-                    data[at + 2] = Raser.SkyLook.Byte(b + (hz[2] - b) * m)
-                    data[at + 3] = Raser.SkyLook.Byte(a * 255.0)
+                    data[at] = Raser.SkyLook.Byte(r + (hz[0] - r) * m)$byte
+                    data[at + 1] = Raser.SkyLook.Byte(g + (hz[1] - g) * m)$byte
+                    data[at + 2] = Raser.SkyLook.Byte(b + (hz[2] - b) * m)$byte
+                    data[at + 3] = Raser.SkyLook.Byte(a * 255.0)$byte
                 }
             }
             return data
@@ -268,7 +268,7 @@ namespace Raser {
 
         // Die Sonne: size x size, die Scheibe (Radius disc, Anteil der halben Breite) mit weichem Rand und Schein; Farbe nach der Höhe
         // (am Horizont tief orange), Deckkraft nach visible.
-        byte[] SunRgba(defined int size, defined float disc, defined float visible) {
+        public byte[] SunRgba(defined int size, defined float disc, defined float visible) {
             byte data[] = new byte[size * size * 4]
             float half = size / 2.0
             for (int j = 0; j < size; j++) {
@@ -284,10 +284,10 @@ namespace Raser {
                     // die Scheibe heller als ihr Schein
                     float k = 0.75 + 0.25 * core
                     int at = (j * size + i) * 4
-                    data[at] = Raser.SkyLook.Byte(Math.Min(this.disc[0] * k + 60.0 * core, 255.0))
-                    data[at + 1] = Raser.SkyLook.Byte(Math.Min(this.disc[1] * k + 60.0 * core, 255.0))
-                    data[at + 2] = Raser.SkyLook.Byte(Math.Min(this.disc[2] * k + 60.0 * core, 255.0))
-                    data[at + 3] = Raser.SkyLook.Byte(a * 255.0)
+                    data[at] = Raser.SkyLook.Byte(Math.Min(this.disc[0] * k + 60.0 * core, 255.0))$byte
+                    data[at + 1] = Raser.SkyLook.Byte(Math.Min(this.disc[1] * k + 60.0 * core, 255.0))$byte
+                    data[at + 2] = Raser.SkyLook.Byte(Math.Min(this.disc[2] * k + 60.0 * core, 255.0))$byte
+                    data[at + 3] = Raser.SkyLook.Byte(a * 255.0)$byte
                 }
             }
             return data
@@ -295,7 +295,7 @@ namespace Raser {
 
         // Der Mond: size x size, die Scheibe (Radius disc) als beleuchtete Kugel - die Sonne kommt aus (right, up, toward) im Bild des Betrachters
         // (rechts, oben, zu ihm hin); so ergeben sich Sichel, Halbmond und Vollmond von selbst. Mit Flecken (Maria) und schwachem Schein.
-        byte[] MoonRgba(defined int size, defined float disc, defined float right, defined float up, defined float toward, defined float visible) {
+        public byte[] MoonRgba(defined int size, defined float disc, defined float right, defined float up, defined float toward, defined float visible) {
             byte data[] = new byte[size * size * 4]
             float half = size / 2.0
             float earth = 0.06                       // Erdschein auf der dunklen Seite
@@ -326,10 +326,10 @@ namespace Raser {
                         c = 235.0
                         cover = halo
                     }
-                    data[at] = Raser.SkyLook.Byte(c * 0.98)
-                    data[at + 1] = Raser.SkyLook.Byte(c * 0.98)
-                    data[at + 2] = Raser.SkyLook.Byte(c * 0.94 + 8.0)
-                    data[at + 3] = Raser.SkyLook.Byte(cover * visible * 255.0)
+                    data[at] = Raser.SkyLook.Byte(c * 0.98)$byte
+                    data[at + 1] = Raser.SkyLook.Byte(c * 0.98)$byte
+                    data[at + 2] = Raser.SkyLook.Byte(c * 0.94 + 8.0)$byte
+                    data[at + 3] = Raser.SkyLook.Byte(cover * visible * 255.0)$byte
                 }
             }
             return data
@@ -337,7 +337,7 @@ namespace Raser {
 
         // Die Sterne: count Richtungen (x, y, z je Stern) und Helligkeiten (0 .. 1), fest verteilt; nur über 6° (darunter schluckt der Dunst).
         // In der Stadt sieht man nur die hellsten - etwa 120 am ganzen Himmel.
-        static float[] Stars(defined int count) {
+        public static float[] Stars(defined int count) {
             float list[] = new float[count * 4]
             int found = 0
             int k = 0
@@ -362,7 +362,7 @@ namespace Raser {
 
         // Weiches Wertrauschen in fünf Oktaven an (x, y) km, Mittel 0,5 (etwa 0,2 .. 0,8): Zellen von 2,5 km bis 0,16 km. Oktaven, deren Zellen
         // kleiner als foot (km) sind, gehen in ihr Mittel über (kein Flimmern am Horizont).
-        static defined float Fbm(defined float x, defined float y, defined float foot) {
+        public static defined float Fbm(defined float x, defined float y, defined float foot) {
             float sum = 0.0
             float cell = 2.5
             float weight = 0.5
@@ -380,7 +380,7 @@ namespace Raser {
         }
 
         // Wertrauschen (0 .. 1) mit weicher Interpolation zwischen ganzzahligen Gitterpunkten.
-        static defined float Noise(defined float x, defined float y, defined int salt) {
+        public static defined float Noise(defined float x, defined float y, defined int salt) {
             float fx = Math.Floor(x)
             float fy = Math.Floor(y)
             int ix = fx!int
@@ -399,7 +399,7 @@ namespace Raser {
         }
 
         // Ein fester Zufallswert (0 .. 1) je Gitterpunkt.
-        static defined float Hash(defined int x, defined int y, defined int salt) {
+        public static defined float Hash(defined int x, defined int y, defined int salt) {
             int h = ((x & 0xFFFF) * 0x8DA6B343 + (y & 0xFFFF) * 0xD8163841 + salt * 0xCB1AB31F) & 0xFFFFFFFF
             h = ((h # (h >> 15)) * 0x2C1B3C6D) & 0xFFFFFFFF
             h = ((h # (h >> 12)) * 0x297A2D39) & 0xFFFFFFFF
@@ -408,7 +408,7 @@ namespace Raser {
         }
 
         // e zwischen den Stützstellen keys: die Farbe (r, g, b 0 .. 255) aus colors.
-        static float[] Table(float keys[], int colors[], defined float e) {
+        public static float[] Table(float keys[], int colors[], defined float e) {
             int n = keys.length
             if (e <= keys[0]) { return Raser.SkyLook.Floats(colors[0]) }
             for (int k = 1; k < n; k++) {
@@ -420,16 +420,16 @@ namespace Raser {
             return Raser.SkyLook.Floats(colors[n - 1])
         }
 
-        static float[] Floats(defined int c) { return [((c >> 16) & 255) * 1.0, ((c >> 8) & 255) * 1.0, (c & 255) * 1.0] }
+        public static float[] Floats(defined int c) { return [((c >> 16) & 255) * 1.0, ((c >> 8) & 255) * 1.0, (c & 255) * 1.0] }
 
-        static defined int Pack(defined float r, defined float g, defined float b) {
+        public static defined int Pack(defined float r, defined float g, defined float b) {
             return (Raser.SkyLook.Byte(r) << 16) | (Raser.SkyLook.Byte(g) << 8) | Raser.SkyLook.Byte(b)
         }
 
-        static defined int Byte(defined float v) { return Math.Clamp(Math.Round(v)!int, 0, 255) }
+        public static defined int Byte(defined float v) { return Math.Clamp(Math.Round(v)!int, 0, 255) }
 
         // 0 unter a, 1 über b, dazwischen weich
-        static defined float Smooth(defined float a, defined float b, defined float x) {
+        public static defined float Smooth(defined float a, defined float b, defined float x) {
             float t = Math.Clamp((x - a) / (b - a), 0.0, 1.0)
             return t * t * (3.0 - 2.0 * t)
         }

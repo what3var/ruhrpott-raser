@@ -7,33 +7,33 @@
 // Gebäude im Himmel. Die Texturen werden nur neu gemacht, wenn sich Wetter, Sonne oder Mond merklich ändern.
 // Szene: x = Ost, y = oben, z = -Nord.
 class Sky {
-    static readonly defined int Segments = 48          // Teile rundherum
-    static readonly defined int Rings = 20             // Ringe vom Horizont zum Zenit
-    static readonly defined int Stars = 160
+    public static readonly defined int Segments = 48          // Teile rundherum
+    public static readonly defined int Rings = 20             // Ringe vom Horizont zum Zenit
+    public static readonly defined int Stars = 160
 
-    Raser.Weather weather
-    Camera world                    // die Kamera der Welt
-    Scene worldScene
-    Model shell
-    Model starModel
-    Object dome
-    Object clouds
-    Object stars
-    Object sun
-    Object moon
-    Raser.SkyLook look
-    int horizon[]                   // die Farbe am Horizont je 5° Azimut
-    defined float drift             // so weit sind die Wolken gezogen (Grad um den Zenit)
-    string made                     // wofür die Texturen gemacht sind
-    string madeClouds
-    defined int fogColor
+    public Raser.Weather weather
+    public Camera world                    // die Kamera der Welt
+    public Scene worldScene
+    public Model shell
+    public Model starModel
+    public Object dome
+    public Object clouds
+    public Object stars
+    public Object sun
+    public Object moon
+    public Raser.SkyLook look
+    public int horizon[]                   // die Farbe am Horizont je 5° Azimut
+    public defined float drift             // so weit sind die Wolken gezogen (Grad um den Zenit)
+    public string made                     // wofür die Texturen gemacht sind
+    public string madeClouds
+    public defined int fogColor
     // Sonne und Mond: ihre Lage zur Kamera (Szene, m)
-    defined float sunDX
-    defined float sunDY
-    defined float sunDZ
-    defined float moonDX
-    defined float moonDY
-    defined float moonDZ
+    public defined float sunDX
+    public defined float sunDY
+    public defined float sunDZ
+    public defined float moonDX
+    public defined float moonDY
+    public defined float moonDZ
 
     construct(Raser.Weather weather, Scene worldScene, Camera world) {
         this.weather = weather
@@ -59,7 +59,7 @@ class Sky {
     }
 
     // Ein Teil des Himmels: unbeleuchtet, ohne Schatten, von beiden Seiten sichtbar (die Kamera ist innen), um die Kamera herum.
-    static Object Part(Model model, defined float radius) {
+    public static Object Part(Model model, defined float radius) {
         var o = new Object(model)
         o.KeepMeshCoordinates = true
         o.SetPosition(0m, 0m, 0m)
@@ -70,7 +70,7 @@ class Sky {
         return o
     }
 
-    static Object Disc(defined float size) {
+    public static Object Disc(defined float size) {
         var o = new Object(Template.Quad, 0m, 0m, -900m, size * 1m, size * 1m, 0m)
         o.Billboard = BillboardMode.Facing
         Sky.Plain(o)
@@ -78,7 +78,7 @@ class Sky {
         return o
     }
 
-    static undefined Plain(Object o) {
+    public static undefined Plain(Object o) {
         o.Color = S3D.Rgb(255, 255, 255)        // (sonst dunkelt das Grau der Vorgabe die Texturen ab)
         o.Lit = false
         o.CastShadows = false
@@ -89,7 +89,7 @@ class Sky {
 
     // Die Kugel der Kuppel und der Wolken (Radius 1): Ringe nach Raser.SkyLook.ElevationOf, unten zu einem Pol geschlossen; u ist der
     // Azimut (0 Nord, im Uhrzeigersinn), v die Texturzeile (Zeile 0 der Textur: v = 0, unten).
-    static Model Shell() {
+    public static Model Shell() {
         int n = Sky.Segments
         var vs = new List<float>()
         vs.Add(0.0)                                         // der Pol unten (-90°)
@@ -135,7 +135,7 @@ class Sky {
     }
 
     // Die Sterne als winzige Vierecke (0,3°) auf der Kugel (Radius 1), jeder mit seiner Helligkeit als Spalte einer 16 x 1-Textur.
-    static Model StarField() {
+    public static Model StarField() {
         float list[] = Raser.SkyLook.Stars(Sky.Stars)
         int n = Sky.Stars
         float pos[] = new float[n * 12]
@@ -178,7 +178,7 @@ class Sky {
     }
 
     // Das Wetter auf den Himmel legen (nach jeder Änderung): neue Farben; Texturen nur, wenn sich genug geändert hat.
-    undefined Apply() {
+    public undefined Apply() {
         var w = this.weather
         if (this.look != undefined) { delete this.look }
         this.look = new Raser.SkyLook(w)
@@ -257,7 +257,7 @@ class Sky {
                 data[k * 4] = 255
                 data[k * 4 + 1] = 248
                 data[k * 4 + 2] = 236
-                data[k * 4 + 3] = Raser.SkyLook.Byte(a * 255.0)
+                data[k * 4 + 3] = Raser.SkyLook.Byte(a * 255.0)$byte
             }
             var old = this.stars.Texture
             this.stars.Texture = new Texture(16, 1, data)
@@ -267,21 +267,21 @@ class Sky {
     }
 
     // Die Farbe des Horizonts in Blickrichtung (0xRRGGBB), aus den Werten je 5°.
-    defined int HorizonAt(defined float azimuth) {
+    public defined int HorizonAt(defined float azimuth) {
         float a = ((azimuth % 360.0) + 360.0) % 360.0 / 5.0
         int i = Math.Floor(a)!int % 72
         return Raser.Weather.Mix(this.horizon[i], this.horizon[(i + 1) % 72], a - Math.Floor(a))
     }
 
     // Die Wolken ziehen weiter (gut 3 Stunden für eine Runde um den Zenit - nah am Horizont sieht es aus wie Wind).
-    undefined Advance(defined float dt) {
+    public undefined Advance(defined float dt) {
         this.drift = (this.drift + dt * 0.03) % 360.0
         this.clouds.RotationY = this.drift * 1deg
     }
 
     // Vor dem Rendern der Welt: der Himmel an die Kamera (er hat keinen Ort, nur Richtungen), und der Nebel nimmt die Farbe des Horizonts in
     // Blickrichtung an (Azimut = -Drehung der Kamera um y).
-    undefined Follow() {
+    public undefined Follow() {
         float cx = this.world.X / 1m
         float cy = this.world.Y / 1m
         float cz = this.world.Z / 1m
@@ -300,10 +300,10 @@ class Sky {
     }
 
     // Nach dem Rendern der Welt: nichts mehr zu tun (der Himmel ist Teil der Szene; früher kam er hier per Blit hinter die Welt).
-    undefined Draw() { }
+    public undefined Draw() { }
 
     // Sichtbar oder nicht (zum Messen ohne Himmel).
-    undefined Show(defined bool visible) {
+    public undefined Show(defined bool visible) {
         this.dome.Visible = visible
         this.clouds.Visible = visible
         if (!visible) {

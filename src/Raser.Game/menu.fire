@@ -20,19 +20,19 @@
 
 // Farben und Schrift: wie Tacho und Inventar (dunkles Glas, Rajdhani, weiß), dazu ein Bernstein als Akzent.
 class MenuLook {
-    static MenuLook current = undefined
+    public static MenuLook current = undefined
 
-    SolidBrush card
-    SolidBrush rowLit
-    SolidBrush accent
-    SolidBrush text
-    SolidBrush dim
-    SolidBrush value
-    SolidBrush tag
-    SolidBrush dimScreen
-    Pen hairline
-    Font medium
-    Font bold
+    public SolidBrush card
+    public SolidBrush rowLit
+    public SolidBrush accent
+    public SolidBrush text
+    public SolidBrush dim
+    public SolidBrush value
+    public SolidBrush tag
+    public SolidBrush dimScreen
+    public Pen hairline
+    public Font medium
+    public Font bold
 
     construct() {
         this.card = new SolidBrush(HudStyle.Color(0xC40E1116))
@@ -50,10 +50,10 @@ class MenuLook {
 
     // Eine Zeile des Menüs: mit Fokus hell und mit Akzentstrich, links der Name, rechts der Wert (arrows 1: zwischen zwei Pfeilen), davor die
     // Marke NEUSTART für das, was erst nach einem Neustart wirkt.
-    undefined Row(UI.Root root, UI.Element e, defined int ax, defined int ay, string label, defined bool restart, string value, Brush valueBrush, defined int arrows) {
-        var r = root.renderer
-        int w = e.actualWidth
-        int h = e.actualHeight
+    public undefined Row(UI.Root root, UI.Element e, defined int ax, defined int ay, string label, defined bool restart, string value, Brush valueBrush, defined int arrows) {
+        var r = root.Renderer
+        int w = e.ActualWidth
+        int h = e.ActualHeight
         if (e.Focused) {
             r.FillRoundRect(ax, ay, w, h, 6, this.rowLit)
             r.FillRoundRect(ax, ay + 7, 3, h - 14, 1, this.accent)
@@ -85,7 +85,7 @@ class MenuLook {
         }
     }
 
-    static MenuLook Get() {
+    public static MenuLook Get() {
         if (MenuLook.current == undefined) { MenuLook.current = new MenuLook() }
         return MenuLook.current
     }
@@ -95,11 +95,11 @@ class MenuLook {
 class MenuCard : UI.StackPanel {
     construct(defined int x, defined int y, defined int width) : base(x, y, width, -1, false, 2, 16) { }
 
-    override undefined Draw(UI.Root root, defined int ax, defined int ay) {
-        if (root.Needs(ax, ay, this.actualWidth, this.actualHeight)) {
+    public override undefined Draw(UI.Root root, defined int ax, defined int ay) {
+        if (root.Needs(ax, ay, this.ActualWidth, this.ActualHeight)) {
             var look = MenuLook.Get()
-            root.renderer.FillRoundRect(ax, ay, this.actualWidth, this.actualHeight, 12, look.card)
-            root.renderer.DrawRoundRect(ax, ay, this.actualWidth, this.actualHeight, 12, look.hairline)
+            root.Renderer.FillRoundRect(ax, ay, this.ActualWidth, this.ActualHeight, 12, look.card)
+            root.Renderer.DrawRoundRect(ax, ay, this.ActualWidth, this.ActualHeight, 12, look.hairline)
         }
         base.Draw(root, ax, ay)
     }
@@ -108,14 +108,14 @@ class MenuCard : UI.StackPanel {
 // Ein Eintrag: Text links, rechts ein Wert; mit Fokus (Pfeiltasten, Maus darüber) hell mit Akzentstrich. Enter, Leertaste oder ein Klick geben ihn
 // an das Menü (GameMenu.Activate mit `command`). restart: wirkt erst nach einem Neustart (kleine Marke).
 class MenuEntry : UI.Element {
-    string Text
-    string Value
-    string Note                     // die Zeile unten in der Karte, solange er den Fokus hat
-    string command
-    GameMenu menu
-    defined bool restart
-    defined bool info               // nur zum Lesen (nicht wählbar, aber nicht ausgegraut)
-    defined bool selected           // ein Reiter, der gerade gilt
+    public string Text
+    public string Value
+    public string Note                     // die Zeile unten in der Karte, solange er den Fokus hat
+    public string command
+    public GameMenu menu
+    public defined bool restart
+    public defined bool info               // nur zum Lesen (nicht wählbar, aber nicht ausgegraut)
+    public defined bool selected           // ein Reiter, der gerade gilt
 
     construct(GameMenu menu, string text, string command) : base(0, 0, -1, 34) {
         this.menu = menu
@@ -128,50 +128,50 @@ class MenuEntry : UI.Element {
         this.selected = false
     }
 
-    override bool Focusable() { return this.Enabled && !this.info }
+    public override bool Focusable() { return this.Enabled && !this.info }
 
-    override undefined MeasureCore(UI.Root root, defined int aw, defined int ah) {
-        this.cw = this.TextWidth(root, this.Text) + 28
-        if (this.Value != "") { this.cw = this.cw + this.TextWidth(root, this.Value) + 40 }
-        this.ch = 34
+    public override undefined MeasureCore(UI.Root root, defined int aw, defined int ah) {
+        this.Cw = this.TextWidth(root, this.Text) + 28
+        if (this.Value != "") { this.Cw = this.Cw + this.TextWidth(root, this.Value) + 40 }
+        this.Ch = 34
     }
 
-    override undefined MouseDown(UI.Root root, defined int button, defined int px, defined int py) {
+    public override undefined MouseDown(UI.Root root, defined int button, defined int px, defined int py) {
         if (button == 1) { this.Pressed = true }
     }
 
-    override undefined MouseUp(UI.Root root, defined int button, defined int px, defined int py) {
+    public override undefined MouseUp(UI.Root root, defined int button, defined int px, defined int py) {
         bool was = this.Pressed
         this.Pressed = false
-        if (was && button == 1 && this.Contains(px, py)) { this.Click(px - this.ax) }
+        if (was && button == 1 && this.Contains(px, py)) { this.Click(px - this.Ax) }
     }
 
-    override undefined KeyDown(UI.Root root, defined int key, defined int mod) {
-        if (key == UI.Keys.Enter() || key == UI.Keys.Space()) { this.Click(-1) }
+    public override undefined KeyDown(UI.Root root, UI.Keys key, UI.KeyMods mod) {
+        if (key == UI.Keys.Enter || key == UI.Keys.Space) { this.Click(-1) }
     }
 
     // x: wo geklickt wurde (vom linken Rand; -1: mit der Tastatur)
-    undefined Click(defined int x) { this.menu.Activate(this) }
+    public undefined Click(defined int x) { this.menu.Activate(this) }
 
     // die Farbe des Werts
-    Brush ValueBrush() { return MenuLook.Get().value }
+    public Brush ValueBrush() { return MenuLook.Get().value }
 
-    override undefined Draw(UI.Root root, defined int ax, defined int ay) {
+    public override undefined Draw(UI.Root root, defined int ax, defined int ay) {
         if (!this.NeedsDraw(root, ax, ay)) { return }
         var look = MenuLook.Get()
         look.Row(root, this, ax, ay, this.Text, this.restart, this.Value, this.ValueBrush(), 0)
-        if (this.selected) { root.renderer.FillRect(ax + 14, ay + this.actualHeight - 4, this.TextWidth(root, this.Text), 2, look.accent) }
+        if (this.selected) { root.Renderer.FillRect(ax + 14, ay + this.ActualHeight - 4, this.TextWidth(root, this.Text), 2, look.accent) }
     }
 }
 
 // Ein Eintrag mit Auswahl: ein UI.Stepper im Stil des Menüs - links der Name, rechts die Wahl zwischen zwei Pfeilen. Links/Rechts, Enter und
 // ein Klick (linke Hälfte zurück, rechte weiter) blättern; jede Wahl geht an GameMenu.Chosen.
 class MenuChoice : UI.Stepper {
-    string Label
-    string Note
-    string setting
-    GameMenu menu
-    defined bool restart
+    public string Label
+    public string Note
+    public string setting
+    public GameMenu menu
+    public defined bool restart
 
     construct(GameMenu menu, string label, string setting, List<string> labels, defined int index) : base(0, 0, -1, 34) {
         this.menu = menu
@@ -183,25 +183,27 @@ class MenuChoice : UI.Stepper {
         this.SelectedIndex = Math.Clamp(index, 0, Math.Max(0, this.Count - 1))
     }
 
-    override undefined MeasureCore(UI.Root root, defined int aw, defined int ah) {
+    public override undefined MeasureCore(UI.Root root, defined int aw, defined int ah) {
         base.MeasureCore(root, aw, ah)
-        this.cw = this.cw + this.TextWidth(root, this.Label) + 40
-        this.ch = 34
+        this.Cw = this.Cw + this.TextWidth(root, this.Label) + 40
+        this.Ch = 34
     }
 
     // die linke Hälfte geht zurück, die rechte weiter
-    override defined int ArrowAt(defined int px, defined int py) {
-        if (px < this.ax + this.actualWidth / 2) { return -1 }
-        return 1
+    public override undefined MouseUp(UI.Root root, defined int button, defined int px, defined int py) {
+        bool was = this.Pressed
+        this.Pressed = false
+        if (!was || button != 1 || !this.Contains(px, py)) { return }
+        if (px < this.Ax + this.ActualWidth / 2) { this.StepBy(-1) } else { this.StepBy(1) }
     }
 
-    override undefined Select(int index) {
+    public override undefined Select(int index) {
         int was = this.SelectedIndex
         base.Select(index)
         if (this.SelectedIndex != was) { this.menu.Chosen(this) }
     }
 
-    override undefined Draw(UI.Root root, defined int ax, defined int ay) {
+    public override undefined Draw(UI.Root root, defined int ax, defined int ay) {
         if (!this.NeedsDraw(root, ax, ay)) { return }
         defined int arrows = 0
         if (this.Count > 1) { arrows = 1 }
@@ -211,10 +213,10 @@ class MenuChoice : UI.Stepper {
 
 // Ein Schieberegler (UI.Slider) im Stil des Menüs: links der Name, rechts die Spur mit dem Wert in Prozent.
 class MenuSlider : UI.Slider {
-    string Label
-    string Note
-    string setting
-    GameMenu menu
+    public string Label
+    public string Note
+    public string setting
+    public GameMenu menu
 
     construct(GameMenu menu, string label, string setting, defined float value) : base(0.0, 100.0, value, 0, 0, -1, 34) {
         this.menu = menu
@@ -224,30 +226,45 @@ class MenuSlider : UI.Slider {
         this.Step = 10.0
     }
 
-    override undefined MeasureCore(UI.Root root, defined int aw, defined int ah) {
-        this.cw = this.TextWidth(root, this.Label) + 220
-        this.ch = 34
+    public override undefined MeasureCore(UI.Root root, defined int aw, defined int ah) {
+        this.Cw = this.TextWidth(root, this.Label) + 220
+        this.Ch = 34
     }
 
     // die Spur: rechte Hälfte der Zeile, vor dem Wert
-    override defined int TrackStart() { return this.ax + this.actualWidth / 2 + 8 }
-    override defined int TrackEnd(UI.Root root) { return UI.M.Max(this.TrackStart(), this.ax + this.actualWidth - 70) }
+    private defined int TrackLeft() { return this.Ax + this.ActualWidth / 2 + 8 }
+    private defined int TrackRight() { return Math.Max(this.TrackLeft(), this.Ax + this.ActualWidth - 70) }
 
-    override undefined SetValue(defined float v) {
+    // der Wert an der Stelle px auf der Spur
+    private undefined ValueUnder(defined int px) {
+        defined int x0 = this.TrackLeft()
+        defined int x1 = this.TrackRight()
+        if (x1 > x0) { this.SetValue(this.Minimum + Math.Clamp((px - x0) * 1.0 / (x1 - x0), 0.0, 1.0) * (this.Maximum - this.Minimum)) }
+    }
+
+    public override undefined MouseDown(UI.Root root, defined int button, defined int px, defined int py) {
+        if (button != 1) { return }
+        this.Pressed = true
+        this.ValueUnder(px)
+    }
+
+    public override undefined MouseMove(UI.Root root, defined int px, defined int py) { if (this.Pressed) { this.ValueUnder(px) } }
+
+    public override undefined SetValue(defined float v) {
         defined float was = this.Value
         base.SetValue(v)
         if (this.Value != was) { this.menu.Slid(this) }
     }
 
-    override undefined Draw(UI.Root root, defined int ax, defined int ay) {
+    public override undefined Draw(UI.Root root, defined int ax, defined int ay) {
         if (!this.NeedsDraw(root, ax, ay)) { return }
         var look = MenuLook.Get()
-        var r = root.renderer
+        var r = root.Renderer
         look.Row(root, this, ax, ay, this.Label, false, this.ValueText(this.Value) + " %", look.value, 0)
-        int cy = ay + this.actualHeight / 2
-        int x0 = this.TrackStart()
-        int x1 = this.TrackEnd(root)
-        int tx = this.ThumbX(root)
+        int cy = ay + this.ActualHeight / 2
+        int x0 = this.TrackLeft()
+        int x1 = this.TrackRight()
+        int tx = x0 + Math.Round((this.Value - this.Minimum) / (this.Maximum - this.Minimum) * (x1 - x0))!int
         r.FillRoundRect(x0, cy - 2, x1 - x0, 4, 2, look.rowLit)
         Brush fill = look.accent
         if (!this.Enabled) { fill = look.dim }
@@ -259,67 +276,67 @@ class MenuSlider : UI.Slider {
 
 // Ein Eintrag der Tastenbelegung: Enter wartet auf die nächste Taste (GameMenu.Capture).
 class MenuKey : MenuEntry {
-    string action
-    defined bool waiting
+    public string action
+    public defined bool waiting
 
     construct(GameMenu menu, string text, string action) : base(menu, text, "taste") {
         this.action = action
         this.waiting = false
     }
 
-    override Brush ValueBrush() {
+    public override Brush ValueBrush() {
         if (this.waiting) { return MenuLook.Get().accent }
         return MenuLook.Get().value
     }
 }
 
 class GameMenu {
-    GameSettings settings
-    Options options
-    Framebuffer screen              // das Bild des Spiels (gehört main.fire)
-    Window win
-    Framebuffer layer               // die Ebene des Menüs (durchsichtig, so groß wie das Bild)
-    Framebuffer backdrop            // offline: das letzte Spielbild, weich und dunkel
-    Renderer out                    // zeichnet in das Bild des Spiels
-    Renderer backdropPen
-    UI.Root ui                      // undefined, bis das Menü zum ersten Mal aufgeht
-    defined bool open
-    defined bool paused
-    defined bool quit
-    defined bool fresh              // das Bild muss neu zusammengesetzt werden
-    defined bool online
-    defined int near                // die nahe Sichtweite (main.fire übernimmt sie: view.near)
+    public GameSettings settings
+    public Options options
+    public Framebuffer screen              // das Bild des Spiels (gehört main.fire)
+    public Window win
+    public Framebuffer layer               // die Ebene des Menüs (durchsichtig, so groß wie das Bild)
+    public Framebuffer backdrop            // offline: das letzte Spielbild, weich und dunkel
+    public Renderer out                    // zeichnet in das Bild des Spiels
+    public Renderer backdropPen
+    public UI.Root ui                      // undefined, bis das Menü zum ersten Mal aufgeht
+    public defined bool open
+    public defined bool paused
+    public defined bool quit
+    public defined bool fresh              // das Bild muss neu zusammengesetzt werden
+    public defined bool online
+    public defined int near                // die nahe Sichtweite (main.fire übernimmt sie: view.near)
     // worauf die Einstellungen sofort wirken (undefined: nichts)
-    WorldView view
-    Atmosphere atmosphere
-    Scene scene
-    Chase chase
-    Online net
+    public WorldView view
+    public Atmosphere atmosphere
+    public Scene scene
+    public Chase chase
+    public Online net
     // die Seiten
-    MenuCard mainCard
-    MenuCard optionsCard
-    MenuCard serverCard
-    List<UI.StackPanel> bodies      // Grafik, Steuerung, Ton, Spiel
-    List<MenuEntry> tabs
-    List<UI.Element> firsts         // je Reiter der erste Eintrag (der Fokus beim Öffnen)
-    MenuEntry mainFirst
-    MenuEntry serverBack
-    List<MenuKey> keyRows
-    List<MenuEntry> serverRows
-    UI.ScrollViewer scroller
-    UI.Label title
-    UI.Label subtitle
-    UI.Label hint
-    MenuEntry quitEntry
-    UI.Element layoutRow
-    MenuEntry hotbarRow
-    string page                     // "haupt", "optionen", "verbindung"
-    defined int tab
-    MenuKey capturing
-    defined bool confirmQuit
-    UI.Element shownFocus           // der Fokus, dessen Hinweis unten steht
-    string message                  // eine Meldung statt des Hinweises (bis der Fokus wechselt)
-    defined bool changed            // Einstellungen geändert (beim Schließen speichern)
+    public MenuCard mainCard
+    public MenuCard optionsCard
+    public MenuCard serverCard
+    public List<UI.StackPanel> bodies      // Grafik, Steuerung, Ton, Spiel
+    public List<MenuEntry> tabs
+    public List<UI.Element> firsts         // je Reiter der erste Eintrag (der Fokus beim Öffnen)
+    public MenuEntry mainFirst
+    public MenuEntry serverBack
+    public List<MenuKey> keyRows
+    public List<MenuEntry> serverRows
+    public UI.ScrollViewer scroller
+    public UI.Label title
+    public UI.Label subtitle
+    public UI.Label hint
+    public MenuEntry quitEntry
+    public UI.Element layoutRow
+    public MenuEntry hotbarRow
+    public string page                     // "haupt", "optionen", "verbindung"
+    public defined int tab
+    public MenuKey capturing
+    public defined bool confirmQuit
+    public UI.Element shownFocus           // der Fokus, dessen Hinweis unten steht
+    public string message                  // eine Meldung statt des Hinweises (bis der Fokus wechselt)
+    public defined bool changed            // Einstellungen geändert (beim Schließen speichern)
 
     construct(Framebuffer screen, Window win, GameSettings settings, Options options) {
         this.screen = screen
@@ -348,7 +365,7 @@ class GameMenu {
     }
 
     // Worauf die Einstellungen sofort wirken; die Kamera bekommt Abstand und Nachführen aus den Einstellungen.
-    undefined Attach(WorldView view, Atmosphere atmosphere, Scene scene, Chase chase, Online net) {
+    public undefined Attach(WorldView view, Atmosphere atmosphere, Scene scene, Chase chase, Online net) {
         this.view = view
         this.atmosphere = atmosphere
         this.scene = scene
@@ -359,14 +376,14 @@ class GameMenu {
         chase.follow = this.settings.smooth
     }
 
-    defined bool IsOpen { get { return this.open } }
+    public defined bool IsOpen { get { return this.open } }
     // offen und offline: das Spiel steht
-    defined bool Paused { get { return this.open && this.paused } }
-    defined bool Quit { get { return this.quit } }
+    public defined bool Paused { get { return this.open && this.paused } }
+    public defined bool Quit { get { return this.quit } }
 
     // ---- Öffnen und Schließen ----
 
-    undefined Open() {
+    public undefined Open() {
         if (this.open) { return }
         this.online = this.net != undefined && this.net.Authoritative
         if (this.ui == undefined) { this.Build() }
@@ -380,7 +397,7 @@ class GameMenu {
         this.fresh = true
     }
 
-    undefined Close() {
+    public undefined Close() {
         if (!this.open) { return }
         this.open = false
         this.StopCapture()
@@ -390,14 +407,14 @@ class GameMenu {
         }
     }
 
-    string QuitText() {
+    public string QuitText() {
         if (this.confirmQuit) { return "Wirklich beenden? Nochmal Enter" }
         if (this.online) { return "Trennen und zum Launcher" }
         return "Spiel beenden"
     }
 
     // Esc: aus dem Warten auf eine Taste, aus einer Unterseite zurück, sonst zu.
-    undefined Back() {
+    public undefined Back() {
         if (this.capturing != undefined) {
             this.StopCapture()
             return
@@ -413,7 +430,7 @@ class GameMenu {
 
     // Ein Ereignis des Fensters (vor allen anderen). Geschlossen: nur umbelegte Tasten übersetzen, false. Offen: alles gehört dem Menü (true), außer
     // dem Schließen des Fensters.
-    defined bool Handle(any ev) {
+    public defined bool Handle(any ev) {
         if (!this.open) {
             this.settings.Translate(ev)
             return false
@@ -425,7 +442,7 @@ class GameMenu {
     }
 
     // Jede Taste zuerst (Root.onKeyPreview): Esc geht zurück, beim Belegen gehört die Taste der Aktion (mit ihrem Scancode: Root.KeyScancode).
-    defined bool Preview(defined int key, defined int mod) {
+    public defined bool Preview(defined int key, defined int mod) {
         if (this.capturing != undefined) {
             this.Captured(key, this.ui.KeyScancode)
             return true
@@ -435,7 +452,7 @@ class GameMenu {
             return true
         }
         // vom ersten Eintrag eines Reiters hinauf: auf diesen Reiter (nicht auf den, der zufällig am nächsten liegt)
-        if (key == UI.Keys.Up() && this.page == "optionen" && this.ui.focusElement == this.firsts[this.tab]) {
+        if (key == UI.Keys.Up!int && this.page == "optionen" && this.ui.FocusedElement == this.firsts[this.tab]) {
             this.ui.SetFocus(this.tabs[this.tab])
             return true
         }
@@ -443,7 +460,7 @@ class GameMenu {
     }
 
     // Ein Eintrag wurde gewählt (Enter oder Klick).
-    undefined Activate(MenuEntry e) {
+    public undefined Activate(MenuEntry e) {
         string c = e.command
         if (c == "weiter") { this.Close() }
         else if (c == "optionen") { this.Show("optionen") }
@@ -476,14 +493,14 @@ class GameMenu {
         }
     }
 
-    undefined Say(string text) {
+    public undefined Say(string text) {
         this.message = text
         if (this.hint != undefined) { this.hint.Text = text }
     }
 
     // ---- Tasten belegen ----
 
-    undefined Capture(MenuEntry e) {
+    public undefined Capture(MenuEntry e) {
         this.StopCapture()
         var k = this.KeyRowFor(e)
         if (k == undefined) { return }
@@ -493,14 +510,14 @@ class GameMenu {
         this.Say("Neue Taste für „" + k.Text + "“ - Esc bricht ab")
     }
 
-    MenuKey KeyRowFor(MenuEntry e) {
+    public MenuKey KeyRowFor(MenuEntry e) {
         foreach (k in this.keyRows) {
             if (k == e) { return k }
         }
         return undefined
     }
 
-    undefined StopCapture() {
+    public undefined StopCapture() {
         var k = this.capturing
         if (k == undefined) { return }
         this.capturing = undefined
@@ -508,7 +525,7 @@ class GameMenu {
         k.Value = GameSettings.KeyName(this.settings.KeyOf(k.action))
     }
 
-    undefined Captured(defined int key, defined int scancode) {
+    public undefined Captured(defined int key, defined int scancode) {
         var k = this.capturing
         if (GameSettings.Reserved(key, scancode)) {
             this.Say(GameSettings.KeyName(key) + " ist fest belegt - eine andere Taste")
@@ -522,7 +539,7 @@ class GameMenu {
         else { this.Say(k.Text + ": " + GameSettings.KeyName(key)) }
     }
 
-    string LabelOf(string action) {
+    public string LabelOf(string action) {
         string ids[] = GameSettings.ActionIds()
         string labels[] = GameSettings.ActionLabels()
         for (int i = 0; i < ids.length; i++) {
@@ -531,14 +548,14 @@ class GameMenu {
         return action
     }
 
-    undefined RefreshKeys() {
+    public undefined RefreshKeys() {
         foreach (k in this.keyRows) { k.Value = GameSettings.KeyName(this.settings.KeyOf(k.action)) }
     }
 
     // ---- Einstellungen ----
 
     // Eine Auswahl hat sich geändert: in die Einstellungen, und was sofort geht, sofort.
-    undefined Chosen(MenuChoice c) {
+    public undefined Chosen(MenuChoice c) {
         var s = this.settings
         string id = c.setting
         int i = c.SelectedIndex
@@ -593,29 +610,29 @@ class GameMenu {
     }
 
     // Eine Einstellung hat sich geändert: gleich in die Datei (auch wer danach über „Spiel beenden“ geht oder das Spiel abstürzt, behält sie).
-    undefined Changed() {
+    public undefined Changed() {
         this.changed = true
         string problem = this.settings.Save()
         if (problem == "") { this.changed = false } else { this.Say(problem) }
     }
 
     // Der Regler hat sich bewegt (die Lautstärke: nur gemerkt, es gibt noch keinen Ton).
-    undefined Slid(MenuSlider m) {
+    public undefined Slid(MenuSlider m) {
         if (m.setting == "volume") { this.settings.volume = Math.Round(m.Value)!int }
         this.Changed()
         this.Say(m.Label + ": " + m.ValueText(m.Value) + " %")
     }
 
-    static string[] Sizes() { return ["800x500", "960x600", "1280x720", "1280x800", "1600x900", "1600x1000", "1920x1080", "2560x1440"] }
-    static int[] Threads() { return [0, 1, 2, 4, 6, 8, 12, 16] }
-    static float[] Cameras() { return [0.75, 1.0, 1.25, 1.5] }
-    static float[] Smooths() { return [10.0, 6.0, 4.0, 2.5, 1.5] }
+    public static string[] Sizes() { return ["800x500", "960x600", "1280x720", "1280x800", "1600x900", "1600x1000", "1920x1080", "2560x1440"] }
+    public static int[] Threads() { return [0, 1, 2, 4, 6, 8, 12, 16] }
+    public static float[] Cameras() { return [0.75, 1.0, 1.25, 1.5] }
+    public static float[] Smooths() { return [10.0, 6.0, 4.0, 2.5, 1.5] }
 
     // "1280 × 800" -> "1280x800"
-    static string SizeOf(string label) { return label.Replace(" × ", "x") }
+    public static string SizeOf(string label) { return label.Replace(" × ", "x") }
 
     // die Leiste: Y/X auf QWERTZ, Z/X auf QWERTY (es zählen die Scancodes)
-    string HotbarKeys() {
+    public string HotbarKeys() {
         if (this.settings.layout == "en") { return "1 - 6, Z / X, Q" }
         return "1 - 6, Y / X, Q"
     }
@@ -623,7 +640,7 @@ class GameMenu {
     // ---- Aufbau ----
 
     // Das Root und alle Seiten (beim ersten Öffnen).
-    undefined Build() {
+    public undefined Build() {
         int w = this.screen.Width()
         int h = this.screen.Height()
         this.layer = new Framebuffer(w, h)
@@ -637,19 +654,19 @@ class GameMenu {
         this.ui.SetScale(Math.Clamp(h / 600.0, 1.0, 3.0), resize: false)
         this.ui.FocusFollowsPointer = true
         this.ui.OnCursor = func (int cursor) on this => { if (this.win != undefined) { this.win.Cursor = cursor } }
-        this.ui.onKeyPreview = func (int key, int mod) on this => { return this.Preview(key, mod) }
+        this.ui.OnKeyPreview = func (UI.Keys key, UI.KeyMods mod) on this => { return this.Preview(key!int, mod!int) }
         var look = MenuLook.Get()
-        var theme = this.ui.theme
-        theme.font = "rajdhani-medium"
-        theme.fontSize = 20
-        theme.text = new SolidBrush(HudStyle.Color(0xFFF2F4F8))
-        theme.scrollTrack = new SolidBrush(HudStyle.Color(0x18FFFFFF))
-        theme.scrollThumb = new SolidBrush(HudStyle.Color(0x60FFFFFF))
-        theme.scrollThumbHover = new SolidBrush(HudStyle.Color(0x90FFFFFF))
-        theme.transparency = false
+        var theme = this.ui.Theme
+        theme.Font = "rajdhani-medium"
+        theme.FontSize = 20
+        theme.Text = new SolidBrush(HudStyle.Color(0xFFF2F4F8))
+        theme.ScrollTrack = new SolidBrush(HudStyle.Color(0x18FFFFFF))
+        theme.ScrollThumb = new SolidBrush(HudStyle.Color(0x60FFFFFF))
+        theme.ScrollThumbHover = new SolidBrush(HudStyle.Color(0x90FFFFFF))
+        theme.Transparency = false
 
-        int lw = this.ui.width
-        int lh = this.ui.height
+        int lw = this.ui.Width
+        int lh = this.ui.Height
         int left = 56
         var title = new UI.Label("RUHRPOTT-RASER", left + 2, 34)
         title.Font = "rajdhani-bold"
@@ -730,14 +747,14 @@ class GameMenu {
         this.ui.Add(foot)
     }
 
-    MenuEntry Entry(UI.Panel panel, string text, string command, string note) {
+    public MenuEntry Entry(UI.Panel panel, string text, string command, string note) {
         var e = new MenuEntry(this, text, command)
         e.Note = note
         panel.Add(e)
         return e
     }
 
-    MenuChoice Choice(UI.Panel panel, string text, string setting, List<string> labels, defined int index, defined bool restart, string note) {
+    public MenuChoice Choice(UI.Panel panel, string text, string setting, List<string> labels, defined int index, defined bool restart, string note) {
         var c = new MenuChoice(this, text, setting, take labels, index)
         c.restart = restart
         c.Note = note
@@ -745,7 +762,7 @@ class GameMenu {
         return c
     }
 
-    MenuEntry Info(UI.Panel panel, string text, string value) {
+    public MenuEntry Info(UI.Panel panel, string text, string value) {
         var e = new MenuEntry(this, text, "")
         e.Value = value
         e.info = true
@@ -754,12 +771,12 @@ class GameMenu {
     }
 
     // Steht die Option auf der Kommandozeile, sagt der Hinweis das (sie gilt dann statt der Datei).
-    string Cli(string option, string note) {
+    public string Cli(string option, string note) {
         if (!this.settings.Overridden(option)) { return note }
         return note + " - jetzt von der Kommandozeile: --" + option + " " + this.settings.fromCli[option]
     }
 
-    undefined FillGraphics(UI.StackPanel p) {
+    public undefined FillGraphics(UI.StackPanel p) {
         var s = this.settings
         var sizes = new List<string>()
         int at = -1
@@ -809,7 +826,7 @@ class GameMenu {
         this.Choice(p, "Himmel", "sky", sky, si, false, this.Cli("no-sky", "Sonne, Mond, Wolken und Sterne - wirkt sofort"))
     }
 
-    undefined FillControls(UI.StackPanel p) {
+    public undefined FillControls(UI.StackPanel p) {
         var layouts = new List<string>()
         layouts.Add("Deutsch (QWERTZ)")
         layouts.Add("Englisch (QWERTY)")
@@ -837,7 +854,7 @@ class GameMenu {
         this.Info(p, "Menü", "Esc")
     }
 
-    undefined FillSound(UI.StackPanel p) {
+    public undefined FillSound(UI.StackPanel p) {
         var none = this.Info(p, "Ton", "noch keiner im Spiel")
         none.Enabled = false
         var vol = new MenuSlider(this, "Lautstärke", "volume", Math.Clamp(this.settings.volume, 0, 100) * 1.0)
@@ -846,7 +863,7 @@ class GameMenu {
         this.firsts.Add(vol)
     }
 
-    undefined FillGame(UI.StackPanel p) {
+    public undefined FillGame(UI.StackPanel p) {
         var cams = new List<string>()
         defined int ci = 1
         float c[] = GameMenu.Cameras()
@@ -875,7 +892,7 @@ class GameMenu {
 
     // ---- Seiten ----
 
-    undefined Show(string page) {
+    public undefined Show(string page) {
         this.StopCapture()
         this.page = page
         this.mainCard.Visible = page == "haupt"
@@ -892,16 +909,16 @@ class GameMenu {
         this.shownFocus = undefined
     }
 
-    undefined ShowTab() {
+    public undefined ShowTab() {
         for (int i = 0; i < this.bodies.Count; i++) {
             this.bodies[i].Visible = i == this.tab
             this.tabs[i].selected = i == this.tab
         }
-        this.scroller.vbar.Set(0)
+        this.scroller.Vbar.Set(0)
         this.ui.SetFocus(this.firsts[this.tab])
     }
 
-    undefined FillServer() {
+    public undefined FillServer() {
         var s = this.net.session
         string values[] = [this.options.Get("server", "-"), s.user, s.status, "nein", "" + s.names.Count, Math.Round(s.rate) + " je s"]
         if (s.Online) { values[3] = "ja" }
@@ -911,7 +928,7 @@ class GameMenu {
     // ---- Zeichnen ----
 
     // Das letzte Spielbild weich und dunkel hinter das Menü (offline, beim Öffnen).
-    undefined TakeBackdrop() {
+    public undefined TakeBackdrop() {
         int w = this.screen.Width()
         int h = this.screen.Height()
         var r = this.backdropPen
@@ -922,7 +939,7 @@ class GameMenu {
 
     // Je Bild (nach dem HUD). Zu: nichts. Offen: das Root zeichnet, was sich geändert hat, in die Ebene; offline wird das Bild nur dann neu
     // zusammengesetzt (sonst bleibt es stehen), online jedes Bild über die laufende Welt.
-    undefined Draw() {
+    public undefined Draw() {
         if (!this.open) { return }
         this.UpdateHint()
         bool painted = this.ui.Update()
@@ -939,8 +956,8 @@ class GameMenu {
     }
 
     // Der Hinweis unten in den Optionen: der des Eintrags mit Fokus (eine Meldung bleibt, bis der Fokus wechselt).
-    undefined UpdateHint() {
-        any f = this.ui.focusElement
+    public undefined UpdateHint() {
+        any f = this.ui.FocusedElement
         if (f == this.shownFocus) { return }
         this.shownFocus = f
         this.message = ""
@@ -954,7 +971,7 @@ class GameMenu {
 
     // --menu-shot bild.png: das offene Menü über dem Bild des Spiels in ein PNG (--menu-keys: Tasten vorher, mit Komma: down, up, left, right,
     // enter, esc, tab oder ein Buchstabe; --menu-save 1 speichert danach). --menu-bench n: misst, was das geschlossene Menü je Bild kostet.
-    static undefined Shot(Options options, Framebuffer fb, GameSettings settings, WorldView view, Atmosphere atmosphere, Scene scene, Chase chase) {
+    public static undefined Shot(Options options, Framebuffer fb, GameSettings settings, WorldView view, Atmosphere atmosphere, Scene scene, Chase chase) {
         string file = options.Get("menu-shot", "")
         if (file == "") { return }
         // gespeichert wird nur mit --menu-save 1 (sonst ändert ein Bild die Einstellungen des Spielers)
@@ -1000,11 +1017,11 @@ class GameMenu {
         menu.Close()
     }
 
-    static defined int CodeOf(string name) {
-        if (name == "down") { return UI.Keys.Down() }
-        if (name == "up") { return UI.Keys.Up() }
-        if (name == "left") { return UI.Keys.Left() }
-        if (name == "right") { return UI.Keys.Right() }
+    public static defined int CodeOf(string name) {
+        if (name == "down") { return UI.Keys.Down!int }
+        if (name == "up") { return UI.Keys.Up!int }
+        if (name == "left") { return UI.Keys.Left!int }
+        if (name == "right") { return UI.Keys.Right!int }
         if (name == "enter") { return 13 }
         if (name == "esc") { return 27 }
         if (name == "tab") { return 9 }

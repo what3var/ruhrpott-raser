@@ -14,53 +14,53 @@
 namespace Raser {
     // Die Nummern des Protokolls.
     class Protocol {
-        static readonly defined int Version = 6       // 3: Delta-Snapshots (debt) bzw. die Brücke im eigenen Zustand (bridges); 4: beides; 5: das Drehen des eigenen Fahrzeugs (SelfState); 6: Tunnel (EntityType.Underground)
-        static readonly defined int MaxClientFrame = 1024        // Bytes je Rahmen vom Client
-        static readonly defined int MaxServerFrame = 65535       // Bytes je Rahmen vom Server
-        static readonly defined int MaxText = 200                // Zeichen je Chatzeile oder Befehl
-        static readonly defined int MaxField = 512               // Bytes je Textfeld (UTF-8)
-        static readonly defined int MaxPlayers = 256             // Spieler je Snapshot (v1)
-        static readonly defined int MaxEntities = 1024           // Entitäten je Snapshot
-        static readonly defined int MaxInputs = 8                // Eingaben je Input-Nachricht
-        static readonly defined int MaxContainers = 64           // Behälter je InvSet
-        static readonly defined int SnapshotEvery = 2            // ein Snapshot je so viele Takte (30 Hz / 2 = 15 Hz)
+        public static readonly defined int Version = 6       // 3: Delta-Snapshots (debt) bzw. die Brücke im eigenen Zustand (bridges); 4: beides; 5: das Drehen des eigenen Fahrzeugs (SelfState); 6: Tunnel (EntityType.Underground)
+        public static readonly defined int MaxClientFrame = 1024        // Bytes je Rahmen vom Client
+        public static readonly defined int MaxServerFrame = 65535       // Bytes je Rahmen vom Server
+        public static readonly defined int MaxText = 200                // Zeichen je Chatzeile oder Befehl
+        public static readonly defined int MaxField = 512               // Bytes je Textfeld (UTF-8)
+        public static readonly defined int MaxPlayers = 256             // Spieler je Snapshot (v1)
+        public static readonly defined int MaxEntities = 1024           // Entitäten je Snapshot
+        public static readonly defined int MaxInputs = 8                // Eingaben je Input-Nachricht
+        public static readonly defined int MaxContainers = 64           // Behälter je InvSet
+        public static readonly defined int SnapshotEvery = 2            // ein Snapshot je so viele Takte (30 Hz / 2 = 15 Hz)
 
         // Client -> Server
-        static readonly defined int Hello = 1
-        static readonly defined int State = 2                    // (nur v1; ein v2-Server wirft hinaus)
-        static readonly defined int Chat = 3
-        static readonly defined int Command = 4
-        static readonly defined int Bye = 5
-        static readonly defined int Input = 6
-        static readonly defined int InvOp = 7
+        public static readonly defined int Hello = 1
+        public static readonly defined int State = 2                    // (nur v1; ein v2-Server wirft hinaus)
+        public static readonly defined int Chat = 3
+        public static readonly defined int Command = 4
+        public static readonly defined int Bye = 5
+        public static readonly defined int Input = 6
+        public static readonly defined int InvOp = 7
         // Server -> Client
-        static readonly defined int Welcome = 10
-        static readonly defined int Reject = 11
-        static readonly defined int Snapshot = 12
-        static readonly defined int Join = 13
-        static readonly defined int Leave = 14
-        static readonly defined int Said = 15
-        static readonly defined int Weather = 16
-        static readonly defined int Teleport = 17
-        static readonly defined int Kick = 18
-        static readonly defined int InvSet = 20
-        static readonly defined int Event = 22
+        public static readonly defined int Welcome = 10
+        public static readonly defined int Reject = 11
+        public static readonly defined int Snapshot = 12
+        public static readonly defined int Join = 13
+        public static readonly defined int Leave = 14
+        public static readonly defined int Said = 15
+        public static readonly defined int Weather = 16
+        public static readonly defined int Teleport = 17
+        public static readonly defined int Kick = 18
+        public static readonly defined int InvSet = 20
+        public static readonly defined int Event = 22
 
         // Arten einer Chatzeile (Said)
-        static readonly defined int FromPlayer = 0
-        static readonly defined int FromSystem = 1
-        static readonly defined int Answer = 2
-        static readonly defined int Error = 3
+        public static readonly defined int FromPlayer = 0
+        public static readonly defined int FromSystem = 1
+        public static readonly defined int Answer = 2
+        public static readonly defined int Error = 3
 
         // Ereignisse (Event)
-        static readonly defined int KnockedDown = 1              // id: der Spieler, other: wer ihn umgehauen hat (0: niemand)
+        public static readonly defined int KnockedDown = 1              // id: der Spieler, other: wer ihn umgehauen hat (0: niemand)
 
         // Operationen am Inventar über Raser.InvOp hinaus (InvOp.kind; sonst Raser.InvOp: Move, Swap, Drop, PickUp, Use, Buy, Fill, Refuel)
-        static readonly defined int OpOpen = 5                   // drop: den Rucksack am Boden öffnen
-        static readonly defined int OpClose = 6                  // den geöffneten schließen
+        public static readonly defined int OpOpen = 5                   // drop: den Rucksack am Boden öffnen
+        public static readonly defined int OpClose = 6                  // den geöffneten schließen
 
         // Fahrzeugarten: 0 zu Fuß, dann wie Raser.Vehicle.kind.
-        static defined int KindOf(string vehicle, defined bool onFoot) {
+        public static defined int KindOf(string vehicle, defined bool onFoot) {
             if (onFoot) { return 0 }
             if (vehicle == "auto") { return 1 }
             if (vehicle == "transporter") { return 2 }
@@ -70,7 +70,7 @@ namespace Raser {
         }
 
         // Der Name der Fahrzeugart ("" zu Fuß).
-        static string VehicleOf(defined int kind) {
+        public static string VehicleOf(defined int kind) {
             if (kind == 1) { return "auto" }
             if (kind == 2) { return "transporter" }
             if (kind == 3) { return "motorrad" }
@@ -81,35 +81,35 @@ namespace Raser {
 
     // Die Arten der Entitäten im Snapshot.
     class EntityType {
-        static readonly defined int Player = 1          // ein Spieler (zu Fuß; im Fahrzeug Bit InVehicle, a = Fahrzeug)
-        static readonly defined int Vehicle = 2         // ein Fahrzeug der Spieler (auch geparkt): variant = Art (KindOf), a = Fahrer, b = Schräglage (1/10 Grad)
-        static readonly defined int NpcCar = 3          // ein Auto des Verkehrs: variant = Art/Farbe, bits = Zustand
-        static readonly defined int Pedestrian = 4      // ein Fußgänger: variant = Aussehen, bits = Zustand (steht, liegt)
-        static readonly defined int Item = 5            // ein Gegenstand am Boden: variant = Art (Raser.Items), a = Anzahl, b = data (Rucksack: sein Behälter)
-        static readonly defined int Last = 5
+        public static readonly defined int Player = 1          // ein Spieler (zu Fuß; im Fahrzeug Bit InVehicle, a = Fahrzeug)
+        public static readonly defined int Vehicle = 2         // ein Fahrzeug der Spieler (auch geparkt): variant = Art (KindOf), a = Fahrer, b = Schräglage (1/10 Grad)
+        public static readonly defined int NpcCar = 3          // ein Auto des Verkehrs: variant = Art/Farbe, bits = Zustand
+        public static readonly defined int Pedestrian = 4      // ein Fußgänger: variant = Aussehen, bits = Zustand (steht, liegt)
+        public static readonly defined int Item = 5            // ein Gegenstand am Boden: variant = Art (Raser.Items), a = Anzahl, b = data (Rucksack: sein Behälter)
+        public static readonly defined int Last = 5
 
         // Zustandsbits (bits)
-        static readonly defined int InVehicle = 1       // Spieler: sitzt in einem Fahrzeug
-        static readonly defined int Sliding = 2         // Fahrzeug: rutscht
-        static readonly defined int Lying = 4           // Spieler/Fußgänger: liegt (umgehauen)
-        static readonly defined int Standing = 8        // NPC: steht (wartet)
-        static readonly defined int OnBridge = 16       // Spieler/Fahrzeug: auf einer Brücke (welche: die höchste dort, Raser.Obstacles.DeckUnder)
-        static readonly defined int Lamp = 16           // Spieler: die Taschenlampe leuchtet
-        static readonly defined int Underground = 32    // Spieler/Fahrzeug (mit OnBridge): in einem Tunnel bzw. einer Tiefgarage (welcher: der tiefste dort, Raser.Obstacles.DeckBelow)
+        public static readonly defined int InVehicle = 1       // Spieler: sitzt in einem Fahrzeug
+        public static readonly defined int Sliding = 2         // Fahrzeug: rutscht
+        public static readonly defined int Lying = 4           // Spieler/Fußgänger: liegt (umgehauen)
+        public static readonly defined int Standing = 8        // NPC: steht (wartet)
+        public static readonly defined int OnBridge = 16       // Spieler/Fahrzeug: auf einer Brücke (welche: die höchste dort, Raser.Obstacles.DeckUnder)
+        public static readonly defined int Lamp = 16           // Spieler: die Taschenlampe leuchtet
+        public static readonly defined int Underground = 32    // Spieler/Fahrzeug (mit OnBridge): in einem Tunnel bzw. einer Tiefgarage (welcher: der tiefste dort, Raser.Obstacles.DeckBelow)
     }
 
     // Eine Entität im Snapshot: ID, Art, Variante, Zustandsbits, Lage, Richtung, Tempo und zwei Zahlen je nach Art.
     class Entity {
-        defined int id
-        defined int type
-        defined int variant
-        defined int bits
-        defined float east
-        defined float north
-        defined float heading
-        defined float speed
-        defined int a
-        defined int b
+        public defined int id
+        public defined int type
+        public defined int variant
+        public defined int bits
+        public defined float east
+        public defined float north
+        public defined float heading
+        public defined float speed
+        public defined int a
+        public defined int b
 
         construct(defined int id, defined int type) {
             this.id = id
@@ -125,7 +125,7 @@ namespace Raser {
         }
 
         // Ein Fahrzeug der Welt als Entität.
-        static Raser.Entity OfVehicle(Raser.SimVehicle v) {
+        public static Raser.Entity OfVehicle(Raser.SimVehicle v) {
             var e = new Raser.Entity(v.id, Raser.EntityType.Vehicle)
             var b = v.body
             e.variant = Raser.Protocol.KindOf(b.kind, false)
@@ -140,7 +140,7 @@ namespace Raser {
             return e
         }
 
-        Raser.Entity Clone() {
+        public Raser.Entity Clone() {
             var e = new Raser.Entity(this.id, this.type)
             e.variant = this.variant
             e.bits = this.bits
@@ -154,7 +154,7 @@ namespace Raser {
         }
 
         // Ein Fingerabdruck dessen, was über die Leitung geht (quantisiert): gleich = der Client hat es schon.
-        defined int Hash() {
+        public defined int Hash() {
             int h = Raser.Fnv.AddInt(-3750763034362895579, this.type)
             h = Raser.Fnv.AddInt(h, this.variant)
             h = Raser.Fnv.AddInt(h, this.bits)
@@ -174,48 +174,48 @@ namespace Raser {
 
     // Eine Nachricht des Protokolls. Welche Felder gelten, hängt von der Art ab (Raser.Wire).
     class Packet {
-        defined int type
-        defined int id                  // Spieler-ID (global, Raser.IdAllocator); Event: um wen es geht
-        defined int other               // Event: der Verursacher
-        defined int seq                 // Folgenummer (State, Input: die erste; InvOp; InvSet: die zuletzt geprüfte Operation)
-        defined int version             // Protokollversion (Hello)
-        defined int region              // Region (Welcome, Snapshot)
-        defined int tileX               // Kachel (Raser.TileKey)
-        defined int tileY
-        defined float east              // m, UTM 32
-        defined float north
-        defined float heading           // Grad
-        defined float speed             // m/s
-        defined int kind                // Fahrzeugart (Hello, State) bzw. Art der Chatzeile (Said) bzw. des Ereignisses (Event)
-        defined int time                // Serverzeit (ms seit 1970)
-        defined int tick                // Takt des Servers (Welcome, Snapshot)
-        defined int rate                // Takte je s (Welcome)
-        defined int ack                 // Snapshot: die zuletzt gerechnete Eingabe; InvOp: die letzte Eingabe des Clients davor
-        defined bool admin
-        defined bool ok                 // InvSet: die Operation seq ist angenommen
-        defined int cash                // InvSet, Snapshot: das Bargeld des Spielers (Cent)
-        defined bool lamp               // InvSet: die Taschenlampe ist an
-        string text                     // Token, Chat, Befehl, Grund, Wetter
-        string name                     // Name, Absender, Client-Version
-        defined int year
-        defined int day                 // Tag im Jahr (1 .. 365)
-        defined int seconds             // Uhrzeit (s am Tag)
-        defined float scale             // Zeitraffer (Spielsekunden je Sekunde)
-        List<Raser.Packet> players      // Snapshot v1: die Spieler in der Nähe
-        List<Raser.Controls> controls   // Input: die Eingaben ab seq (fortlaufend)
-        Raser.Pawn self                 // Snapshot: der eigene Spieler (undefined: noch keiner)
-        Raser.Vehicle selfVehicle       // ... und sein Fahrzeug (undefined: zu Fuß)
-        List<Raser.Entity> entities     // Snapshot: neue und geänderte Entitäten in der Nähe
-        List<int> gone                  // Snapshot: Entitäten, die der Client vergessen soll (gegen die Grundlage)
-        defined int baseTick            // Snapshot: die Grundlage des Deltas (ein vom Client bestätigter Takt; 0: keine)
-        Raser.SnapState baseState       // Snapshot, Server: der Stand der Grundlage (Verweis; undefined: alles ganz)
-        List<Raser.EntityQ> quant       // Snapshot, Server: die Entitäten quantisiert (leer: aus entities)
-        Raser.SelfState rawSelf         // Snapshot, gelesen: der eigene Zustand (ganz oder als Delta)
-        List<Raser.EntityQ> news        // Snapshot, gelesen: neue Entitäten
-        List<Raser.EntityQ> changes     // Snapshot, gelesen: geänderte (Felder nach mask, Lagen als Differenz)
-        Raser.InvOp op                  // InvOp
-        defined int invIds[]            // InvSet: Taschen, Hände, Rücken, Handy, Maus, geöffnet, geöffnet am Boden
-        List<Raser.Container> containers // InvSet: die Behälter, an die der Spieler kommt
+        public defined int type
+        public defined int id                  // Spieler-ID (global, Raser.IdAllocator); Event: um wen es geht
+        public defined int other               // Event: der Verursacher
+        public defined int seq                 // Folgenummer (State, Input: die erste; InvOp; InvSet: die zuletzt geprüfte Operation)
+        public defined int version             // Protokollversion (Hello)
+        public defined int region              // Region (Welcome, Snapshot)
+        public defined int tileX               // Kachel (Raser.TileKey)
+        public defined int tileY
+        public defined float east              // m, UTM 32
+        public defined float north
+        public defined float heading           // Grad
+        public defined float speed             // m/s
+        public defined int kind                // Fahrzeugart (Hello, State) bzw. Art der Chatzeile (Said) bzw. des Ereignisses (Event)
+        public defined int time                // Serverzeit (ms seit 1970)
+        public defined int tick                // Takt des Servers (Welcome, Snapshot)
+        public defined int rate                // Takte je s (Welcome)
+        public defined int ack                 // Snapshot: die zuletzt gerechnete Eingabe; InvOp: die letzte Eingabe des Clients davor
+        public defined bool admin
+        public defined bool ok                 // InvSet: die Operation seq ist angenommen
+        public defined int cash                // InvSet, Snapshot: das Bargeld des Spielers (Cent)
+        public defined bool lamp               // InvSet: die Taschenlampe ist an
+        public string text                     // Token, Chat, Befehl, Grund, Wetter
+        public string name                     // Name, Absender, Client-Version
+        public defined int year
+        public defined int day                 // Tag im Jahr (1 .. 365)
+        public defined int seconds             // Uhrzeit (s am Tag)
+        public defined float scale             // Zeitraffer (Spielsekunden je Sekunde)
+        public List<Raser.Packet> players      // Snapshot v1: die Spieler in der Nähe
+        public List<Raser.Controls> controls   // Input: die Eingaben ab seq (fortlaufend)
+        public Raser.Pawn self                 // Snapshot: der eigene Spieler (undefined: noch keiner)
+        public Raser.Vehicle selfVehicle       // ... und sein Fahrzeug (undefined: zu Fuß)
+        public List<Raser.Entity> entities     // Snapshot: neue und geänderte Entitäten in der Nähe
+        public List<int> gone                  // Snapshot: Entitäten, die der Client vergessen soll (gegen die Grundlage)
+        public defined int baseTick            // Snapshot: die Grundlage des Deltas (ein vom Client bestätigter Takt; 0: keine)
+        public Raser.SnapState baseState       // Snapshot, Server: der Stand der Grundlage (Verweis; undefined: alles ganz)
+        public List<Raser.EntityQ> quant       // Snapshot, Server: die Entitäten quantisiert (leer: aus entities)
+        public Raser.SelfState rawSelf         // Snapshot, gelesen: der eigene Zustand (ganz oder als Delta)
+        public List<Raser.EntityQ> news        // Snapshot, gelesen: neue Entitäten
+        public List<Raser.EntityQ> changes     // Snapshot, gelesen: geänderte (Felder nach mask, Lagen als Differenz)
+        public Raser.InvOp op                  // InvOp
+        public defined int invIds[]            // InvSet: Taschen, Hände, Rücken, Handy, Maus, geöffnet, geöffnet am Boden
+        public List<Raser.Container> containers // InvSet: die Behälter, an die der Spieler kommt
 
         construct(defined int type) {
             this.type = type
@@ -265,7 +265,7 @@ namespace Raser {
 
         // Die Anmeldung: Token, Name und Client-Version (im Feld name als "name|version"), die gewünschte Fahrzeugart (0 zu Fuß) und der
         // gewünschte Startpunkt (der Server prüft beides).
-        static Raser.Packet Hello(string token, string user, string client, defined int kind = 1, defined float east = 0.0, defined float north = 0.0) {
+        public static Raser.Packet Hello(string token, string user, string client, defined int kind = 1, defined float east = 0.0, defined float north = 0.0) {
             var p = new Raser.Packet(Raser.Protocol.Hello)
             p.version = Raser.Protocol.Version
             p.text = token
@@ -278,7 +278,7 @@ namespace Raser {
         }
 
         // Eine Lage (State v1; für Snapshots v1 je Spieler dasselbe mit id).
-        static Raser.Packet Moved(defined int seq, defined float east, defined float north, defined float heading, defined float speed, defined int kind) {
+        public static Raser.Packet Moved(defined int seq, defined float east, defined float north, defined float heading, defined float speed, defined int kind) {
             var p = new Raser.Packet(Raser.Protocol.State)
             p.seq = seq
             p.east = east
@@ -292,14 +292,14 @@ namespace Raser {
             return p
         }
 
-        static Raser.Packet Line(defined int type, string text) {
+        public static Raser.Packet Line(defined int type, string text) {
             var p = new Raser.Packet(type)
             p.text = text
             return p
         }
 
         // Eine Chatzeile vom Server (Said): Absender, Text, Art.
-        static Raser.Packet Said(string sender, string text, defined int kind) {
+        public static Raser.Packet Said(string sender, string text, defined int kind) {
             var p = new Raser.Packet(Raser.Protocol.Said)
             p.name = sender
             p.text = text
@@ -308,7 +308,7 @@ namespace Raser {
         }
 
         // Der eigene Spieler für den Snapshot (Kopien: bitgenau, was der Server gerechnet hat); car: sein Fahrzeug (undefined: zu Fuß).
-        undefined SetSelf(Raser.Pawn pawn, Raser.Vehicle car) {
+        public undefined SetSelf(Raser.Pawn pawn, Raser.Vehicle car) {
             var self = new Raser.Pawn(pawn.id)
             self.vehicle = pawn.vehicle
             self.useHeld = pawn.useHeld
@@ -323,7 +323,7 @@ namespace Raser {
         }
 
         // Eingaben ab der ersten (fortlaufend).
-        static Raser.Packet Inputs(List<Raser.Controls> list) {
+        public static Raser.Packet Inputs(List<Raser.Controls> list) {
             var p = new Raser.Packet(Raser.Protocol.Input)
             foreach (c in list) { p.controls.Add(c.Clone()) }
             if (list.Count > 0) { p.seq = list[0].seq }
@@ -332,7 +332,7 @@ namespace Raser {
 
         // Eine Operation am Inventar mit Folgenummer; after: die letzte Eingabe davor (der Server rechnet die Operation erst nach ihr - so
         // gilt sie dort, wo der Client stand, z. B. gleich nach dem Aussteigen).
-        static Raser.Packet Op(defined int seq, Raser.InvOp op, defined int after = 0) {
+        public static Raser.Packet Op(defined int seq, Raser.InvOp op, defined int after = 0) {
             var p = new Raser.Packet(Raser.Protocol.InvOp)
             p.seq = seq
             p.ack = after
@@ -346,7 +346,7 @@ namespace Raser {
     // Kodieren und Dekodieren der Nachrichten.
     class Wire {
         // Die Nachricht ohne Rahmen.
-        static byte[] Encode(Raser.Packet p) {
+        public static byte[] Encode(Raser.Packet p) {
             var w = new Raser.ByteWriter(64)
             w.Byte(p.type)
             int t = p.type
@@ -427,7 +427,7 @@ namespace Raser {
         }
 
         // Die Nachricht mit Rahmen (2 Byte Länge), so wie sie auf die Leitung geht.
-        static byte[] Frame(Raser.Packet p) {
+        public static byte[] Frame(Raser.Packet p) {
             byte body[] = Raser.Wire.Encode(p)
             if (body.length > Raser.Protocol.MaxServerFrame) { throw new Raser.ProtocolException("Die Nachricht ist zu lang (" + body.length + " Bytes).") }
             byte frame[] = new byte[body.length + 2]
@@ -439,7 +439,7 @@ namespace Raser {
 
         // Die Nachricht aus ihren Bytes (ohne Rahmen); Raser.ProtocolException, wenn sie nicht passt (unbekannte Art, zu kurz, zu lang, Unsinn in
         // den Feldern).
-        static Raser.Packet Decode(byte data[]) {
+        public static Raser.Packet Decode(byte data[]) {
             if (data.length == 0) { throw new Raser.ProtocolException("Eine leere Nachricht.") }
             var r = new Raser.ByteReader(data)
             Raser.Packet p = undefined
@@ -530,14 +530,14 @@ namespace Raser {
                     throw new Raser.ProtocolException("Unbekannte Art " + t + ".")
                 }
             } catch (Raser.DataException e) {
-                throw new Raser.ProtocolException("Die Nachricht ist zu kurz: " + e.message)
+                throw new Raser.ProtocolException("Die Nachricht ist zu kurz: " + e.Message)
             }
             if (!r.AtEnd) { throw new Raser.ProtocolException("Nach der Nachricht stehen noch " + (data.length - r.position) + " Bytes.") }
             return p
         }
 
         // Eine Eingabe: Gas, Bremse (je 1 Byte), Lenkung, Gehen, Drehen (ZigZag), Flags.
-        static undefined WriteControls(Raser.ByteWriter w, Raser.Controls c) {
+        public static undefined WriteControls(Raser.ByteWriter w, Raser.Controls c) {
             if (!c.Valid()) { throw new Raser.ProtocolException("Eine Eingabe außerhalb der Grenzen.") }
             w.Byte(c.throttle)
             w.Byte(c.brake)
@@ -547,7 +547,7 @@ namespace Raser {
             w.Byte(c.flags)
         }
 
-        static Raser.Controls ReadControls(Raser.ByteReader r, defined int seq) {
+        public static Raser.Controls ReadControls(Raser.ByteReader r, defined int seq) {
             var c = new Raser.Controls(seq)
             c.throttle = r.Byte()
             c.brake = r.Byte()
@@ -561,7 +561,7 @@ namespace Raser {
 
         // Snapshot v3: Takt, Zeit, Region, die letzte gerechnete Eingabe, Bargeld, die Grundlage; der eigene Zustand (bitgenau, als Delta); die
         // Entitäten als Delta (Raser.Delta).
-        static undefined WriteSnapshot(Raser.ByteWriter w, Raser.Packet p) {
+        public static undefined WriteSnapshot(Raser.ByteWriter w, Raser.Packet p) {
             w.Varint(p.tick)
             w.Varint(p.time)
             w.Varint(p.region)
@@ -585,7 +585,7 @@ namespace Raser {
             Raser.Delta.WriteEntities(w, list, baseEntities)
         }
 
-        static undefined ReadSnapshot(Raser.ByteReader r, Raser.Packet p) {
+        public static undefined ReadSnapshot(Raser.ByteReader r, Raser.Packet p) {
             p.tick = r.Varint()
             p.time = r.Varint()
             p.region = r.Varint()
@@ -596,21 +596,21 @@ namespace Raser {
             Raser.Delta.ReadEntities(r, p)
         }
 
-        static defined int Flag(defined bool b) {
+        public static defined int Flag(defined bool b) {
             if (b) { return 1 }
             return 0
         }
 
-        static defined int Cm(defined float meters) { return Math.Round(meters * 100.0)!int }
+        public static defined int Cm(defined float meters) { return Math.Round(meters * 100.0)!int }
 
         // Grad als 1/100 Grad in 0 .. 35999.
-        static defined int Angle(defined float degrees) {
+        public static defined int Angle(defined float degrees) {
             int a = Math.Round(degrees * 100.0)!int % 36000
             if (a < 0) { a = a + 36000 }
             return a
         }
 
-        static defined float Degrees(defined int angle) {
+        public static defined float Degrees(defined int angle) {
             if (angle >= 36000) { throw new Raser.ProtocolException("Eine Richtung außerhalb des Kreises (" + angle + ").") }
             float d = angle / 100.0
             if (d > 180.0) { d = d - 360.0 }
@@ -618,7 +618,7 @@ namespace Raser {
         }
 
         // Kachel, Lage, Richtung, Tempo, Fahrzeugart.
-        static undefined Place(Raser.ByteWriter w, Raser.Packet p) {
+        public static undefined Place(Raser.ByteWriter w, Raser.Packet p) {
             w.SignedVarint(p.tileX)
             w.SignedVarint(p.tileY)
             w.SignedVarint(Raser.Wire.Cm(p.east))
@@ -628,7 +628,7 @@ namespace Raser {
             w.Byte(p.kind)
         }
 
-        static undefined ReadPlace(Raser.ByteReader r, Raser.Packet p) {
+        public static undefined ReadPlace(Raser.ByteReader r, Raser.Packet p) {
             p.tileX = r.SignedVarint()
             p.tileY = r.SignedVarint()
             p.east = r.SignedVarint() / 100.0
@@ -640,7 +640,7 @@ namespace Raser {
         }
 
         // Ein Text als Länge + UTF-8.
-        static undefined Text(Raser.ByteWriter w, string s) {
+        public static undefined Text(Raser.ByteWriter w, string s) {
             if (s == undefined) { s = "" }
             byte b[] = IO.Utf8.GetBytes(s)
             if (b.length > Raser.Protocol.MaxField) { throw new Raser.ProtocolException("Ein Text ist zu lang (" + b.length + " Bytes).") }
@@ -648,7 +648,7 @@ namespace Raser {
             w.Bytes(b)
         }
 
-        static string ReadText(Raser.ByteReader r) {
+        public static string ReadText(Raser.ByteReader r) {
             int n = r.Varint()
             if (n > Raser.Protocol.MaxField) { throw new Raser.ProtocolException("Ein Text ist zu lang (" + n + " Bytes).") }
             r.Need(n)
@@ -660,9 +660,9 @@ namespace Raser {
 
     // Schneidet die Rahmen aus dem, was von der Leitung kommt.
     class FrameReader {
-        byte data[]
-        defined int count
-        defined int max
+        public byte data[]
+        public defined int count
+        public defined int max
 
         // max: so viele Bytes darf eine Nachricht haben (sonst Raser.ProtocolException).
         construct(defined int max) {
@@ -672,16 +672,16 @@ namespace Raser {
         }
 
         // So viele Bytes passen noch hinein.
-        defined int Room { get { return this.data.length - this.count } }
+        public defined int Room { get { return this.data.length - this.count } }
 
-        undefined Feed(byte buffer[], defined int offset, defined int n) {
+        public undefined Feed(byte buffer[], defined int offset, defined int n) {
             if (n > this.Room) { throw new Raser.ProtocolException("Zu viele Bytes auf einmal.") }
             buffer.CopyTo(this.data, this.count, offset, n)
             this.count = this.count + n
         }
 
         // Die nächste ganze Nachricht (ohne Rahmen), undefined, solange keine vollständig ist.
-        byte[] Next() {
+        public byte[] Next() {
             if (this.count < 2) { return undefined }
             int n = this.data[0] | (this.data[1] << 8)
             if (n == 0 || n > this.max) { throw new Raser.ProtocolException("Ein Rahmen mit " + n + " Bytes (erlaubt: 1 bis " + this.max + ").") }

@@ -3,10 +3,10 @@
 #import "raser.core"
 
 class MeshTests {
-    static Raser.Chunk Empty() { return new Raser.Chunk(new Raser.ChunkKey(0, 0, 0)) }
+    public static Raser.Chunk Empty() { return new Raser.Chunk(new Raser.ChunkKey(0, 0, 0)) }
 
     [Test "Ein Voxel: sechs Flächen"]
-    undefined One() {
+    public undefined One() {
         var c = MeshTests.Empty()
         c.Set(5, 5, 5, Raser.Material.Brick!int, Raser.Palette.Brick)
         var mesh = new Raser.Mesher(c).Build()
@@ -15,7 +15,7 @@ class MeshTests {
     }
 
     [Test "Greedy: ein Quader aus gleichen Voxeln hat sechs Flächen"]
-    undefined Box() {
+    public undefined Box() {
         var c = MeshTests.Empty()
         c.Fill(2, 3, 4, 9, 6, 8, Raser.Material.Concrete!int, Raser.Palette.Concrete)
         var mesh = new Raser.Mesher(c).Build()
@@ -32,7 +32,7 @@ class MeshTests {
     }
 
     [Test "Zwei Farben bleiben getrennt"]
-    undefined Colors() {
+    public undefined Colors() {
         var c = MeshTests.Empty()
         c.Set(0, 0, 0, Raser.Material.Brick!int, Raser.Palette.Brick)
         c.Set(1, 0, 0, Raser.Material.Brick!int, Raser.Palette.BrickDark)
@@ -42,7 +42,7 @@ class MeshTests {
     }
 
     [Test "Höhen-Schnitt: schräge Oberseite, Trapez-Seiten"]
-    undefined Sloped() {
+    public undefined Sloped() {
         var c = MeshTests.Empty()
         c.Set(5, 5, 5, Raser.Material.Grass!int, Raser.Palette.Grass, Raser.Shape.Make(1, 2, 3, 4))
         var mesh = new Raser.Mesher(c).Build()
@@ -66,7 +66,7 @@ class MeshTests {
     }
 
     [Test "Gleiche Schnitte werden zu einer Fläche, verdeckte Seiten fallen weg"]
-    undefined MergedSlopes() {
+    public undefined MergedSlopes() {
         var c = MeshTests.Empty()
         c.Fill(0, 0, 0, 9, 9, 4, Raser.Material.Soil!int, Raser.Palette.Soil)
         // eine flach geschnittene Schicht (alle Ecken auf 2/4) über 10 x 10 Voxeln
@@ -90,7 +90,7 @@ class MeshTests {
     }
 
     [Test "Ohne Gelände: nur was darauf steht, im Boden verdeckt"]
-    undefined SkipTerrain() {
+    public undefined SkipTerrain() {
         var c = MeshTests.Empty()
         c.Fill(0, 0, 0, 9, 9, 4, Raser.Material.Soil!int, Raser.Palette.Soil)
         c.Set(0, 0, 5, Raser.Material.Grass!int, Raser.Palette.Grass, Raser.Shape.Make(1, 2, 2, 1))
@@ -103,7 +103,7 @@ class MeshTests {
     }
 
     [Test "Bit-Zeilen in 64, 32 und 16 Bit: dasselbe Netz"]
-    undefined WordWidths() {
+    public undefined WordWidths() {
         var c = MeshTests.Empty()
         // gemischt: Gelände mit Schnitten, eine Wand mit Glas, Wasser, Lücken über die Wortgrenzen (x 15/16, 31/32, 47/48) und den Rand
         c.Fill(0, 0, 0, 63, 63, 3, Raser.Material.Soil!int, Raser.Palette.Soil)
@@ -128,7 +128,7 @@ class MeshTests {
     }
 
     [Test "Grundriss-Form: ein diagonales Voxel hat oben, unten, zwei Seiten und die Schräge"]
-    undefined PlanVoxel() {
+    public undefined PlanVoxel() {
         var c = MeshTests.Empty()
         c.Set(10, 10, 10, Raser.Material.Brick!int, Raser.Palette.Brick)
         c.SetPlan(10, 10, 10, Raser.Plan.Diagonal(1, 0, 0))       // das Dreieck unter der Diagonale (0,0) - (1,1)
@@ -150,7 +150,7 @@ class MeshTests {
     }
 
     [Test "Schnitt in der Ansicht (Bogen): zwei Stirnflächen, die Schräge und die Ränder; gleiche Nachbarn entlang der Achse verdecken die Stirn"]
-    undefined ElevationVoxel() {
+    public undefined ElevationVoxel() {
         var c = MeshTests.Empty()
         c.Set(10, 10, 10, Raser.Material.Brick!int, Raser.Palette.Brick)
         // Achse 0 (durchgezogen entlang y): gefüllt über der Linie von (u 0, z 0,5) nach (u 1, z 1) - ein Dreieck in x und z
@@ -176,7 +176,7 @@ class MeshTests {
     }
 
     [Test "Glas: eigener Teil, keine Flächen zwischen Glas"]
-    undefined Glass() {
+    public undefined Glass() {
         var c = MeshTests.Empty()
         c.Set(0, 0, 0, Raser.Material.Glass!int, Raser.Palette.Glass)
         c.Set(1, 0, 0, Raser.Material.Glass!int, Raser.Palette.Glass)
@@ -188,7 +188,7 @@ class MeshTests {
     }
 
     [Test "Nachbar-Chunks verdecken den Rand"]
-    undefined Neighbours() {
+    public undefined Neighbours() {
         var c = MeshTests.Empty()
         c.Set(63, 0, 0, Raser.Material.Brick!int, Raser.Palette.Brick)
         var east = new Raser.Chunk(new Raser.ChunkKey(1, 0, 0))
@@ -198,7 +198,7 @@ class MeshTests {
     }
 
     [Test "Randschichten statt ganzer Nachbarn: dasselbe Netz"]
-    undefined Faces() {
+    public undefined Faces() {
         var c = MeshTests.Empty()
         c.Fill(0, 0, 0, 63, 63, 10, Raser.Material.Soil!int, Raser.Palette.Soil)
         c.Set(63, 5, 11, Raser.Material.Grass!int, Raser.Palette.Grass, Raser.Shape.Make(1, 3, 2, 4))
@@ -216,7 +216,7 @@ class MeshTests {
     }
 
     [Test "Flächen zeigen nach außen"]
-    undefined Winding() {
+    public undefined Winding() {
         var c = MeshTests.Empty()
         c.Set(5, 5, 5, Raser.Material.Brick!int, Raser.Palette.Brick)
         var mesh = new Raser.Mesher(c).Build()
@@ -239,7 +239,7 @@ class MeshTests {
 }
 
 class FarTests {
-    static Raser.Tile Sample() {
+    public static Raser.Tile Sample() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))
         var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
         tile.heights = take raster
@@ -256,7 +256,7 @@ class FarTests {
     }
 
     [Test "Ferne Stufe: Gelände als Raster, Gebäude aus Grundriss und Dach"]
-    undefined Block() {
+    public undefined Block() {
         var far = new Raser.FarMesher(FarTests.Sample(), 1)
         var part = far.Block(0.0, 0.0, 51.2, 3.2)
         // 16 x 16 Geländezellen; Wände: 2 x 10 m (je 5 Stücke) + 2 x 8 m (je 4 Stücke) = 18; Dach: der Grundriss (2 Dreiecke); Überstand: je Kante
@@ -283,7 +283,7 @@ class FarTests {
     }
 
     [Test "Straßenraum: Bordstein, Grünstreifen mit Kantensteinen, Gullis, Baumscheibe"]
-    undefined StreetSpace() {
+    public undefined StreetSpace() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))
         var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
         tile.heights = take raster
@@ -330,7 +330,7 @@ class FarTests {
     }
 
     [Test "Bogenstück: Zwickel vorn und hinten, Laibung darunter, nirgends unter dem Kämpfer oder über der Oberkante"]
-    undefined SpandrelPiece() {
+    public undefined SpandrelPiece() {
         var part = new Raser.MeshPart()
         // eine Öffnung von (2, 5) nach (4, 5), 40 cm nach Norden in die Wand; Kämpfer 3 m, Stich 1 m, Oberkante 4 m
         Raser.FarMesher.Spandrel(part, 2.0, 5.0, 4.0, 5.0, 0.0, 0.4, 3.0, 1.0, 4.0, false, Raser.Palette.Brick, Raser.Material.Brick!int)
@@ -353,7 +353,7 @@ class FarTests {
     }
 
     [Test "Hartes Gelände: wo etwas in den Boden greift oder gegraben ist"]
-    undefined GroundCut() {
+    public undefined GroundCut() {
         var far = new Raser.FarMesher(FarTests.Sample(), 1)
         // ein Chunk bei 38,4..51,2 m: Gelände bis 50 m (Voxel 249 = z 57), ein Fundament bei 4 m / 4 m, eine Grube bei 8 m / 8 m
         var c = new Raser.Chunk(new Raser.ChunkKey(0, 0, 3))
@@ -382,7 +382,7 @@ class FarTests {
     }
 
     [Test "Netz-Cache: Bytes und zurück, verschoben in Szenen-Koordinaten"]
-    undefined CacheBytes() {
+    public undefined CacheBytes() {
         var part = new Raser.MeshPart()
         part.Quad(0.0, 0.0, 1.0, 0.2, 0.0, 1.0, 0.2, 0.2, 1.0, 0.0, 0.2, 1.0, 0.0, 0.0, 1.0, 7, Raser.Material.Brick!int)
         part.Quad(1.0, 0.0, 0.0, 1.0, 0.4, 0.0, 1.0, 0.4, 0.6, 1.0, 0.0, 0.6, 1.0, 0.0, 0.0, 170, Raser.Material.Brick!int)
@@ -410,14 +410,14 @@ class FarTests {
 
 // Möbel, Spielgeräte und Pflanzen als gedrehte Modelle (Raser.PropMesher); natürliche Grenzen im öffentlichen Raum (FarMesher.Surface).
 class PublicTests {
-    static Raser.Tile Flat() {
+    public static Raser.Tile Flat() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))
         var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
         tile.heights = take raster
         return tile
     }
 
-    static Raser.Prop Prop(string kind, defined float x, defined float y, defined float angle) {
+    public static Raser.Prop Prop(string kind, defined float x, defined float y, defined float angle) {
         var p = new Raser.Prop()
         p.source = "test:" + kind + x + "_" + y
         p.id = Raser.Ids.Stable(Raser.IdKind.Prop, p.source)
@@ -429,7 +429,7 @@ class PublicTests {
     }
 
     [Test "Möbel: Laterne und Ampel gedreht zur Straße, in jedem Winkel; der Ausleger reicht über die Fahrbahn"]
-    undefined Turned() {
+    public undefined Turned() {
         var tile = PublicTests.Flat()
         // eine breite Straße unter 30° durch den Block
         float dx = Math.Cos(Math.PI / 6.0)
@@ -487,7 +487,7 @@ class PublicTests {
     }
 
     [Test "Bäume: wenige Flächen je Art, so hoch wie die ferne Stufe, Laub nach außen"]
-    undefined Trees() {
+    public undefined Trees() {
         string kinds[] = ["buche", "eiche", "birke", "ahorn", "kiefer", "fichte", "broadleaved", "needleleaved"]
         foreach (k in kinds) {
             var m = Raser.PropMesher.Tree(14.0, 3, k)
@@ -512,7 +512,7 @@ class PublicTests {
     }
 
     // Eine Fläche als gedrehtes Quadrat (Raute) mit Kanten unter 30° bzw. 120°, Mitte (25, 25), halbe Diagonale 15 m.
-    static Raser.Area Rhomb(string kind, Raser.Material surface, defined int color) {
+    public static Raser.Area Rhomb(string kind, Raser.Material surface, defined int color) {
         var a = new Raser.Area()
         a.source = "test:" + kind
         a.id = Raser.Ids.Stable(Raser.IdKind.Area, a.source)
@@ -531,7 +531,7 @@ class PublicTests {
     }
 
     // Wie viele Flächen der Farbe color schräge Kanten haben (nicht achsparallel, nicht die Diagonale einer Zelle) und ihre Fläche zusammen.
-    static float[] Slanted(Raser.MeshPart part, defined int color) {
+    public static float[] Slanted(Raser.MeshPart part, defined int color) {
         int slanted = 0
         float area = 0.0
         for (int q = 0; q < part.Count; q++) {
@@ -556,7 +556,7 @@ class PublicTests {
     }
 
     [Test "Untergrund im öffentlichen Raum: Grenzen schräg wie in den Daten, nicht im Raster der Zellen"]
-    undefined NaturalEdges() {
+    public undefined NaturalEdges() {
         var tile = PublicTests.Flat()
         tile.data.areas.Add(PublicTests.Rhomb("landuse=forest", Raser.Material.Soil, Raser.Palette.Forest))
         var fm = new Raser.FarMesher(tile, 1)
@@ -576,7 +576,7 @@ class PublicTests {
     }
 
     [Test "Grundstücke bleiben im Raster: Gewerbefläche und Garten am Haus wie bisher"]
-    undefined PlotsUnchanged() {
+    public undefined PlotsUnchanged() {
         // eine Fläche, die kein öffentlicher Raum ist: dasselbe Netz wie ohne Schnitt
         var tile = PublicTests.Flat()
         tile.data.areas.Add(PublicTests.Rhomb("landuse=commercial", Raser.Material.Paving, Raser.Palette.Paving))

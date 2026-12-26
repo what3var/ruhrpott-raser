@@ -11,21 +11,21 @@
 
 namespace Raser {
     class FarMesher {
-        Tile tile
-        List<RoofModel> models
-        List<Box2> areaBoxes
-        List<Box2> roadBoxes
-        List<Area> areas           // die Flächen und Straßen, die den Block berühren (in Block gesetzt)
-        List<Road> roads
-        StreetField streets         // Fahrbahnen und Gehwege mit natürlichen Kanten
-        List<float[]> inner         // die Grundrisse der Gebäude, 15 cm nach innen versetzt (für InBuilding, bei Bedarf)
-        defined bool natural        // Grenzen der Flächen im öffentlichen Raum schneiden (Raser.PublicSpace); false: eine Farbe je Zelle (wie früher)
-        int areaGrid[]              // je Punkt des Geländerasters des Blocks die Fläche dort (AreaAt), für CellMixed
-        defined float gridX0
-        defined float gridY0
-        defined float gridSp
-        defined int gridN
-        defined bool plainCell      // (Fringe) die ganze Zelle hat nur eine Fläche: ihre Säulen nicht einzeln prüfen
+        public Tile tile
+        public List<RoofModel> models
+        public List<Box2> areaBoxes
+        public List<Box2> roadBoxes
+        public List<Area> areas           // die Flächen und Straßen, die den Block berühren (in Block gesetzt)
+        public List<Road> roads
+        public StreetField streets         // Fahrbahnen und Gehwege mit natürlichen Kanten
+        public List<float[]> inner         // die Grundrisse der Gebäude, 15 cm nach innen versetzt (für InBuilding, bei Bedarf)
+        public defined bool natural        // Grenzen der Flächen im öffentlichen Raum schneiden (Raser.PublicSpace); false: eine Farbe je Zelle (wie früher)
+        public int areaGrid[]              // je Punkt des Geländerasters des Blocks die Fläche dort (AreaAt), für CellMixed
+        public defined float gridX0
+        public defined float gridY0
+        public defined float gridSp
+        public defined int gridN
+        public defined bool plainCell      // (Fringe) die ganze Zelle hat nur eine Fläche: ihre Säulen nicht einzeln prüfen
 
         construct(Tile tile, defined int seed) {
             this.tile = tile
@@ -50,13 +50,13 @@ namespace Raser {
             this.natural = true
         }
 
-        defined float GroundAt(defined float x, defined float y) {
+        public defined float GroundAt(defined float x, defined float y) {
             if (this.tile.heights == undefined) { return 0.0 }
             return this.tile.heights.At(x, y)
         }
 
         // Die Fläche an einem Punkt (Index in this.areas, -1: keine) - nach denselben Regeln wie SurfaceAt (höchste Priorität, dann kleinere ID).
-        defined int AreaAt(defined float x, defined float y) {
+        public defined int AreaAt(defined float x, defined float y) {
             int best = -1
             int priority = -1000000
             int areaId = 0
@@ -73,7 +73,7 @@ namespace Raser {
         }
 
         // AreaAt an einer Ecke: auf dem Raster des Blocks aus areaGrid, sonst gerechnet.
-        defined int CornerArea(defined float x, defined float y) {
+        public defined int CornerArea(defined float x, defined float y) {
             if (this.areaGrid != undefined) {
                 float fi = (x - this.gridX0) / this.gridSp
                 float fj = (y - this.gridY0) / this.gridSp
@@ -85,14 +85,14 @@ namespace Raser {
         }
 
         // Liegt an der Zelle (ax, ay, Kante sp) mehr als eine Fläche (an den Ecken und in der Mitte)?
-        defined bool CellMixed(defined float ax, defined float ay, defined float sp) {
+        public defined bool CellMixed(defined float ax, defined float ay, defined float sp) {
             int a = this.CornerArea(ax, ay)
             if (this.CornerArea(ax + sp, ay) != a || this.CornerArea(ax + sp, ay + sp) != a || this.CornerArea(ax, ay + sp) != a) { return true }
             return this.AreaAt(ax + sp / 2.0, ay + sp / 2.0) != a
         }
 
         // Ein Grundstück am Haus (Raser.PublicSpace.PlotMargin an einem Gebäude)?
-        defined bool AtHouse(defined float x, defined float y) {
+        public defined bool AtHouse(defined float x, defined float y) {
             float m = Raser.PublicSpace.PlotMargin
             foreach (rm in this.models) {
                 var b = rm.box
@@ -106,7 +106,7 @@ namespace Raser {
         // Das Gelände eines konvexen Polygons in der Zelle (ax, ay, sp) mit dem Belag der Flächen (ohne Fahrbahnen und Wege). Im öffentlichen
         // Raum (Raser.PublicSpace: alle Flächen an der Zelle öffentlich, nicht am Haus) wird das Polygon an den Grenzen der Flächen geschnitten -
         // die Grenze läuft schräg und in Kurven, wie in den Daten, nicht im Raster. Sonst (Grundstücke) eine Farbe für alles, wie bisher.
-        undefined Surface(MeshPart part, defined float qx[], defined float qy[], defined int m, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined bool streets) {
+        public undefined Surface(MeshPart part, defined float qx[], defined float qy[], defined int m, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined bool streets) {
             if (m < 3) { return }
             float mx = Raser.FarMesher.Mean(qx, m)
             float my = Raser.FarMesher.Mean(qy, m)
@@ -189,7 +189,7 @@ namespace Raser {
         }
 
         // Die Oberfläche (Farbe + Material << 8) an einem Punkt. streets = false: ohne die Fahrbahnen (die kommen aus dem StreetField).
-        defined int SurfaceAt(defined float x, defined float y, defined bool streets = true) {
+        public defined int SurfaceAt(defined float x, defined float y, defined bool streets = true) {
             int material = Raser.Material.Grass!int
             int color = Raser.Palette.Grass
             int priority = -1000000
@@ -224,7 +224,7 @@ namespace Raser {
         // windows: die Wände mit der Fassaden-Textur (Fenster im Raster der Voxel, Raser.Atlas) statt einfarbig.
         // fine: je Säule (20 cm, 256 x 256 im Block) 0 glatt, 1 etwas steht darauf, 2 Gelände weicht ab - in ausgesparten Zellen ohne 2 läuft das
         // glatte Netz Säule für Säule bis an die Wände (nur wo die Mitte der Säule nicht in einem Gebäude liegt).
-        MeshPart Block(defined float x0, defined float y0, defined float size, defined float spacing, defined bool buildings = true, byte skip[] = undefined, defined bool windows = false, byte fine[] = undefined) {
+        public MeshPart Block(defined float x0, defined float y0, defined float size, defined float spacing, defined bool buildings = true, byte skip[] = undefined, defined bool windows = false, byte fine[] = undefined) {
             var part = new Raser.MeshPart()
             int n = Math.Round(size / spacing)!int
             // nur die Flächen und Straßen, die den Block berühren
@@ -404,7 +404,7 @@ namespace Raser {
 
         // Die Krone eines Baums für die ferne Stufe: achteckige Ringe (Laubbaum: unten schmal, in der Mitte breit, oben rund; Nadelbaum: ein Kegel
         // in drei Stufen), jede Fläche mit eigenem Grünton und leicht verrücktem Radius (aus der ID) - von weitem eine Krone statt eines Würfels.
-        static undefined Crown(MeshPart part, defined float cx, defined float cy, defined float z0, defined float z1, defined float r, defined bool conifer, defined int id) {
+        public static undefined Crown(MeshPart part, defined float cx, defined float cy, defined float z0, defined float z1, defined float r, defined bool conifer, defined int id) {
             defined float rel[5]
             defined float rad[5]
             if (conifer) {
@@ -458,7 +458,7 @@ namespace Raser {
 
         // Eine Turmuhr: ein helles Zwölfeck auf der Wand (Mitte c, Radius r, u entlang der Wand, n nach außen) mit dunklem Rand und zwei Zeigern
         // (die Zeit je Uhr fest aus seed - Turmuhren gehen selten richtig).
-        undefined ClockFace(MeshPart part, defined float cx, defined float cy, defined float cz, defined float ux, defined float uy, defined float nx, defined float ny, defined float r, defined int seed) {
+        public undefined ClockFace(MeshPart part, defined float cx, defined float cy, defined float cz, defined float ux, defined float uy, defined float nx, defined float ny, defined float r, defined int seed) {
             for (int k = 0; k < 12; k++) {
                 float a0 = k * Math.PI / 6.0
                 float a1 = (k + 1) * Math.PI / 6.0
@@ -492,7 +492,7 @@ namespace Raser {
 
         // Die Öffnungen eines Gebäudes für die ferne Stufe: je Element eine undurchsichtige Fläche 3 cm vor der Wand (Fenster dunkel, mit Licht
         // dahinter nachts leuchtend - dieselbe Auslosung wie nah; Türen Holz, Tore Metall).
-        undefined FarWindows(MeshPart part, RoofModel m) {
+        public undefined FarWindows(MeshPart part, RoofModel m) {
             if (m.facade == undefined) { Raser.Voxelizer.PlanFacade(m, this.tile.data.roads) }
             var panes = new List<float>()
             m.facade.Panes(m.building, m.groundVoxel, panes)
@@ -557,7 +557,7 @@ namespace Raser {
         }
 
         // Die Farbe eines Tors: Garagenhof je Tor eine (grau, grün, blau, weiß, rot, Holz), Halle die der Halle (RoofModel.doorColor).
-        static defined int GateColor(RoofModel m, defined int kind, defined int slot) {
+        public static defined int GateColor(RoofModel m, defined int kind, defined int slot) {
             if (kind == Raser.Facade.Gate) { return m.doorColor }
             if (m.kind == Raser.BuildingKinds.Garages) { return Raser.HouseStyle.Of([Raser.Palette.Metal + 32, Raser.Palette.DoorGreen, Raser.Palette.DoorBlue, Raser.Palette.SignWhite, Raser.Palette.DoorRed, Raser.Palette.Wood + 64, Raser.Palette.Metal + 32], m.building.id + slot, 50) }
             return Raser.Palette.Metal + 32
@@ -567,7 +567,7 @@ namespace Raser {
         // Giebelgaube - Front in Wandfarbe 50 cm hinter der Wand, Fenster mit Rahmen, Wangen bis zur Dachfläche, ein kleines Satteldach in
         // Dachfarbe bis zum Hauptdach. Nur im Netz (das Voxeldach darunter bleibt). Eine Gaube gehört dem Block, in dem ihre Front liegt
         // (x0, y0, size; size <= 0: alle); glass undefined: das Fenster als Fläche der fernen Stufe.
-        static undefined Dormers(MeshPart opaque, MeshPart glass, RoofModel m, defined float x0, defined float y0, defined float size) {
+        public static undefined Dormers(MeshPart opaque, MeshPart glass, RoofModel m, defined float x0, defined float y0, defined float size) {
             if (!m.dormers || m.facade == undefined) { return }
             Building b = m.building
             var f = m.facade
@@ -673,7 +673,7 @@ namespace Raser {
 
         // Hat das Fenster (Platz slot = Lauf * 4096 + Nummer, Geschoss) einen Balkon davor? Ab dem ersten Obergeschoss, auf Läufen ab 8 m mit
         // mindestens drei Fenstern jedes dritte (das zweite, fünfte ...), in allen Geschossen übereinander; Hochhäuser jedes zweite.
-        static defined bool HasBalcony(RoofModel m, defined int slot, defined int storey) {
+        public static defined bool HasBalcony(RoofModel m, defined int slot, defined int storey) {
             if (storey < 1 || m.facade == undefined) { return false }
             int r = slot / 4096
             int i = slot % 4096
@@ -691,7 +691,7 @@ namespace Raser {
         }
 
         // Eine Fensterbank unter der Scheibe von a nach b (die Scheibe sitzt 20 cm in der Laibung; Normale n nach außen).
-        static undefined Sill(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float ux, defined float uy, defined float nx, defined float ny, defined float z0, defined int color) {
+        public static undefined Sill(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float ux, defined float uy, defined float nx, defined float ny, defined float z0, defined int color) {
             float px = ax - ux * 0.06
             float py = ay - uy * 0.06
             float qx = bx + ux * 0.06
@@ -708,7 +708,7 @@ namespace Raser {
         }
 
         // Fensterläden links und rechts der Öffnung, aufgeklappt auf der Wand (je die halbe Breite, 3 cm vor der Wand), mit zwei dunkleren Querleisten.
-        static undefined Shutters(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float ux, defined float uy, defined float nx, defined float ny, defined float z0, defined float z1, defined float len, defined int color) {
+        public static undefined Shutters(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float ux, defined float uy, defined float nx, defined float ny, defined float z0, defined float z1, defined float len, defined int color) {
             float ox = nx * 0.23
             float oy = ny * 0.23
             float w = len / 2.0
@@ -732,7 +732,7 @@ namespace Raser {
 
         // Ein Balkon vor der Scheibe von a nach b auf der Höhe fl (Boden des Geschosses): Platte aus Beton (1,2 m tief, 50 cm breiter als das
         // Fenster auf jeder Seite) und eine geschlossene Brüstung (1 m hoch) in der Farbe color. simple: nur die Seiten, die man von weitem sieht.
-        static undefined Balcony(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float ux, defined float uy, defined float nx, defined float ny, defined float fl, defined int color, defined bool simple) {
+        public static undefined Balcony(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float ux, defined float uy, defined float nx, defined float ny, defined float fl, defined int color, defined bool simple) {
             float px = ax - ux * 0.5 + nx * 0.2
             float py = ay - uy * 0.5 + ny * 0.2
             float qx = bx + ux * 0.5 + nx * 0.2
@@ -766,7 +766,7 @@ namespace Raser {
 
         // Die eingehängten Bogenstücke der Gebäude im Block (nahe Stufe): über Türen, Kirchenfenstern und Portalen (Raser.Facade.Arches, 40 cm tief
         // in die Wand) und die Gewölbe der Durchfahrten (ein Stück durch das ganze Haus), in Farbe und Material der Wand.
-        undefined Arches(MeshPart part, defined float x0, defined float y0, defined float size) {
+        public undefined Arches(MeshPart part, defined float x0, defined float y0, defined float size) {
             var arches = new List<float>()
             foreach (m in this.models) {
                 if (!m.box.Overlaps(x0 - 1.0, y0 - 1.0, x0 + size + 1.0, y0 + size + 1.0)) { continue }
@@ -817,7 +817,7 @@ namespace Raser {
 
         // Ein Bogenstück: die Zwickel zwischen dem Bogen (Kämpfer spring, Stich rise; Rund- oder Spitzbogen über die Breite a .. b) und der Oberkante
         // top, von der Vorderseite (a .. b) um (dx, dy) nach hinten gezogen: Stirn vorn und hinten, darunter die Laibung des Bogens.
-        static undefined Spandrel(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float dx, defined float dy, defined float spring, defined float rise, defined float top, defined bool pointed, defined int color, defined int material) {
+        public static undefined Spandrel(MeshPart part, defined float ax, defined float ay, defined float bx, defined float by, defined float dx, defined float dy, defined float spring, defined float rise, defined float top, defined bool pointed, defined int color, defined int material) {
             float wx = bx - ax
             float wy = by - ay
             float w = Math.Sqrt(wx * wx + wy * wy)
@@ -856,7 +856,7 @@ namespace Raser {
         // Ein Element gehört dem Block, in dem seine Mitte liegt.
         // Ein Viereck (positions ab o; ein Dreieck: die letzten beiden Ecken gleich) auf das Rechteck (ax, ay) .. (bx, by) zugeschnitten (in x und y,
         // z geht mit - die Fläche ist eben) und als Vierecke (Fächer) in part.
-        static undefined ClipQuad(MeshPart part, float pp[], defined int o, defined float ax, defined float ay, defined float bx, defined float by, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
+        public static undefined ClipQuad(MeshPart part, float pp[], defined int o, defined float ax, defined float ay, defined float bx, defined float by, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
             var poly = new List<float>()
             for (int e = 0; e < 4; e++) {
                 float x = pp[o + e * 3]
@@ -899,7 +899,7 @@ namespace Raser {
         }
 
         // (ClipQuad) Wie weit die Ecke i innerhalb der Seite side (0 links, 1 rechts, 2 unten, 3 oben) des Rechtecks liegt (negativ: draußen).
-        static defined float ClipDist(List<float> poly, defined int i, defined int side, defined float ax, defined float ay, defined float bx, defined float by) {
+        public static defined float ClipDist(List<float> poly, defined int i, defined int side, defined float ax, defined float ay, defined float bx, defined float by) {
             if (side == 0) { return poly[i * 3] - ax }
             if (side == 1) { return bx - poly[i * 3] }
             if (side == 2) { return poly[i * 3 + 1] - ay }
@@ -908,7 +908,7 @@ namespace Raser {
 
         // Bekommt das Gebäude in der nahen Stufe ein glattes Dach (aus dem Dachmodell wie fern) statt Ziegel-Voxeln? Steildächer, deren Ziegel ein
         // anderes Material als die Wand haben (sonst wären die Giebel nicht zu trennen); ohne Überdachungen.
-        static defined bool SmoothRoof(RoofModel m) {
+        public static defined bool SmoothRoof(RoofModel m) {
             if (!m.pitched || m.canopy) { return false }
             int roof = m.building.roof!int
             return roof != 0 && roof != m.wallMaterial
@@ -916,7 +916,7 @@ namespace Raser {
 
         // Die glatten Dächer (SmoothRoof) samt Überstand im Block (x0, y0, size; kachel-lokal): jedes Dreieck bzw. Viereck in dem Block, in dem
         // seine Mitte liegt - so kommt ein Dach über zwei Blöcken nicht doppelt.
-        undefined SmoothRoofs(MeshPart part, defined float x0, defined float y0, defined float size) {
+        public undefined SmoothRoofs(MeshPart part, defined float x0, defined float y0, defined float size) {
             foreach (m in this.models) {
                 if (!Raser.FarMesher.SmoothRoof(m)) { continue }
                 if (!m.box.Overlaps(x0 - 1.0, y0 - 1.0, x0 + size + 1.0, y0 + size + 1.0)) { continue }
@@ -946,7 +946,7 @@ namespace Raser {
             }
         }
 
-        undefined Windows(MeshPart opaque, MeshPart glass, defined float x0, defined float y0, defined float size) {
+        public undefined Windows(MeshPart opaque, MeshPart glass, defined float x0, defined float y0, defined float size) {
             var panes = new List<float>()
             foreach (m in this.models) {
                 if (!m.box.Overlaps(x0 - 1.0, y0 - 1.0, x0 + size + 1.0, y0 + size + 1.0)) { continue }
@@ -1078,7 +1078,7 @@ namespace Raser {
 
         // Eine ausgesparte Zelle (80 cm) Säule für Säule (20 cm): glatter Boden mit Fahrbahn, Gehweg und Bordstein überall, wo die Mitte der Säule
         // nicht in einem Gebäude liegt (um 15 cm nach innen versetzt: die Wand ist 40 cm dick und verdeckt den Rand). Nicht, wo das Gelände abweicht.
-        undefined Fringe(MeshPart part, StreetField field, defined float x0, defined float y0, defined int i, defined int j, byte fine[]) {
+        public undefined Fringe(MeshPart part, StreetField field, defined float x0, defined float y0, defined int i, defined int j, byte fine[]) {
             for (int v = 0; v < 4; v++) {
                 for (int u = 0; u < 4; u++) {
                     if (fine[(i * 4 + u) + (j * 4 + v) * 256] == 2) { return }
@@ -1135,7 +1135,7 @@ namespace Raser {
         }
 
         // Liegt der Punkt in einem Gebäude (Grundriss 15 cm nach innen versetzt)?
-        defined bool InBuilding(defined float x, defined float y) {
+        public defined bool InBuilding(defined float x, defined float y) {
             if (this.inner == undefined) {
                 this.inner = new List<float[]>()
                 foreach (m in this.models) { this.inner.Add(Raser.Geo.Offset(m.building.footprint, -0.15)) }
@@ -1149,7 +1149,7 @@ namespace Raser {
 
         // Eine Baumscheibe: ein Quadrat (Kantenlänge 2 x TreePit), ausgerichtet an der nächsten Straße oder dem nächsten Weg, innen Gras knapp über
         // dem Boden (raise: auf dem Gehweg), außen schmale Kantensteine (Raser.Strips.Edge, 3 cm hoch, mit Seitenflächen).
-        undefined TreePit(MeshPart part, defined float cx, defined float cy, defined float raise) {
+        public undefined TreePit(MeshPart part, defined float cx, defined float cy, defined float raise) {
             // die Richtung der nächsten Straße oder des nächsten Wegs
             float ux = 1.0
             float uy = 0.0
@@ -1220,7 +1220,7 @@ namespace Raser {
         }
 
         // Ein Gulli: ein dunkler Rost 50 x 35 cm (längs der Straße), knapp über dem Belag; quer hellere Stäbe als Muster.
-        undefined Gully(MeshPart part, defined float cx, defined float cy, defined float ux, defined float uy) {
+        public undefined Gully(MeshPart part, defined float cx, defined float cy, defined float ux, defined float uy) {
             float vx = -uy
             float vy = ux
             float a = 0.25
@@ -1238,7 +1238,7 @@ namespace Raser {
 
         // vx0, vy0: die Kachel in Voxeln der Welt (für das Fensterraster).
         // Eine Zelle des Geländes mit Fahrbahn (d < 0), Gehweg (0 <= d < w, 15 cm höher) und Rest - geteilt an d = 0 und d = w, mit Bordsteinen.
-        undefined StreetCell(MeshPart part, StreetField field, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined float d0, defined float d1, defined float d2, defined float d3, defined float w, defined float p0, defined float p1, defined float p2, defined float p3, defined float g0, defined float g1, defined float g2, defined float g3) {
+        public undefined StreetCell(MeshPart part, StreetField field, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined float d0, defined float d1, defined float d2, defined float d3, defined float w, defined float p0, defined float p1, defined float p2, defined float p3, defined float g0, defined float g1, defined float g2, defined float g3) {
             defined float px[8]
             defined float py[8]
             defined float pv[8]
@@ -1351,7 +1351,7 @@ namespace Raser {
         // Der Gehweg einer Zelle (Polygon q), darin die Grünstreifen (g < 0, bilinear aus den Ecken): außen eine Einfassung aus Kantensteinen
         // (Raser.Strips.Edge breit, 3 cm über dem Gehweg, mit Seitenflächen; Fugen etwa alle 80 cm als Wechsel der Tönung), innen Erde - die
         // Sträucher darauf kommen als Voxel (nah); von weitem ist das Beet grün.
-        static undefined Walkway(MeshPart part, defined float px[], defined float py[], defined float pd[], defined int pm, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined float g0, defined float g1, defined float g2, defined float g3) {
+        public static undefined Walkway(MeshPart part, defined float px[], defined float py[], defined float pd[], defined int pm, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float nx, defined float ny, defined float nz, defined float g0, defined float g1, defined float g2, defined float g3) {
             float curb = Raser.StreetField.Curb
             // vorn der Bordstein: oben ein Band von 12 cm (d < Kerb), der Rest ist Gehweg
             defined float qx[12]
@@ -1431,7 +1431,7 @@ namespace Raser {
             }
         }
 
-        static defined int CopyPoly(defined float px[], defined float py[], defined float pv[], defined int n, defined float ox[], defined float oy[], defined float ov[]) {
+        public static defined int CopyPoly(defined float px[], defined float py[], defined float pv[], defined int n, defined float ox[], defined float oy[], defined float ov[]) {
             for (int i = 0; i < n; i++) {
                 ox[i] = px[i]
                 oy[i] = py[i]
@@ -1440,21 +1440,21 @@ namespace Raser {
             return n
         }
 
-        static defined float Mean(defined float a[], defined int n) {
+        public static defined float Mean(defined float a[], defined int n) {
             float s = 0.0
             for (int i = 0; i < n; i++) { s = s + a[i] }
             return s / Math.Max(n, 1)
         }
 
         // Die Höhe des Geländes in der Zelle (bilinear aus den vier Ecken).
-        static defined float Bilinear(defined float x, defined float y, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3) {
+        public static defined float Bilinear(defined float x, defined float y, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3) {
             float u = (x - ax) / sp
             float v = (y - ay) / sp
             return h0 * (1.0 - u) * (1.0 - v) + h1 * u * (1.0 - v) + h2 * u * v + h3 * (1.0 - u) * v
         }
 
         // Ein konvexes Polygon (gegen den Uhrzeigersinn) als Vierecke (ein Fächer zu je zwei Dreiecken), auf dem Gelände plus raise.
-        static undefined Poly(MeshPart part, defined float px[], defined float py[], defined int m, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float raise, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
+        public static undefined Poly(MeshPart part, defined float px[], defined float py[], defined int m, defined float ax, defined float ay, defined float sp, defined float h0, defined float h1, defined float h2, defined float h3, defined float raise, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
             if (m < 3) { return }
             float z0 = Raser.FarMesher.Bilinear(px[0], py[0], ax, ay, sp, h0, h1, h2, h3) + raise
             int k = 1
@@ -1470,7 +1470,7 @@ namespace Raser {
         }
 
         // Ein Quader (fünf Seiten, ohne Boden).
-        static undefined Box(MeshPart part, defined float x0, defined float y0, defined float z0, defined float x1, defined float y1, defined float z1, defined int color, defined int material) {
+        public static undefined Box(MeshPart part, defined float x0, defined float y0, defined float z0, defined float x1, defined float y1, defined float z1, defined int color, defined int material) {
             part.Quad(x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0.0, 0.0, 1.0, color, material)
             part.Quad(x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, 0.0, -1.0, 0.0, color, material)
             part.Quad(x1, y1, z0, x0, y1, z0, x0, y1, z1, x1, y1, z1, 0.0, 1.0, 0.0, color, material)
@@ -1478,7 +1478,7 @@ namespace Raser {
             part.Quad(x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, 1.0, 0.0, 0.0, color, material)
         }
 
-        static undefined Building(MeshPart part, RoofModel m, defined bool windows = false, defined int vx0 = 0, defined int vy0 = 0) {
+        public static undefined Building(MeshPart part, RoofModel m, defined bool windows = false, defined int vx0 = 0, defined int vy0 = 0) {
             Building b = m.building
             float fp[] = b.footprint
             int n = fp.length / 2
@@ -1563,7 +1563,7 @@ namespace Raser {
         }
 
         // Die Stellen t (0 .. 1) auf a + t * d, an denen die Koordinate ein Vielfaches von 12,8 m (eine Chunk-Grenze) ist.
-        static undefined GridCuts(defined float a, defined float d, List<float> cuts) {
+        public static undefined GridCuts(defined float a, defined float d, List<float> cuts) {
             if (Math.Abs(d) < 0.0001) { return }
             float lo = Math.Min(a, a + d)
             float hi = Math.Max(a, a + d)
@@ -1572,7 +1572,7 @@ namespace Raser {
 
         // Der Dachüberstand (wie in den Voxeln, RoofModel.eaveRing): je Kante ein Band von der Wand bis zur versetzten Kante auf der fortgesetzten
         // Dachfläche, darunter die Untersicht (12 cm tiefer, nach unten) und außen die Stirn.
-        static undefined Eaves(MeshPart part, RoofModel m) {
+        public static undefined Eaves(MeshPart part, RoofModel m) {
             if (m.eaveRing == undefined) { return }
             Building b = m.building
             float fp[] = b.footprint
@@ -1613,7 +1613,7 @@ namespace Raser {
         // Eine Wand von a nach b mit der Fassaden-Textur: geteilt an den Grenzen des Fensterrasters (alle 9 Voxel von x + y in der Welt), in
         // Stücken von höchstens 2 m (so folgen sie Giebeln) und je Geschoss (2,8 m ab dem Boden-Voxel des Gebäudes) - jedes Stück liegt so in einer
         // Kachel des Atlas.
-        static undefined FacadeWall(MeshPart part, RoofModel m, defined float ax, defined float ay, defined float bx, defined float by, defined float onx, defined float ony, defined int vx0, defined int vy0) {
+        public static undefined FacadeWall(MeshPart part, RoofModel m, defined float ax, defined float ay, defined float bx, defined float by, defined float onx, defined float ony, defined int vx0, defined int vy0) {
             Building b = m.building
             int wall = b.wall!int
             int color = m.wallColor
@@ -1673,7 +1673,7 @@ namespace Raser {
             }
         }
 
-        static undefined Roof(MeshPart part, RoofModel m) {
+        public static undefined Roof(MeshPart part, RoofModel m) {
             Building b = m.building
             float fp[] = b.footprint
             int roof = b.roof!int

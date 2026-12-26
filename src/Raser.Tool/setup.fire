@@ -19,10 +19,10 @@
 #import "raser.import"
 
 class Setup {
-    static readonly string Nrw = "https://www.opengeodata.nrw.de/produkte/geobasis"
+    public static readonly string Nrw = "https://www.opengeodata.nrw.de/produkte/geobasis"
 
     // Der Ausschnitt (Grad: lon0, lat0, lon1, lat1) aus --bbox oder --region (Vorgabe: bochum).
-    static float[] Box(Args args) {
+    public static float[] Box(Args args) {
         if (args.Has("bbox")) {
             var parts = args.Get("bbox").Split(",")
             if (parts.length != 4) { throw new Raser.DataException("--bbox braucht lon0,lat0,lon1,lat1.") }
@@ -39,7 +39,7 @@ class Setup {
     }
 
     // Die 1-km-Kacheln (Ost_Nord in km, ETRS89/UTM32), die der Ausschnitt berührt. Bochum: die vier wie bisher.
-    static List<string> Tiles(Args args) {
+    public static List<string> Tiles(Args args) {
         var list = new List<string>()
         if (!args.Has("bbox") && args.Get("region", "bochum") == "bochum") {
             foreach (t in ["375_5704", "375_5705", "376_5704", "376_5705"]) { list.Add(t) }
@@ -65,7 +65,7 @@ class Setup {
         return list
     }
 
-    static undefined Fetch(Args args) {
+    public static undefined Fetch(Args args) {
         string raw = args.Get("raw", IO.Path.Combine("data", "raw"))
         string dgm = IO.Path.Combine(raw, "dgm1")
         string lod2 = IO.Path.Combine(raw, "lod2")
@@ -74,9 +74,9 @@ class Setup {
         IO.Directory.CreateDirectory(lod2)
         IO.Directory.CreateDirectory(osm)
         var client = new Http.Client()
-        client.userAgent = "ruhrpott-raser/0.1"
-        client.timeout = 120000
-        client.maxBodyBytes = 67108864
+        client.UserAgent = "ruhrpott-raser/0.1"
+        client.Timeout = 120000
+        client.MaxBodyBytes = 67108864
         // DGM1: der Dateiname trägt das Jahr der Befliegung - aus dem Verzeichnis holen (das jüngste)
         string dgmIndex = Setup.Nrw + "/hm/dgm1_tiff/dgm1_tiff/"
         string listing = undefined
@@ -87,7 +87,7 @@ class Setup {
                 if (listing == undefined) {
                     Tool.Log("DGM1: Verzeichnis laden")
                     var r = client.Get(dgmIndex)
-                    if (r.status != 200) { throw new Raser.DataException("Das DGM1-Verzeichnis antwortet mit " + r.status + ".") }
+                    if (r.Status != 200) { throw new Raser.DataException("Das DGM1-Verzeichnis antwortet mit " + r.Status + ".") }
                     listing = r.Text()
                 }
                 string name = Setup.Newest(listing, "dgm1_32_" + t + "_1_nw_", ".tif")
@@ -111,13 +111,13 @@ class Setup {
                 float c = box[0] + (box[2] - box[0]) * (i + 1) / ni
                 float d = box[1] + (box[3] - box[1]) * (j + 1) / nj
                 string box = $"{a:F6},{b:F6},{c:F6},{d:F6}"
-                // (die OSM-API antwortet chunked - das kann Http.Download nicht: ganz laden, dann schreiben, über eine Teildatei)
+                // (mit eigenem User-Agent, wie die OSM-API es verlangt - den kann Http.Download nicht: ganz laden, dann über eine Teildatei schreiben)
                 Tool.Log("Laden: " + IO.Path.GetFileName(path))
                 var r = client.Get("https://api.openstreetmap.org/api/0.6/map?bbox=" + box)
-                if (r.status != 200) { throw new Raser.DataException("Die OSM-API antwortet für " + box + " mit " + r.status + ".") }
-                IO.File.WriteAllBytes(path + ".part", r.body)
+                if (r.Status != 200) { throw new Raser.DataException("Die OSM-API antwortet für " + box + " mit " + r.Status + ".") }
+                IO.File.WriteAllBytes(path + ".part", r.Body)
                 IO.File.Move(path + ".part", path)
-                Tool.Log("  fertig (" + (r.body.length / 1000) + " KB)")
+                Tool.Log("  fertig (" + (r.Body.length / 1000) + " KB)")
                 Sleep(2000ms)
             }
         }
@@ -125,11 +125,9 @@ class Setup {
     }
 
     // Eine Datei laden (fortsetzbar); erst wenn sie ganz da ist, trägt sie ihren Namen.
-    static undefined Load(string url, string path) {
+    public static undefined Load(string url, string path) {
         Tool.Log("Laden: " + IO.Path.GetFileName(path))
         var d = new Http.Download(url, path)
-        d.userAgent = "ruhrpott-raser/0.1"
-        d.timeout = 120000
         d.Start()
         int shown = 0
         while (d.Step()) {
@@ -146,7 +144,7 @@ class Setup {
     }
 
     // Liegt im Ordner eine Datei, deren Name mit prefix beginnt?
-    static bool HasPrefix(string folder, string prefix) {
+    public static bool HasPrefix(string folder, string prefix) {
         if (!IO.Directory.Exists(folder)) { return false }
         foreach (f in IO.Directory.GetFiles(folder)) {
             string name = IO.Path.GetFileName(f)
@@ -156,7 +154,7 @@ class Setup {
     }
 
     // Der größte (jüngste) Dateiname prefix…suffix im Text eines Verzeichnisses; undefined: keiner.
-    static string Newest(string text, string prefix, string suffix) {
+    public static string Newest(string text, string prefix, string suffix) {
         string best = undefined
         int at = text.IndexOf(prefix)
         while (at >= 0) {
@@ -177,7 +175,7 @@ class Setup {
     }
 
     // Alles in einem: laden, importieren, voxelisieren, auf Wunsch den Netz-Cache.
-    static undefined Run(Args args) {
+    public static undefined Run(Args args) {
         string raw = args.Get("raw", IO.Path.Combine("data", "raw"))
         string world = args.Get("world", "world")
         Setup.Fetch(args)

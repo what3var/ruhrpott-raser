@@ -23,31 +23,31 @@ namespace Raser {
 
     // Womit die Chunks einer Kachel erzeugt wurden.
     class ChunkManifest {
-        defined int generatorVersion
-        string overridesHash
-        string seed
-        string dataHash
-        defined int chunks
-        defined int filled
-        List<string> keys
+        public defined int generatorVersion
+        public string overridesHash
+        public string seed
+        public string dataHash
+        public defined int chunks
+        public defined int filled
+        public List<string> keys
 
         construct() { this.keys = new List<string>() }
     }
 
     class FileTileStore : ITileStore {
-        string root
-        ITileStore source       // wenn gesetzt: der Zwischenlayer kommt von dort (z. B. PostGIS); die Chunks bleiben Dateien unter root
+        public string root
+        public ITileStore source       // wenn gesetzt: der Zwischenlayer kommt von dort (z. B. PostGIS); die Chunks bleiben Dateien unter root
 
         construct(string root) {
             this.root = root
             IO.Directory.CreateDirectory(IO.Path.Combine(root, "tiles"))
         }
 
-        string TilePath(TileKey key, string extension) { return IO.Path.Combine(this.root, "tiles", key.ToString() + extension) }
+        public string TilePath(TileKey key, string extension) { return IO.Path.Combine(this.root, "tiles", key.ToString() + extension) }
 
-        string ChunkFolder(TileKey key) { return IO.Path.Combine(this.root, "chunks", key.ToString()) }
+        public string ChunkFolder(TileKey key) { return IO.Path.Combine(this.root, "chunks", key.ToString()) }
 
-        bool Has(TileKey key) {
+        public bool Has(TileKey key) {
             if (this.source != undefined) { return this.source.Has(key) }
             return IO.File.Exists(this.TilePath(key, ".json"))
         }
@@ -55,7 +55,7 @@ namespace Raser {
         // Lädt eine Kachel; danach sind die Grundrisse bereinigt (Raser.Footprints.Clean: Punkte eingerastet, Mini-Knicke weg) und die Bäume stehen in
         // ihren Baumscheiben neben der Fahrbahn (Raser.Props.Settle), aus Baumreihen werden Grünstreifen (Raser.Strips), Wälder und Parks sind bepflanzt
         // (Raser.Greens) - für Voxel und Netze gleich.
-        Tile Load(TileKey key) {
+        public Tile Load(TileKey key) {
             if (this.source != undefined) {
                 var stored = this.source.Load(key)
                 if (stored != undefined) { Raser.Footprints.Clean(stored) }
@@ -81,18 +81,18 @@ namespace Raser {
             return tile
         }
 
-        undefined Save(Tile tile) {
+        public undefined Save(Tile tile) {
             if (this.source != undefined) {
                 this.source.Save(tile)
                 return
             }
             var options = new JsonOptions(true)
-            options.typeNames = false
+            options.TypeNames = false
             IO.File.WriteAllText(this.TilePath(tile.key, ".json"), Json.Serialize(tile.data, options))
             if (tile.heights != undefined) { IO.File.WriteAllBytes(this.TilePath(tile.key, ".rrh"), tile.heights.Encode()) }
         }
 
-        List<TileKey> Keys() {
+        public List<TileKey> Keys() {
             if (this.source != undefined) { return this.source.Keys() }
             var keys = new List<TileKey>()
             var files = IO.Directory.GetFiles(IO.Path.Combine(this.root, "tiles"), "*.json")
@@ -104,7 +104,7 @@ namespace Raser {
         }
 
         // Die Chunks einer Kachel.
-        undefined SaveChunk(Chunk chunk) {
+        public undefined SaveChunk(Chunk chunk) {
             string folder = this.ChunkFolder(chunk.key.Tile())
             IO.Directory.CreateDirectory(folder)
             Raser.FileTileStore.WriteSafely(IO.Path.Combine(folder, chunk.key.ToString() + ".rrc"), Compression.Deflate.Compress(chunk.Encode()))
@@ -112,14 +112,14 @@ namespace Raser {
         }
 
         // Die sechs Randschichten des Chunks daneben (.rrb): was ein Nachbar zum Vernetzen braucht, ohne den ganzen Chunk zu lesen.
-        undefined SaveFaces(Chunk chunk) {
+        public undefined SaveFaces(Chunk chunk) {
             string folder = this.ChunkFolder(chunk.key.Tile())
             Raser.FileTileStore.WriteSafely(IO.Path.Combine(folder, chunk.key.ToString() + ".rrb"), Compression.Deflate.Compress(Raser.ChunkFace.EncodeAll(chunk)))
         }
 
         // Schreibt über eine Zwischendatei (eigener Name je Aufruf) und benennt sie dann um: wer liest, sieht die alte oder die ganze neue Datei,
         // nie eine halbe (ein Absturz beim Schreiben, zwei Prozesse - Spiel und Werkzeug - am selben Block).
-        static undefined WriteSafely(string path, byte data[]) {
+        public static undefined WriteSafely(string path, byte data[]) {
             string part = path + ".part" + DateTime.Now.Ticks + "_" + data.length
             IO.File.WriteAllBytes(part, data)
             IO.File.Move(part, path, true)
@@ -127,44 +127,44 @@ namespace Raser {
 
 
         // Die Bytes der Randschichten (Raser.ChunkFace.Decode), undefined ohne Datei.
-        byte[] LoadFaces(ChunkKey key) {
+        public byte[] LoadFaces(ChunkKey key) {
             string path = IO.Path.Combine(this.ChunkFolder(key.Tile()), key.ToString() + ".rrb")
             if (!IO.File.Exists(path)) { return undefined }
             try {
                 return Compression.Deflate.Decompress(IO.File.ReadAllBytes(path))
             } catch (Exception broken) {
-                print("Welt: " + path + " ist kaputt (" + broken.message + ") - neu voxelisieren (raser voxelize --force)")
+                print("Welt: " + path + " ist kaputt (" + broken.Message + ") - neu voxelisieren (raser voxelize --force)")
                 return undefined
             }
         }
 
-        Chunk LoadChunk(ChunkKey key) {
+        public Chunk LoadChunk(ChunkKey key) {
             string path = IO.Path.Combine(this.ChunkFolder(key.Tile()), key.ToString() + ".rrc")
             if (!IO.File.Exists(path)) { return undefined }
             try {
                 return Raser.Chunk.Decode(Compression.Deflate.Decompress(IO.File.ReadAllBytes(path)))
             } catch (Exception broken) {
-                print("Welt: " + path + " ist kaputt (" + broken.message + ") - neu voxelisieren (raser voxelize --force)")
+                print("Welt: " + path + " ist kaputt (" + broken.Message + ") - neu voxelisieren (raser voxelize --force)")
                 return undefined
             }
         }
 
-        ChunkManifest LoadManifest(TileKey key) {
+        public ChunkManifest LoadManifest(TileKey key) {
             string path = IO.Path.Combine(this.ChunkFolder(key), "manifest.json")
             if (!IO.File.Exists(path)) { return undefined }
             return Json.Deserialize<ChunkManifest>(IO.File.ReadAllText(path))
         }
 
-        undefined SaveManifest(TileKey key, ChunkManifest manifest) {
+        public undefined SaveManifest(TileKey key, ChunkManifest manifest) {
             string folder = this.ChunkFolder(key)
             IO.Directory.CreateDirectory(folder)
             var options = new JsonOptions(true)
-            options.typeNames = false
+            options.TypeNames = false
             IO.File.WriteAllText(IO.Path.Combine(folder, "manifest.json"), Json.Serialize(manifest, options))
         }
 
         // Löscht die Chunks einer Kachel (vor einer Neu-Generierung).
-        undefined ClearChunks(TileKey key) {
+        public undefined ClearChunks(TileKey key) {
             string folder = this.ChunkFolder(key)
             if (IO.Directory.Exists(folder)) { IO.Directory.Delete(folder, true) }
             // der Netz-Cache (Raser.NearBuilder: <root>/meshes/<kachel>) - auch der Nachbarn, deren Randblöcke diese Chunks berühren
@@ -179,9 +179,9 @@ namespace Raser {
 
     // Erzeugt die Chunks einer Kachel, wenn sie fehlen oder veraltet sind.
     class TileGenerator {
-        FileTileStore store
-        OverrideSet overrides
-        defined int seed
+        public FileTileStore store
+        public OverrideSet overrides
+        public defined int seed
 
         construct(FileTileStore store, OverrideSet overrides, defined int seed) {
             this.store = store
@@ -192,7 +192,7 @@ namespace Raser {
         }
 
         // Liest alle *.json eines Ordners als Overrides (sortiert nach Namen). Ein fehlender Ordner heißt: keine.
-        static OverrideSet LoadOverrides(string folder) {
+        public static OverrideSet LoadOverrides(string folder) {
             var set = new Raser.OverrideSet()
             if (folder == undefined || !IO.Directory.Exists(folder)) { return set }
             var files = IO.Directory.GetFiles(folder, "*.json", IO.SearchOption.AllDirectories)
@@ -201,7 +201,7 @@ namespace Raser {
         }
 
         // Ist die Kachel aktuell? (Generator-Version, Overrides, Seed und Daten wie im Manifest.)
-        bool IsUpToDate(TileKey key) {
+        public bool IsUpToDate(TileKey key) {
             var manifest = this.store.LoadManifest(key)
             if (manifest == undefined) { return false }
             var tile = this.store.Load(key)
@@ -211,7 +211,7 @@ namespace Raser {
         }
 
         // Erzeugt die Chunks neu (leere Chunks werden nicht gespeichert). Gibt das Manifest zurück.
-        ChunkManifest Generate(TileKey key, lambda<int, int> progress = undefined) {
+        public ChunkManifest Generate(TileKey key, undefined lambda<int, int> progress = undefined) {
             var tile = this.store.Load(key)
             if (tile == undefined) { throw new Raser.DataException("There is no tile " + key + " in the store.") }
             var v = new Raser.Voxelizer(tile, this.overrides, this.seed)

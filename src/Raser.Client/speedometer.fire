@@ -9,13 +9,13 @@
 #import "raser.core"
 
 class Speedometer {
-    static readonly defined int Size = 176
+    public static readonly defined int Size = 176
 
-    Dictionary<int, Framebuffer> dials          // je Skala (km/h) das Zifferblatt
-    SolidBrush paint
-    Pen pen
-    Font font
-    Font boldFont
+    public Dictionary<int, Framebuffer> dials          // je Skala (km/h) das Zifferblatt
+    public SolidBrush paint
+    public Pen pen
+    public Font font
+    public Font boldFont
 
     construct() {
         this.dials = new Dictionary<int, Framebuffer>(Owns.Values)
@@ -26,7 +26,7 @@ class Speedometer {
     }
 
     // Das Ende der Skala (km/h) für ein Fahrzeug.
-    static defined int ScaleOf(Raser.Vehicle v) {
+    public static defined int ScaleOf(Raser.Vehicle v) {
         if (v.kind == "auto") { return 200 }
         if (v.kind == "transporter") { return 160 }
         if (v.kind == "motorrad") { return 220 }
@@ -36,10 +36,10 @@ class Speedometer {
 
     // Der Winkel (Bogenmaß, mathematisch: 0 rechts, gegen den Uhrzeigersinn) zu einem Anteil der Skala: von links unten (225°) im Uhrzeigersinn
     // bis rechts unten (-45°).
-    static defined float Angle(defined float part) { return (225.0 - 270.0 * Math.Clamp(part, 0.0, 1.0)) * Math.PI / 180.0 }
+    public static defined float Angle(defined float part) { return (225.0 - 270.0 * Math.Clamp(part, 0.0, 1.0)) * Math.PI / 180.0 }
 
     // Ein Bogen der Breite width um (cx, cy) mit dem Radius radius (Mitte des Bandes) von a0 nach a1 (Bogenmaß), als Vierecke je höchstens 4°.
-    undefined Arc(Renderer r, defined float cx, defined float cy, defined float radius, defined float width, defined float a0, defined float a1, defined int argb) {
+    public undefined Arc(Renderer r, defined float cx, defined float cy, defined float radius, defined float width, defined float a0, defined float a1, defined int argb) {
         if (Math.Abs(a1 - a0) < 0.001) { return }
         this.paint.Color = HudStyle.Color(argb)
         int steps = Math.Max(1, Math.Ceiling(Math.Abs(a1 - a0) / (4.0 * Math.PI / 180.0))!int)
@@ -53,11 +53,11 @@ class Speedometer {
     }
 
     // Die Bögen unten für Tank (links) und Zustand (rechts): Winkel in Grad.
-    static readonly defined float GaugeFrom = 236.0
-    static readonly defined float GaugeTo = 266.0
+    public static readonly defined float GaugeFrom = 236.0
+    public static readonly defined float GaugeTo = 266.0
 
     // Das Zifferblatt zu einer Skala (einmal gezeichnet).
-    Framebuffer Dial(defined int scale) {
+    public Framebuffer Dial(defined int scale) {
         if (this.dials.ContainsKey(scale)) { return this.dials[scale] }
         int s = Speedometer.Size
         var fb = new Framebuffer(s, s)
@@ -119,7 +119,7 @@ class Speedometer {
     }
 
     // Zeichnet den Tacho für das Fahrzeug v unten rechts (über der Leiste bleibt frei).
-    undefined Draw(Renderer r, defined int width, defined int height, Raser.Vehicle v) {
+    public undefined Draw(Renderer r, defined int width, defined int height, Raser.Vehicle v) {
         int s = Speedometer.Size
         int scale = Speedometer.ScaleOf(v)
         int x = width - s - 14

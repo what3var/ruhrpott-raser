@@ -8,26 +8,26 @@
 
 namespace Raser {
     class LodBuilding {
-        string id
-        string function
-        string roofCode
-        defined float measuredHeight
-        float ground[]              // x, y, z je Punkt
-        List<RoofFace> roofs
-        Box2 box
+        public string id
+        public string function
+        public string roofCode
+        public defined float measuredHeight
+        public float ground[]              // x, y, z je Punkt
+        public List<RoofFace> roofs
+        public Box2 box
 
         construct() { this.roofs = new List<RoofFace>() }
     }
 
     // Was für ein Building/BuildingPart beim Lesen gesammelt wird.
     class LodObject {
-        string id
-        string function
-        string roofCode
-        defined float measuredHeight
-        List<float[]> grounds
-        List<float[]> roofs
-        LodObject parent
+        public string id
+        public string function
+        public string roofCode
+        public defined float measuredHeight
+        public List<float[]> grounds
+        public List<float[]> roofs
+        public LodObject parent
 
         construct(string id) {
             this.id = id
@@ -38,7 +38,7 @@ namespace Raser {
 
     class CityGml {
         // Die ALKIS-Dachform (bldg:roofType) als RoofType.
-        static RoofType RoofOf(string code) {
+        public static RoofType RoofOf(string code) {
             if (code == undefined) { return Raser.RoofType.Unknown }
             switch (code) {
                 case "1000": return Raser.RoofType.Flat
@@ -55,7 +55,7 @@ namespace Raser {
         }
 
         // Liest alle Gebäude einer Datei.
-        static List<LodBuilding> Read(byte data[]) {
+        public static List<LodBuilding> Read(byte data[]) {
             var result = new List<LodBuilding>()
             var reader = new Raser.XmlReader(data)
             var objects = new List<LodObject>()      // der Stapel offener Building/BuildingPart
@@ -132,7 +132,7 @@ namespace Raser {
         }
 
         // Ein Text mit "x y z x y z ..." als Zahlen (ohne den wiederholten Schlusspunkt eines Rings).
-        static float[] Points(string text) {
+        public static float[] Points(string text) {
             var parts = text.Trim().Replace("\n", " ").Replace("\t", " ").Split(" ")
             var values = new List<float>()
             foreach (p in parts) {
@@ -146,7 +146,7 @@ namespace Raser {
             return result
         }
 
-        static undefined Emit(LodObject o, List<LodBuilding> result) {
+        public static undefined Emit(LodObject o, List<LodBuilding> result) {
             if (o.grounds.Count == 0 || o.roofs.Count == 0) { return }
             string function = o.function
             string roof = o.roofCode
@@ -177,7 +177,7 @@ namespace Raser {
             }
         }
 
-        static defined bool Touches(float ground[], float roof[]) {
+        public static defined bool Touches(float ground[], float roof[]) {
             int n = roof.length / 3
             for (int i = 0; i < n; i++) {
                 if (Raser.Geo.Inside(ground, roof[i * 3], roof[i * 3 + 1], 3)) { return true }

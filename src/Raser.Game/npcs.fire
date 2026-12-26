@@ -25,19 +25,19 @@
 // Ein Fußgänger in der Szene: Beine, Rumpf, Kopf, Haare, Arme (die stehende Haltung von PersonModel), auf seine Größe skaliert; Beine und Arme
 // schwingen mit dem gelaufenen Weg. Umgefallen liegt er der Länge nach auf dem Boden (die Quader gekippt: hoch wird vorn).
 class NpcFigure {
-    List<Object> parts
-    List<float> dims            // je Teil: rechts, hoch, vorn, Breite, Höhe, Tiefe, Schwung (m, für 1,8 m Größe)
-    defined int owner           // die ID des Fußgängers (-1: frei)
-    defined int stamp
-    defined float scale
-    defined int pose            // 0 steht, 1 liegt, -1: noch nichts
-    defined bool shown
-    defined bool detail         // Arme und Haare sichtbar
-    List<float> ground          // Ost, Nord, Höhe des letzten Geländes (TrafficView.Height)
-    defined float placedE       // wie zuletzt gesetzt
-    defined float placedN
-    defined float placedH
-    defined bool placedDetail
+    public List<Object> parts
+    public List<float> dims            // je Teil: rechts, hoch, vorn, Breite, Höhe, Tiefe, Schwung (m, für 1,8 m Größe)
+    public defined int owner           // die ID des Fußgängers (-1: frei)
+    public defined int stamp
+    public defined float scale
+    public defined int pose            // 0 steht, 1 liegt, -1: noch nichts
+    public defined bool shown
+    public defined bool detail         // Arme und Haare sichtbar
+    public List<float> ground          // Ost, Nord, Höhe des letzten Geländes (TrafficView.Height)
+    public defined float placedE       // wie zuletzt gesetzt
+    public defined float placedN
+    public defined float placedH
+    public defined bool placedDetail
 
     construct(Scene scene) {
         this.parts = new List<Object>()
@@ -57,7 +57,7 @@ class NpcFigure {
         this.Add(scene, 0.29, 1.12, 0.0, 0.12, 0.6, 0.14, 0.14)
     }
 
-    undefined Add(Scene scene, defined float right, defined float up, defined float front, defined float w, defined float h, defined float d, defined float swing) {
+    public undefined Add(Scene scene, defined float right, defined float up, defined float front, defined float w, defined float h, defined float d, defined float swing) {
         var o = new Object(Template.Box, 0m, 0m, 0m, w * 1m, h * 1m, d * 1m)
         o.Visible = false
         o.CastShadows = false
@@ -67,7 +67,7 @@ class NpcFigure {
     }
 
     // Farben und Größe eines Fußgängers.
-    undefined Dress(Raser.NpcState p) {
+    public undefined Dress(Raser.NpcState p) {
         int legs = TrafficView.Rgb(p.legs)
         int shirt = TrafficView.Rgb(p.color)
         int skin = TrafficView.Rgb(p.skin)
@@ -79,7 +79,7 @@ class NpcFigure {
         this.placedE = 0.0
     }
 
-    undefined Show(defined bool visible, defined bool detail) {
+    public undefined Show(defined bool visible, defined bool detail) {
         if (visible == this.shown && detail == this.detail) { return }
         this.shown = visible
         this.detail = detail
@@ -90,7 +90,7 @@ class NpcFigure {
     }
 
     // (x, y, z) in der Szene (y: der Boden), heading in Grad, stride: der gelaufene Weg; lying: umgefallen.
-    undefined Place(defined float x, defined float y, defined float z, defined float heading, defined float stride, defined bool lying) {
+    public undefined Place(defined float x, defined float y, defined float z, defined float heading, defined float stride, defined bool lying) {
         float h = heading * Math.PI / 180.0
         float fx = -Math.Sin(h)
         float fz = -Math.Cos(h)
@@ -130,39 +130,39 @@ class NpcFigure {
 
 // Die Ansicht des Verkehrs: Simulation, Modelle, Stöße, Meldungen.
 class TrafficView {
-    Raser.Traffic traffic
-    Scene scene
-    defined bool enabled
-    List<CarModel> cars
-    List<string> carKinds
-    List<int> carOwner          // je Modell: die ID des Autos (-1: frei)
-    List<int> carStamp
-    List<bool> carDetail
-    List<float> carPlaced       // je Modell: Ost, Nord, Richtung, nah (wie zuletzt gesetzt)
-    List<float> carGround       // je Modell: Ost, Nord, Höhe des letzten Geländes (nur neu gelesen nach 1 m)
-    Dictionary<int, int> carSlot
-    List<NpcFigure> figures
-    Dictionary<int, int> figureSlot
-    List<float> players
-    List<Raser.NpcState> states  // was gezeichnet wird (Verweise: gehören der Simulation bzw. dem Puffer)
-    Dictionary<int, int> seenState   // je NPC sein Zustand im letzten Bild (für die Meldungen)
-    Raser.GraphWorker worker    // baut den Straßengraphen in einem eigenen Thread
-    string world
-    string centre               // die Kachel des Spielers beim letzten Füttern
-    defined int frame
-    string message
-    defined float messageTime
-    defined int buildTicks      // der letzte Neubau des Graphen (Ticks)
-    defined int builds
-    defined int stepTicks       // Summe der Schritte (Ticks)
-    defined int syncTicks
-    defined int steps
-    defined int worstTicks      // das längste Update (Ticks: Graph holen, Simulation, Modelle)
-    defined int worstFeed       // das längste Holen des Graphen (Ticks; Poll und Übernahme)
-    List<Raser.Vehicle> wreckBodies     // für Raser.Physics.Wrecks (Verweise, je Schritt neu)
-    List<bool> wreckLoose
-    List<bool> wreckDriven
-    defined float placeDt               // s seit dem letzten Setzen (für die Federn der nahen Autos)
+    public Raser.Traffic traffic
+    public Scene scene
+    public defined bool enabled
+    public List<CarModel> cars
+    public List<string> carKinds
+    public List<int> carOwner          // je Modell: die ID des Autos (-1: frei)
+    public List<int> carStamp
+    public List<bool> carDetail
+    public List<float> carPlaced       // je Modell: Ost, Nord, Richtung, nah (wie zuletzt gesetzt)
+    public List<float> carGround       // je Modell: Ost, Nord, Höhe des letzten Geländes (nur neu gelesen nach 1 m)
+    public Dictionary<int, int> carSlot
+    public List<NpcFigure> figures
+    public Dictionary<int, int> figureSlot
+    public List<float> players
+    public List<Raser.NpcState> states  // was gezeichnet wird (Verweise: gehören der Simulation bzw. dem Puffer)
+    public Dictionary<int, int> seenState   // je NPC sein Zustand im letzten Bild (für die Meldungen)
+    public Raser.GraphWorker worker    // baut den Straßengraphen in einem eigenen Thread
+    public string world
+    public string centre               // die Kachel des Spielers beim letzten Füttern
+    public defined int frame
+    public string message
+    public defined float messageTime
+    public defined int buildTicks      // der letzte Neubau des Graphen (Ticks)
+    public defined int builds
+    public defined int stepTicks       // Summe der Schritte (Ticks)
+    public defined int syncTicks
+    public defined int steps
+    public defined int worstTicks      // das längste Update (Ticks: Graph holen, Simulation, Modelle)
+    public defined int worstFeed       // das längste Holen des Graphen (Ticks; Poll und Übernahme)
+    public List<Raser.Vehicle> wreckBodies     // für Raser.Physics.Wrecks (Verweise, je Schritt neu)
+    public List<bool> wreckLoose
+    public List<bool> wreckDriven
+    public defined float placeDt               // s seit dem letzten Setzen (für die Federn der nahen Autos)
 
     construct(Scene scene, Options options) {
         this.scene = scene
@@ -193,14 +193,14 @@ class TrafficView {
     }
 
     // Zeichnet die Welt Brücken? Ja (Raser.BridgeMesher): NPCs auf einer Brücke stehen auf ihrem Deck (NpcState.z, aus Raser.Bridges).
-    static readonly defined bool BridgesDrawn = true
+    public static readonly defined bool BridgesDrawn = true
 
-    static defined int Rgb(defined int c) { return S3D.Rgb((c / 65536) % 256, (c / 256) % 256, c % 256) }
+    public static defined int Rgb(defined int c) { return S3D.Rgb((c / 65536) % 256, (c / 256) % 256, c % 256) }
 
     // Die Straßen der Kacheln um (e, n) (3 x 3): wechselt die Kachel des Spielers, bestellt das Spiel beim Worker einen neuen Graphen
     // (Raser.GraphWorker, eigener Thread: Laden und Bauen halten das Bild nicht an); ist er fertig, übernimmt ihn der Verkehr. wait: auf den
     // ersten warten (beim Start).
-    undefined Feed(defined float e, defined float n, defined bool wait) {
+    public undefined Feed(defined float e, defined float n, defined bool wait) {
         if (this.worker == undefined) { this.worker = new Raser.GraphWorker(this.world) }
         var key = Raser.TileKey.Of(e, n)
         string name = key + ""
@@ -221,14 +221,14 @@ class TrafficView {
     }
 
     // Vor dem Start so viele Sekunden Verkehr rechnen (--warm s), der Spieler steht.
-    undefined Warm(defined float seconds, Raser.Vehicle car, Raser.Walker walker, List<Raser.Vehicle> vehicles, Obstacles obstacles, Ground terrain, WorldView view, defined float wetness) {
+    public undefined Warm(defined float seconds, Raser.Vehicle car, Raser.Walker walker, List<Raser.Vehicle> vehicles, Obstacles obstacles, Ground terrain, WorldView view, defined float wetness) {
         if (!this.enabled) { return }
         this.Feed(car.east, car.north, true)
         for (float t = 0.0; t < seconds; t = t + 1.0 / 15.0) { this.Simulate(1.0 / 15.0, car, walker, false, vehicles, obstacles, wetness) }
     }
 
     // Ein Bild: Straßen nachfüttern, Stöße, ein Schritt der Simulation, Modelle setzen.
-    undefined Update(defined float dt, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, List<Raser.Vehicle> vehicles, Obstacles obstacles, Ground terrain, WorldView view, defined float wetness) {
+    public undefined Update(defined float dt, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, List<Raser.Vehicle> vehicles, Obstacles obstacles, Ground terrain, WorldView view, defined float wetness) {
         if (!this.enabled) { return }
         float e = car.east
         float n = car.north
@@ -257,7 +257,7 @@ class TrafficView {
 
     // Im Mehrspieler: die NPCs aus den Snapshots des Servers (states: schon für die Zeit des Bildes aus Raser.NpcBuffer.Sample) - nur
     // abprallen und zeichnen, nichts simulieren.
-    undefined Remote(defined float dt, List<Raser.NpcState> states, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, Ground terrain, WorldView view) {
+    public undefined Remote(defined float dt, List<Raser.NpcState> states, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, Ground terrain, WorldView view) {
         this.states.Clear()
         foreach (st in states) { this.states.Add(st) }
         // (abprallen und aufhalten rechnet der Server)
@@ -266,7 +266,7 @@ class TrafficView {
         if (this.messageTime > 0.0) { this.messageTime = this.messageTime - dt }
     }
 
-    undefined Simulate(defined float dt, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, List<Raser.Vehicle> vehicles, Obstacles obstacles, defined float wetness) {
+    public undefined Simulate(defined float dt, Raser.Vehicle car, Raser.Walker walker, defined bool onFoot, List<Raser.Vehicle> vehicles, Obstacles obstacles, defined float wetness) {
         float e = car.east
         float n = car.north
         if (onFoot) {
@@ -297,14 +297,14 @@ class TrafficView {
         this.traffic.Follow()
     }
 
-    undefined Say(string text, defined float seconds) {
+    public undefined Say(string text, defined float seconds) {
         this.message = text
         this.messageTime = seconds
     }
 
     // Der Spieler gegen die Autos (aus den Zuständen, je zwei Kreise wie Raser.Vehicle): sein Wagen prallt ab (wie an geparkten), zu Fuß hält
     // ein Auto ihn auf. Den Stoß auf das andere Auto rechnet die Simulation (Traffic.Impacts). true: aufgeprallt.
-    defined bool Contact(Raser.Vehicle car, Raser.Walker walker, defined bool onFoot) {
+    public defined bool Contact(Raser.Vehicle car, Raser.Walker walker, defined bool onFoot) {
         bool hit = false
         float px = car.east
         float py = car.north
@@ -351,7 +351,7 @@ class TrafficView {
 
     // Die Modelle: jedes Auto und jeder Fußgänger auf seinen Platz; was nicht mehr da ist, wird versteckt und frei. Fern (über 150 m) nur jedes
     // zweite Bild neu gesetzt.
-    undefined Place(Ground terrain, WorldView view, defined float e, defined float n) {
+    public undefined Place(Ground terrain, WorldView view, defined float e, defined float n) {
         this.frame++
         foreach (st in this.states) {
             float de = st.east - e
@@ -431,7 +431,7 @@ class TrafficView {
     }
 
     // Meldungen aus dem Wechsel der Zustände nahe dem Spieler: umgefahren (liegt, bis 15 m), Unfall (bis 15 m), Hupen (bis 40 m).
-    undefined Notice(Raser.NpcState st, defined float d2) {
+    public undefined Notice(Raser.NpcState st, defined float d2) {
         int before = this.seenState.Get(st.id, -1)
         this.seenState[st.id] = st.state
         if (before >= 0 && before != st.state && d2 < 15.0 * 15.0) {
@@ -442,7 +442,7 @@ class TrafficView {
     }
 
     // Die Höhe des Geländes in der Szene an (e, n), aus dem Merker cache[slot * 3 ..] (Ost, Nord, Höhe), neu gelesen erst nach 1 m.
-    defined float Height(List<float> cache, defined int slot, Ground terrain, WorldView view, defined float e, defined float n) {
+    public defined float Height(List<float> cache, defined int slot, Ground terrain, WorldView view, defined float e, defined float n) {
         int i = slot * 3
         float de = cache[i] - e
         float dn = cache[i + 1] - n
@@ -458,7 +458,7 @@ class TrafficView {
     }
 
     // Die ersten count Teile eines CarModel an ihren Platz (wie CarModel.Place ohne Schräglage; fern nur Karosserie und Kabine, ohne Licht).
-    static undefined PlaceParts(CarModel m, defined float x, defined float y, defined float z, defined float heading, defined int count) {
+    public static undefined PlaceParts(CarModel m, defined float x, defined float y, defined float z, defined float heading, defined int count) {
         float h = heading * Math.PI / 180.0
         float fx = -Math.Sin(h)
         float fz = -Math.Cos(h)
@@ -474,13 +474,13 @@ class TrafficView {
     }
 
     // Wie viele Teile eines CarModel immer zu sehen sind (Karosserie, Kabine; der Rest: Räder und Lichter).
-    defined int BodyParts(string kind) {
+    public defined int BodyParts(string kind) {
         if (kind == "transporter") { return 3 }
         return 2
     }
 
     // Das Modell eines Autos: sein bisheriges, sonst ein freies seiner Art (neu gefärbt), sonst ein neues.
-    defined int CarSlot(Raser.NpcState c) {
+    public defined int CarSlot(Raser.NpcState c) {
         if (this.carSlot.ContainsKey(c.id)) { return this.carSlot[c.id] }
         int slot = -1
         for (int i = 0; i < this.cars.Count; i++) {
@@ -513,7 +513,7 @@ class TrafficView {
         return slot
     }
 
-    defined int FigureSlot(Raser.NpcState p) {
+    public defined int FigureSlot(Raser.NpcState p) {
         if (this.figureSlot.ContainsKey(p.id)) { return this.figureSlot[p.id] }
         int slot = -1
         for (int i = 0; i < this.figures.Count; i++) {
@@ -534,14 +534,14 @@ class TrafficView {
     }
 
     // Die Meldung oben in der Anzeige.
-    undefined Draw(Renderer hud, Brush ink, Brush shade, defined int width) {
+    public undefined Draw(Renderer hud, Brush ink, Brush shade, defined int width) {
         if (this.messageTime <= 0.0 || this.message == "") { return }
         hud.FillRect(12, 12, Math.Min(width - 24, this.message.Length * 9 + 24), 30, shade)
         hud.DrawText(22, 19, this.message, ink)
     }
 
     // Für Bilder: die Kamera high m über (e, n), etwas zurück, Blick schräg hinab in Richtung heading.
-    undefined Overview(Camera cam, Ground terrain, WorldView view, defined float e, defined float n, defined float heading, defined float high) {
+    public undefined Overview(Camera cam, Ground terrain, WorldView view, defined float e, defined float n, defined float heading, defined float high) {
         float y = 0.0
         any g = terrain.At(e, n)
         if (g != undefined) { y = g - view.originZ }
@@ -553,7 +553,7 @@ class TrafficView {
     }
 
     // Für Bilder: die Kamera hinter den nächsten NPC der Art ("auto": Auto oder Transporter, sonst Fußgänger), Blick in seine Richtung (+ look Grad).
-    undefined Follow(Camera cam, Ground terrain, WorldView view, defined float e, defined float n, string what, defined float look) {
+    public undefined Follow(Camera cam, Ground terrain, WorldView view, defined float e, defined float n, string what, defined float look) {
         Raser.NpcState best = undefined
         float bestD = 1.0e30
         foreach (st in this.states) {
@@ -583,7 +583,7 @@ class TrafficView {
     }
 
     // Eine Zeile für Messungen.
-    string Report() {
+    public string Report() {
         if (!this.enabled) { return "Verkehr aus" }
         int n = Math.Max(1, this.steps)
         return "Verkehr: " + this.traffic.cars.Count + " Autos, " + this.traffic.people.Count + " Fussgaenger (Modelle " + this.cars.Count + " + " + this.figures.Count + "), Graph " + this.traffic.graph.lanes.Count + " Spuren / " + this.traffic.graph.NodeCount + " Knoten, gebaut " + this.builds + "x im Worker (zuletzt " + (this.buildTicks / 10000) + " ms); je Bild Simulation " + (this.stepTicks / n / 10000.0) + " ms, Modelle " + (this.syncTicks / n / 10000.0) + " ms, laengstes Update " + (this.worstTicks / 10000) + " ms (davon Graph holen " + (this.worstFeed / 10000) + " ms); Unfaelle " + this.traffic.crashes + ", umgefahren " + this.traffic.knocked + "; Probe: " + this.traffic.Check()

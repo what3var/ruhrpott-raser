@@ -8,16 +8,16 @@
 
 // Was der Server beim Eintritt aus dem Stand braucht, bevor der Spieler in die Welt kommt (die Kacheln müssen erst da sein).
 class SavedPlace {
-    defined float east
-    defined float north
-    defined float heading
-    defined bool inVehicle
-    defined int kind                // sein Fahrzeug (Raser.Protocol.KindOf; 0: keins)
-    defined float carEast
-    defined float carNorth
-    defined float carHeading
-    defined float health
-    defined float fuel
+    public defined float east
+    public defined float north
+    public defined float heading
+    public defined bool inVehicle
+    public defined int kind                // sein Fahrzeug (Raser.Protocol.KindOf; 0: keins)
+    public defined float carEast
+    public defined float carNorth
+    public defined float carHeading
+    public defined float health
+    public defined float fuel
 
     construct() {
         this.kind = 0
@@ -26,10 +26,10 @@ class SavedPlace {
 }
 
 class PlayerSave {
-    static readonly defined int Version = 1
+    public static readonly defined int Version = 1
 
     // Der Stand von p als Bytes. car: sein Fahrzeug (in dem er sitzt oder das für ihn erzeugt wurde; undefined: keins).
-    static byte[] Write(Player p, Raser.Vehicle car, defined bool inVehicle) {
+    public static byte[] Write(Player p, Raser.Vehicle car, defined bool inVehicle) {
         var w = new Raser.ByteWriter(512)
         w.Varint(PlayerSave.Version)
         var k = p.pawn.walker
@@ -54,7 +54,7 @@ class PlayerSave {
     }
 
     // Alle Behälter des Spielers: die eigenen fünf und jeder Rucksack darin (mit Inhalt; ein Rucksack kommt nie in einen Rucksack).
-    static List<Raser.Container> Containers(Raser.Inventory inv) {
+    public static List<Raser.Container> Containers(Raser.Inventory inv) {
         var list = new List<Raser.Container>()
         foreach (id in [inv.pockets, inv.hands, inv.backpackSlot, inv.phoneSlot, inv.cursor]) {
             var c = inv.store.Find(id)
@@ -72,7 +72,7 @@ class PlayerSave {
 
     // Liest den Stand in p (Körper, Bargeld, Inventar mit neuen Behältern in store) und gibt die Lage zurück; undefined: unlesbar (dann fängt
     // der Spieler neu an).
-    static SavedPlace Read(byte data[], Player p, Raser.ContainerStore store, Raser.ItemDrops drops) {
+    public static SavedPlace Read(byte data[], Player p, Raser.ContainerStore store, Raser.ItemDrops drops) {
         try {
             var r = new Raser.ByteReader(data)
             if (r.Varint() != PlayerSave.Version) { return undefined }
@@ -123,7 +123,7 @@ class PlayerSave {
             p.inv = take inv
             return place
         } catch (Exception e) {
-            Gateway.Log("Stand von " + p.name + " unlesbar: " + e.message)
+            Gateway.Log("Stand von " + p.name + " unlesbar: " + e.Message)
         }
         return undefined
     }

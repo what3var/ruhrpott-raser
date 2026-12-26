@@ -13,23 +13,23 @@
 namespace Raser {
     // Die Aufteilung einer Fahrbahn: Fahrstreifen je Richtung, ihre Breite, Standstreifen rechts, Rand links (m).
     class LaneLayout {
-        defined int per
-        defined float lane
-        defined float shoulder
-        defined float margin
-        defined float span              // die Breite einer Richtung (Einbahnstraße: die ganze Fahrbahn)
+        public defined int per
+        public defined float lane
+        public defined float shoulder
+        public defined float margin
+        public defined float span              // die Breite einer Richtung (Einbahnstraße: die ganze Fahrbahn)
     }
 
     class Motorways {
-        static readonly defined float RailHeight = 0.75
-        static readonly defined float BarrierHeight = 0.9
-        static readonly defined float NoiseHeight = 4.0
+        public static readonly defined float RailHeight = 0.75
+        public static readonly defined float BarrierHeight = 0.9
+        public static readonly defined float NoiseHeight = 4.0
 
-        static defined bool IsMotorway(string kind) { return kind == "highway=motorway" || kind == "highway=trunk" }
-        static defined bool IsLink(string kind) { return kind == "highway=motorway_link" || kind == "highway=trunk_link" }
+        public static defined bool IsMotorway(string kind) { return kind == "highway=motorway" || kind == "highway=trunk" }
+        public static defined bool IsLink(string kind) { return kind == "highway=motorway_link" || kind == "highway=trunk_link" }
 
         // Die Aufteilung (kind ohne "highway="; oneway: eine Richtungsfahrbahn).
-        static LaneLayout Layout(string kind, defined float width, defined int lanes, defined bool oneway) {
+        public static LaneLayout Layout(string kind, defined float width, defined int lanes, defined bool oneway) {
             var l = new Raser.LaneLayout()
             int n = 1
             if (oneway) {
@@ -48,14 +48,14 @@ namespace Raser {
         }
 
         // Eine Richtungsfahrbahn? Autobahnen und ihre Auffahrten immer, sonst mit lanes = 1 (wie Raser.RoadGraph, ohne die Erkennung der Hälften).
-        static defined bool Oneway(Road r) {
+        public static defined bool Oneway(Road r) {
             string k = r.kind
             return k == "highway=motorway" || Raser.Motorways.IsLink(k) || r.lanes == 1 || (k == "highway=trunk" && r.lanes >= 2)
         }
 
         // Die Leitplanken und Wände einer Kachel: je Stück Ost, Nord der Enden (kachel-lokal) und die Art (1 Leitplanke, 2 Schutzwand, 3
         // Lärmschutzwand), also 5 Zahlen je Stück. Alle 2 m ein Stück entlang der Kanten der Autobahnen und Kraftfahrstraßen.
-        static List<float> Rails(Tile tile) {
+        public static List<float> Rails(Tile tile) {
             var out = new List<float>()
             if (tile == undefined || tile.data == undefined || tile.data.roads == undefined) { return out }
             foreach (r in tile.data.roads) {
@@ -73,7 +73,7 @@ namespace Raser {
             return out
         }
 
-        static undefined Edge(Tile tile, Road r, defined float off, defined int kind, List<float> out) {
+        public static undefined Edge(Tile tile, Road r, defined float off, defined int kind, List<float> out) {
             int n = r.points.length / 2
             float px = 0.0
             float py = 0.0
@@ -107,7 +107,7 @@ namespace Raser {
         }
 
         // Kommt eine andere Straße für Autos (oder eine Brücke) an (x, y) heran? Dann keine Leitplanke (Auf- und Abfahrten, Anschlüsse).
-        static defined bool Near(Tile tile, Road self, defined float x, defined float y) {
+        public static defined bool Near(Tile tile, Road self, defined float x, defined float y) {
             foreach (o in tile.data.roads) {
                 if (o == self || o.kind == undefined || o.points == undefined || !o.kind.StartsWith("highway=")) { continue }
                 string k = o.kind.Substring(8)
@@ -120,7 +120,7 @@ namespace Raser {
         }
 
         // Wohnen bis 60 m: ein Gebäude (nicht Industrie, nicht Bauwerk) in der Nähe?
-        static defined bool Homes(Tile tile, defined float x, defined float y) {
+        public static defined bool Homes(Tile tile, defined float x, defined float y) {
             foreach (b in tile.data.buildings) {
                 if (b.footprint == undefined || b.footprint.length < 2) { continue }
                 string f = b.function
@@ -133,7 +133,7 @@ namespace Raser {
         }
 
         // Die Schilderbrücken einer Kachel: je Brücke die Mitte (x, y), die Richtung der Fahrbahn (dx, dy) und ihre Breite - 5 Zahlen je Stück.
-        static List<float> Gantries(Tile tile) {
+        public static List<float> Gantries(Tile tile) {
             var out = new List<float>()
             if (tile == undefined || tile.data == undefined || tile.data.roads == undefined) { return out }
             foreach (link in tile.data.roads) {

@@ -24,8 +24,8 @@
 #import "http"
 
 class Args {
-    List<string> positional
-    Dictionary<string, string> options
+    public List<string> positional
+    public Dictionary<string, string> options
 
     construct(string items[]) {
         this.positional = new List<string>()
@@ -49,27 +49,27 @@ class Args {
         }
     }
 
-    string Get(string name, string fallback = undefined) { return this.options.Get(name, fallback) }
+    public string Get(string name, string fallback = undefined) { return this.options.Get(name, fallback) }
 
-    bool Has(string name) { return this.options.ContainsKey(name) }
+    public bool Has(string name) { return this.options.ContainsKey(name) }
 }
 
 class Tool {
-    static defined int started = 0
+    public static defined int started = 0
 
-    static string Seconds() {
+    public static string Seconds() {
         float seconds = (DateTime.Now.Ticks - Tool.started) / 10000000.0
         return $"{seconds:F1} s"
     }
 
     // Eine Zeile ins Log - sofort geschrieben (auch in eine Datei umgeleitet), so sieht man den Fortschritt laufender Befehle.
-    static undefined Log(string text) {
+    public static undefined Log(string text) {
         print("[" + Tool.Seconds() + "] " + text)
         Console.Flush()
     }
 
     // "(3/49, noch etwa 12 min)": wie weit eine Schleife über n Kacheln ist, mit der Restzeit aus dem bisherigen Mittel.
-    static string Progress(defined int done, defined int n, defined int startTicks) {
+    public static string Progress(defined int done, defined int n, defined int startTicks) {
         string s = "(" + done + "/" + n
         if (done > 0 && done < n) {
             float per = (DateTime.Now.Ticks - startTicks) / 10000000.0 / done
@@ -80,7 +80,7 @@ class Tool {
     }
 
     // Der Speicher: Dateien unter --world; mit --db postgres://... liegt der Zwischenlayer in PostGIS (Benutzer --db-user, Passwort aus RASER_DB_PASSWORD).
-    static Raser.FileTileStore Store(Args args) {
+    public static Raser.FileTileStore Store(Args args) {
         var store = new Raser.FileTileStore(args.Get("world", "world"))
         if (args.Has("db")) {
             string password = Environment.Get("RASER_DB_PASSWORD")
@@ -91,7 +91,7 @@ class Tool {
         return store
     }
 
-    static List<string> Files(string folder, string pattern) {
+    public static List<string> Files(string folder, string pattern) {
         var result = new List<string>()
         if (folder == undefined) { return result }
         if (!IO.Directory.Exists(folder)) { throw new Raser.DataException("The folder " + folder + " does not exist.") }
@@ -99,7 +99,7 @@ class Tool {
         return result
     }
 
-    static undefined Import(Args args) {
+    public static undefined Import(Args args) {
         var region = new Raser.Region()
         foreach (f in Tool.Files(args.Get("dgm"), "*.tif")) {
             Tool.Log("DGM " + IO.Path.GetFileName(f))
@@ -134,7 +134,7 @@ class Tool {
         }
     }
 
-    static List<Raser.TileKey> TileRange(string text) {
+    public static List<Raser.TileKey> TileRange(string text) {
         var parts = text.Split(":")
         var a = Raser.TileKey.Parse(parts[0])
         var b = a
@@ -147,21 +147,21 @@ class Tool {
         return keys
     }
 
-    static List<Raser.TileKey> Chosen(Args args, Raser.FileTileStore store) {
+    public static List<Raser.TileKey> Chosen(Args args, Raser.FileTileStore store) {
         if (args.Has("tile")) { return Tool.TileRange(args.Get("tile")) }
         return store.Keys()
     }
 
     // Auf alle Kerne verteilt (parallel.fire); mit PostGIS (--db) oder --jobs 1 der Reihe nach.
-    static undefined VoxelizeAny(Args args) {
+    public static undefined VoxelizeAny(Args args) {
         if (args.Has("db") || args.Get("jobs", "") == "1") { Tool.Voxelize(args) } else { Parallel.Voxelize(args) }
     }
 
-    static undefined MeshesAny(Args args) {
+    public static undefined MeshesAny(Args args) {
         if (args.Has("db") || args.Get("jobs", "") == "1") { Tool.Meshes(args) } else { Parallel.Meshes(args) }
     }
 
-    static undefined Voxelize(Args args) {
+    public static undefined Voxelize(Args args) {
         var store = Tool.Store(args)
         var overrides = Raser.TileGenerator.LoadOverrides(args.Get("overrides", "overrides"))
         int seed = args.Get("seed", "1").ToInt()
@@ -188,7 +188,7 @@ class Tool {
     // Schreibt die Randschichten (.rrb) zu allen gespeicherten Chunks (für Welten, die vor den Randschichten voxelisiert wurden).
     // Woraus die nahe Stufe besteht: --at e,n (Standard der Startpunkt), --radius r Blöcke ringsum (Standard 1): Vierecke je Material der Voxel,
     // Gelände, Fenster/Brücken, Glas (ohne Cache gebaut).
-    static undefined NearStats(Args args) {
+    public static undefined NearStats(Args args) {
         var at = args.Get("at", "376117,5705005").Split(",")
         int bx = Math.Floor(at[0].ToFloat() / 51.2)!int
         int by = Math.Floor(at[1].ToFloat() / 51.2)!int
@@ -223,7 +223,7 @@ class Tool {
         }
     }
 
-    static undefined Faces(Args args) {
+    public static undefined Faces(Args args) {
         var store = Tool.Store(args)
         foreach (k in Tool.Chosen(args, store)) {
             var m = store.LoadManifest(k)
@@ -237,7 +237,7 @@ class Tool {
     }
 
     // Baut die nahe Stufe aller Blöcke (5 x 5 je Kachel) in den Netz-Cache; vorhandene bleiben, außer mit --force.
-    static undefined Meshes(Args args) {
+    public static undefined Meshes(Args args) {
         var store = Tool.Store(args)
         var builder = new Raser.NearBuilder(args.Get("world", "world"), 0.0, 0.0, 0.0, false)
         var keys = Tool.Chosen(args, store)
@@ -269,7 +269,7 @@ class Tool {
         }
     }
 
-    static undefined ExportPng(Args args) {
+    public static undefined ExportPng(Args args) {
         var store = Tool.Store(args)
         var keys = Tool.Chosen(args, store)
         if (keys.Count == 0) { throw new Raser.DataException("There are no tiles.") }
@@ -303,7 +303,7 @@ class Tool {
         Tool.Log(out + ": " + w + " x " + h + " Pixel (" + (step * 0.2) + " m je Pixel)")
     }
 
-    static undefined ExportObj(Args args) {
+    public static undefined ExportObj(Args args) {
         var store = Tool.Store(args)
         if (!args.Has("at")) { throw new Raser.DataException("export obj needs --at ost,nord.") }
         var at = args.Get("at").Split(",")
@@ -338,7 +338,7 @@ class Tool {
     }
 
     // Der Atlas als Bild (Raser.Atlas.Rgba; --relief 1: das Relief in Grau, --night 1, --wet 1) - zur Kontrolle der Muster.
-    static undefined ExportAtlas(Args args) {
+    public static undefined ExportAtlas(Args args) {
         int size = Raser.Atlas.Size
         int rgb[] = new int[size * size]
         if (args.Has("relief")) {
@@ -353,7 +353,7 @@ class Tool {
         print(out)
     }
 
-    static undefined Info(Args args) {
+    public static undefined Info(Args args) {
         var store = Tool.Store(args)
         var keys = store.Keys()
         print(keys.Count + " Kacheln in " + store.root)
@@ -366,7 +366,7 @@ class Tool {
         }
     }
 
-    static defined int Main(string items[]) {
+    public static defined int Main(string items[]) {
         Tool.started = DateTime.Now.Ticks
         var args = new Args(items)
         if (args.positional.Count == 0) {
@@ -393,7 +393,7 @@ class Tool {
                     return 1
             }
         } catch (Raser.DataException e) {
-            print("Error: " + e.message)
+            print("Error: " + e.Message)
             return 1
         }
         return 0

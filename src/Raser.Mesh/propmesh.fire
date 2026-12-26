@@ -13,15 +13,15 @@
 
 namespace Raser {
     class PropMesher {
-        Dictionary<string, Raser.MeshPart> models       // die Vorlagen, je Art und Variante
-        defined int count                               // so viele Props gesetzt (zuletzt)
-        defined int trees
+        public Dictionary<string, Raser.MeshPart> models       // die Vorlagen, je Art und Variante
+        public defined int count                               // so viele Props gesetzt (zuletzt)
+        public defined int trees
 
         construct() { this.models = new Dictionary<string, Raser.MeshPart>(Owns.Values) }
 
         // Die Modelle der Props einer Kachel in einem Block (x0, y0, size kachel-lokal) nach part (kachel-lokal); das Gelände aus fm.
         // Ein Prop gehört dem Block, in dem sein Fuß steht.
-        undefined Add(MeshPart part, FarMesher fm, defined float x0, defined float y0, defined float size) {
+        public undefined Add(MeshPart part, FarMesher fm, defined float x0, defined float y0, defined float size) {
             this.count = 0
             this.trees = 0
             var tile = fm.tile
@@ -59,7 +59,7 @@ namespace Raser {
         }
 
         // Der Fuß eines Props: das Gelände (auf dem Gehweg um den Bordstein höher), 8 cm tiefer - so steht nichts in der Luft.
-        defined float Foot(FarMesher fm, StreetField field, defined float x, defined float y) {
+        public defined float Foot(FarMesher fm, StreetField field, defined float x, defined float y) {
             float z = fm.GroundAt(x, y)
             if (field != undefined && !field.Empty) {
                 field.At(x, y)
@@ -69,7 +69,7 @@ namespace Raser {
         }
 
         // Die Vorlage eines Props (zwischengespeichert je Art und Variante).
-        Raser.MeshPart ModelOf(Prop p, FarMesher fm) {
+        public Raser.MeshPart ModelOf(Prop p, FarMesher fm) {
             string kind = p.kind
             int v = Math.Abs(p.id) % 6
             string key = kind + "/" + v
@@ -105,7 +105,7 @@ namespace Raser {
         }
 
         // Setzt eine Vorlage nach part: um angle (Grad, gegen den Uhrzeigersinn) um die Hochachse gedreht, um scale vergrößert, der Fuß bei (x, y, z).
-        static undefined Place(MeshPart part, MeshPart model, defined float x, defined float y, defined float z, defined float angle, defined float scale) {
+        public static undefined Place(MeshPart part, MeshPart model, defined float x, defined float y, defined float z, defined float angle, defined float scale) {
             float a = angle * Math.PI / 180.0
             float c = Math.Cos(a)
             float s = Math.Sin(a)
@@ -132,12 +132,12 @@ namespace Raser {
         // ---- Bausteine (in den Koordinaten der Vorlage) ----
 
         // Ein Dreieck (als Viereck mit doppelter letzter Ecke); n zeigt nach außen.
-        static undefined Tri(MeshPart m, defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
+        public static undefined Tri(MeshPart m, defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
             m.Quad(ax, ay, az, bx, by, bz, cx, cy, cz, cx, cy, cz, nx, ny, nz, color, material)
         }
 
         // Ein Viereck, dessen Außenseite von (ox, oy, oz) weg zeigt (die Normale aus den Ecken).
-        static undefined Face(MeshPart m, defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz, defined float ox, defined float oy, defined float oz, defined int color, defined int material) {
+        public static undefined Face(MeshPart m, defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz, defined float ox, defined float oy, defined float oz, defined int color, defined int material) {
             float ux = cx - ax
             float uy = cy - ay
             float uz = cz - az
@@ -160,7 +160,7 @@ namespace Raser {
         }
 
         // Ein Prisma mit n Seiten um die Hochachse bei (cx, cy): von z0 (Radius r0) bis z1 (Radius r1), oben ein Deckel (top).
-        static undefined Prism(MeshPart m, defined float cx, defined float cy, defined float z0, defined float z1, defined float r0, defined float r1, defined int n, defined int color, defined int material, defined bool top = true, defined float turn = 0.0) {
+        public static undefined Prism(MeshPart m, defined float cx, defined float cy, defined float z0, defined float z1, defined float r0, defined float r1, defined int n, defined int color, defined int material, defined bool top = true, defined float turn = 0.0) {
             for (int k = 0; k < n; k++) {
                 float a0 = k * 2.0 * Math.PI / n + turn
                 float a1 = (k + 1) * 2.0 * Math.PI / n + turn
@@ -179,13 +179,13 @@ namespace Raser {
         }
 
         // Ein Quader (alle sechs Seiten, achsparallel in der Vorlage).
-        static undefined Cube(MeshPart m, defined float x0, defined float y0, defined float z0, defined float x1, defined float y1, defined float z1, defined int color, defined int material, defined bool bottom = false) {
+        public static undefined Cube(MeshPart m, defined float x0, defined float y0, defined float z0, defined float x1, defined float y1, defined float z1, defined int color, defined int material, defined bool bottom = false) {
             Raser.FarMesher.Box(m, x0, y0, z0, x1, y1, z1, color, material)
             if (bottom) { m.Quad(x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, 0.0, 0.0, -1.0, color, material) }
         }
 
         // Eine Stange von a nach b mit quadratischem Querschnitt (Kante w), ohne Enden.
-        static undefined Bar(MeshPart m, defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float w, defined int color, defined int material) {
+        public static undefined Bar(MeshPart m, defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float w, defined int color, defined int material) {
             float ux = bx - ax
             float uy = by - ay
             float uz = bz - az
@@ -231,7 +231,7 @@ namespace Raser {
         }
 
         // Ein Ballen Laub: ein unregelmäßiges Ellipsoid aus seg x rings Flächen; oben hell, unten dunkel (tone: 0 gemischt, 1 hell, 2 dunkel).
-        static undefined Lump(MeshPart m, defined float cx, defined float cy, defined float cz, defined float rx, defined float rz, defined int seg, defined int rings, defined int seed, defined int tone, defined int material = 16) {
+        public static undefined Lump(MeshPart m, defined float cx, defined float cy, defined float cz, defined float rx, defined float rz, defined int seg, defined int rings, defined int seed, defined int tone, defined int material = 16) {
             int n = (rings + 1) * seg
             defined float vx[] = new float[n]
             defined float vy[] = new float[n]
@@ -287,7 +287,7 @@ namespace Raser {
         }
 
         // Ein Kegel (Etage einer Fichte): Rand bei z0 mit Radius r, Spitze bei z1; unten flach.
-        static undefined Cone(MeshPart m, defined float z0, defined float z1, defined float r, defined int n, defined int seed, defined int color, defined int below) {
+        public static undefined Cone(MeshPart m, defined float z0, defined float z1, defined float r, defined int n, defined int seed, defined int color, defined int below) {
             float turn = Raser.Props.Rand(seed, 260, 0) * 6.2832
             for (int k = 0; k < n; k++) {
                 float a0 = k * 2.0 * Math.PI / n + turn
@@ -311,7 +311,7 @@ namespace Raser {
 
         // Ein Baum der Höhe h (m), Variante v, Art detail (Raser.Greens: buche, eiche, birke, ahorn, kiefer, fichte; OSM: broadleaved, needleleaved).
         // Die Maße wie die ferne Stufe (Raser.FarMesher: Krone r, Stamm bis trunk) - beim Wechsel der Stufe springt nichts.
-        static Raser.MeshPart Tree(defined float h, defined int v, string detail) {
+        public static Raser.MeshPart Tree(defined float h, defined int v, string detail) {
             var m = new Raser.MeshPart()
             int wood = Raser.Material.Wood!int
             int seed = v * 7919 + Math.Round(h)!int * 31
@@ -411,7 +411,7 @@ namespace Raser {
         }
 
         // Ein niedriger Strauch (0,4 .. 0,7 m), manche mit Blüten; flowers: ein Beet, viele Blüten.
-        static Raser.MeshPart Bush(defined int v, defined bool flowers) {
+        public static Raser.MeshPart Bush(defined int v, defined bool flowers) {
             var m = new Raser.MeshPart()
             float r = 0.4 + Raser.Props.Rand(v, 40, 0) * 0.25
             float h = 0.4 + Raser.Props.Rand(v, 41, 0) * 0.3
@@ -435,7 +435,7 @@ namespace Raser {
         }
 
         // Ein Strauch im Grünstreifen: kleiner, noch weniger Flächen.
-        static Raser.MeshPart StripBush(defined int v) {
+        public static Raser.MeshPart StripBush(defined int v) {
             var m = new Raser.MeshPart()
             float r = 0.25 + Raser.Props.Rand(v, 50, 0) * 0.1
             Raser.PropMesher.Lump(m, 0.0, 0.0, 0.18, r, 0.24, 5, 3, v * 31 + 7, 0)
@@ -443,7 +443,7 @@ namespace Raser {
         }
 
         // Farn: fünf Wedel flach über dem Boden.
-        static Raser.MeshPart Fern(defined int v) {
+        public static Raser.MeshPart Fern(defined int v) {
             var m = new Raser.MeshPart()
             for (int k = 0; k < 5; k++) {
                 float dir = k * 1.2566 + Raser.Props.Rand(v, 80, 0)
@@ -457,7 +457,7 @@ namespace Raser {
         }
 
         // Schilf: dünne Halme (bis 1,6 m), oben bräunlich.
-        static Raser.MeshPart Reed(defined int v) {
+        public static Raser.MeshPart Reed(defined int v) {
             var m = new Raser.MeshPart()
             for (int k = 0; k < 7; k++) {
                 float x = (Raser.Props.Rand(v, 90, k) - 0.5) * 0.8
@@ -471,7 +471,7 @@ namespace Raser {
         }
 
         // Hecke: ein Stück von 2 m (entlang x), 80 cm breit, um 1,2 m hoch, geschnitten (zwei Hälften, leicht verschieden hoch).
-        static Raser.MeshPart Hedge(defined int v) {
+        public static Raser.MeshPart Hedge(defined int v) {
             var m = new Raser.MeshPart()
             int leaves = Raser.Material.Leaves!int
             for (int k = 0; k < 2; k++) {
@@ -484,7 +484,7 @@ namespace Raser {
         }
 
         // Laterne: Mast (5 m, nach oben dünner), oben ein Ausleger nach vorn (+x) bis LampReach, daran die flache Leuchte (unten hell).
-        static Raser.MeshPart Lamp() {
+        public static Raser.MeshPart Lamp() {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             float head = Raser.Props.LampHead
@@ -498,7 +498,7 @@ namespace Raser {
         }
 
         // Bank: 1,8 m lang (entlang y), Sitz aus Holz in 42 cm Höhe, Lehne hinten (-x), Füße aus Metall; die Vorderseite nach +x.
-        static Raser.MeshPart Bench() {
+        public static Raser.MeshPart Bench() {
             var m = new Raser.MeshPart()
             int wood = Raser.Material.Wood!int
             int metal = Raser.Material.Metal!int
@@ -514,7 +514,7 @@ namespace Raser {
         }
 
         // Papierkorb: ein Sechseck (40 cm), 85 cm hoch, oben offen (dunkel), an einem Pfosten.
-        static Raser.MeshPart Bin() {
+        public static Raser.MeshPart Bin() {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             Raser.PropMesher.Prism(m, 0.0, 0.0, 0.0, 0.95, 0.04, 0.04, 4, Raser.Palette.Metal + 64, metal, true)
@@ -524,7 +524,7 @@ namespace Raser {
         }
 
         // Die Form eines Verkehrszeichens aus seiner OSM-Nummer: stop, yield, round, priority, square.
-        static string SignShape(string detail) {
+        public static string SignShape(string detail) {
             string d = ""
             if (detail != undefined) { d = detail }
             if (d.Contains("206")) { return "stop" }
@@ -535,7 +535,7 @@ namespace Raser {
         }
 
         // Ein Verkehrszeichen: Mast 2,2 m, oben das Schild (60 cm) mit Rand und Mitte, die Vorderseite nach +x, hinten grau.
-        static Raser.MeshPart Sign(string detail) {
+        public static Raser.MeshPart Sign(string detail) {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             Raser.PropMesher.Prism(m, 0.0, 0.0, 0.0, 2.75, 0.035, 0.035, 4, Raser.Palette.Metal, metal, true)
@@ -597,7 +597,7 @@ namespace Raser {
         }
 
         // Wie weit der Ausleger einer Ampel über die Fahrbahn reicht (m, 0: keiner): an Straßen ab 7 m Breite bis über die Mitte der rechten Spur.
-        static defined float SignalArm(FarMesher fm, defined float x, defined float y) {
+        public static defined float SignalArm(FarMesher fm, defined float x, defined float y) {
             float best = 1.0e30
             float width = 0.0
             foreach (r in fm.tile.data.roads) {
@@ -614,7 +614,7 @@ namespace Raser {
         }
 
         // Ein Signalkopf: ein dunkler Kasten (30 x 30 x 90 cm) bei (0, y), unten bei z, Rot, Gelb, Grün nach vorn (+x).
-        static undefined SignalHead(MeshPart m, defined float y, defined float z) {
+        public static undefined SignalHead(MeshPart m, defined float y, defined float z) {
             int metal = Raser.Material.Metal!int
             Raser.PropMesher.Cube(m, 0.04, y - 0.15, z, 0.3, y + 0.15, z + 0.9, Raser.Palette.Asphalt, metal, true)
             int lights[] = [Raser.Palette.SignGreen, Raser.Palette.SignYellow, Raser.Palette.SignRed]
@@ -626,7 +626,7 @@ namespace Raser {
 
         // Ampel: Mast 3,2 m mit dem Signal nach vorn (+x, gegen die Fahrtrichtung); mit arm > 0 ein höherer Mast und ein Ausleger nach rechts (-y,
         // über die Fahrbahn), an dessen Ende ein zweites Signal hängt.
-        static Raser.MeshPart Signal(defined float arm) {
+        public static Raser.MeshPart Signal(defined float arm) {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             float top = 3.2
@@ -642,7 +642,7 @@ namespace Raser {
         }
 
         // Schaukel: zwei A-Gestelle (2,4 m) mit Querbalken (3,2 m entlang x), zwei Sitze an Ketten.
-        static Raser.MeshPart Swing() {
+        public static Raser.MeshPart Swing() {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             foreach (x in [-1.6, 1.6]) {
@@ -659,7 +659,7 @@ namespace Raser {
         }
 
         // Rutsche: Leiter hinten, Plattform (1,4 m), die Bahn nach vorn (+x) bis zum Boden.
-        static Raser.MeshPart Slide() {
+        public static Raser.MeshPart Slide() {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             foreach (y in [-0.35, 0.35]) {
@@ -676,7 +676,7 @@ namespace Raser {
         }
 
         // Klettergerüst: ein Würfel aus Stangen (2 m), Sprossen alle 50 cm.
-        static Raser.MeshPart Climber() {
+        public static Raser.MeshPart Climber() {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             foreach (x in [-1.0, 1.0]) {
@@ -697,7 +697,7 @@ namespace Raser {
         }
 
         // Fußballtor: 5 m breit (entlang y), 2 m hoch, weiß; das Netz nach hinten (-x) als Stangen angedeutet.
-        static Raser.MeshPart Goal() {
+        public static Raser.MeshPart Goal() {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             int white = Raser.Palette.SignWhite
@@ -714,7 +714,7 @@ namespace Raser {
         }
 
         // Basketballkorb: Mast (3,4 m), Brett und Ring nach vorn (+x).
-        static Raser.MeshPart Hoop() {
+        public static Raser.MeshPart Hoop() {
             var m = new Raser.MeshPart()
             int metal = Raser.Material.Metal!int
             Raser.PropMesher.Prism(m, 0.0, 0.0, 0.0, 3.4, 0.08, 0.07, 6, Raser.Palette.Metal + 64, metal, true)

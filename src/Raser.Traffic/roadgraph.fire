@@ -22,44 +22,44 @@
 namespace Raser {
     // Die Arten von Spuren.
     class LaneKind {
-        static readonly defined int Road = 0          // Fahrspur eines Abschnitts
-        static readonly defined int Turn = 1          // Fahrspur durch einen Knoten (abbiegen, geradeaus, wenden)
-        static readonly defined int Sidewalk = 2      // Gehweg neben der Fahrbahn
-        static readonly defined int Footway = 3       // Fußweg, Weg, Fußgängerzone
-        static readonly defined int Link = 4          // Fußweg-Verbindung an einem Knoten (um die Ecke)
-        static readonly defined int Crossing = 5      // über die Fahrbahn
+        public static readonly defined int Road = 0          // Fahrspur eines Abschnitts
+        public static readonly defined int Turn = 1          // Fahrspur durch einen Knoten (abbiegen, geradeaus, wenden)
+        public static readonly defined int Sidewalk = 2      // Gehweg neben der Fahrbahn
+        public static readonly defined int Footway = 3       // Fußweg, Weg, Fußgängerzone
+        public static readonly defined int Link = 4          // Fußweg-Verbindung an einem Knoten (um die Ecke)
+        public static readonly defined int Crossing = 5      // über die Fahrbahn
 
-        static defined bool IsCar(defined int kind) { return kind <= 1 }
+        public static defined bool IsCar(defined int kind) { return kind <= 1 }
     }
 
     // Eine Spur: eine Linie mit Richtung, ihre Nachfolger und ihr Tempo.
     class Lane {
-        defined int index
-        defined int kind
-        defined int road              // die ID der Straße (Verbindungen: die Straße davor)
-        defined int fromNode
-        defined int toNode
-        defined int rank              // Vorfahrt: höher geht vor (Hauptstraße 4, Wohnstraße 1, Zufahrt 0)
-        defined int reverse           // die Spur derselben Linie in Gegenrichtung (-1: keine)
-        defined int source            // Verbindungen: die Spur davor
-        defined int target            // Verbindungen: die Spur danach
-        defined float width           // die Breite der Fahrbahn (m; Gehwege: des Gehwegs)
-        defined float spread          // so weit (m) dürfen Fußgänger seitlich von der Linie gehen
-        defined float length
-        defined float limit           // das Wunschtempo (m/s)
-        defined float turn            // Verbindungen: der Winkel (Grad, links positiv)
-        defined float density         // Verkehr: Fahrzeuge bzw. Fußgänger je m
-        defined int level             // die Ebene (OSM layer: 0 auf dem Gelände, 1 Brücke ...)
-        defined int laneIndex         // mehrere Fahrstreifen einer Richtung: 0 ist der rechte
-        defined int laneCount         // so viele Fahrstreifen hat die Richtung (1: einer)
-        defined int leftLane          // der Fahrstreifen links daneben (-1: keiner)
-        defined int rightLane
-        defined float laneWidth       // die Breite eines Fahrstreifens (m)
-        float z[]                     // Brücken: die Höhe je Punkt (m über NHN); leer: auf dem Gelände
-        float pts[]                   // Ost, Nord, ...
-        float acc[]                   // die Länge bis zu jedem Punkt
-        float vmax[]                  // das Kurventempo an jedem Punkt (m/s)
-        List<int> next
+        public defined int index
+        public defined int kind
+        public defined int road              // die ID der Straße (Verbindungen: die Straße davor)
+        public defined int fromNode
+        public defined int toNode
+        public defined int rank              // Vorfahrt: höher geht vor (Hauptstraße 4, Wohnstraße 1, Zufahrt 0)
+        public defined int reverse           // die Spur derselben Linie in Gegenrichtung (-1: keine)
+        public defined int source            // Verbindungen: die Spur davor
+        public defined int target            // Verbindungen: die Spur danach
+        public defined float width           // die Breite der Fahrbahn (m; Gehwege: des Gehwegs)
+        public defined float spread          // so weit (m) dürfen Fußgänger seitlich von der Linie gehen
+        public defined float length
+        public defined float limit           // das Wunschtempo (m/s)
+        public defined float turn            // Verbindungen: der Winkel (Grad, links positiv)
+        public defined float density         // Verkehr: Fahrzeuge bzw. Fußgänger je m
+        public defined int level             // die Ebene (OSM layer: 0 auf dem Gelände, 1 Brücke ...)
+        public defined int laneIndex         // mehrere Fahrstreifen einer Richtung: 0 ist der rechte
+        public defined int laneCount         // so viele Fahrstreifen hat die Richtung (1: einer)
+        public defined int leftLane          // der Fahrstreifen links daneben (-1: keiner)
+        public defined int rightLane
+        public defined float laneWidth       // die Breite eines Fahrstreifens (m)
+        public float z[]                     // Brücken: die Höhe je Punkt (m über NHN); leer: auf dem Gelände
+        public float pts[]                   // Ost, Nord, ...
+        public float acc[]                   // die Länge bis zu jedem Punkt
+        public float vmax[]                  // das Kurventempo an jedem Punkt (m/s)
+        public List<int> next
 
         construct() {
             this.next = new List<int>()
@@ -73,10 +73,10 @@ namespace Raser {
             this.rightLane = -1
         }
 
-        defined bool IsCar { get { return this.kind <= 1 } }
+        public defined bool IsCar { get { return this.kind <= 1 } }
 
         // Länge, Abstände und Kurventempo aus den Punkten (Querbeschleunigung höchstens 2,5 m/s²).
-        undefined Finish() {
+        public undefined Finish() {
             int n = this.pts.length / 2
             this.acc = new float[n]
             this.vmax = new float[n]
@@ -107,7 +107,7 @@ namespace Raser {
         }
 
         // Der Punkt bei s (m entlang, geklemmt): Lage, Richtung (Einheitsvektor) und Kurventempo nach out.
-        undefined At(defined float s, LanePoint out) {
+        public undefined At(defined float s, LanePoint out) {
             int n = this.pts.length / 2
             if (n < 2) {
                 out.e = this.pts[0]
@@ -148,38 +148,38 @@ namespace Raser {
             if (this.z != undefined && this.z.length == n) { out.z = this.z[lo] + (this.z[hi] - this.z[lo]) * f }
         }
 
-        defined float EndE { get { return this.pts[this.pts.length - 2] } }
-        defined float EndN { get { return this.pts[this.pts.length - 1] } }
+        public defined float EndE { get { return this.pts[this.pts.length - 2] } }
+        public defined float EndN { get { return this.pts[this.pts.length - 1] } }
     }
 
     // Ein Punkt auf einer Spur (Ergebnis von Lane.At).
     class LanePoint {
-        defined float e
-        defined float n
-        defined float dx
-        defined float dy
-        defined float vmax
-        defined float z               // die Höhe der Spur (Brücke, m über NHN); 0: auf dem Gelände
+        public defined float e
+        public defined float n
+        public defined float dx
+        public defined float dy
+        public defined float vmax
+        public defined float z               // die Höhe der Spur (Brücke, m über NHN); 0: auf dem Gelände
     }
 
     // Was der Graph von einer Straße behält (die Kacheln können danach gehen).
     class RoadInfo {
-        defined int id
-        string kind                   // ohne "highway="
-        defined float width
-        defined int lanes
-        defined float walk            // die Breite des Gehwegs (0: keiner)
-        defined bool car
-        defined bool foot
-        defined bool oneway
-        defined int level             // OSM layer (0 auf dem Gelände, > 0 Brücke, < 0 Tunnel)
-        float pts[]                   // global
-        float ground[]                // je Punkt die Höhe des Geländes (m über NHN; -1e9: unbekannt) - für Brücken
-        float deck[]                  // Brücken und Tunnel: die Höhe des Decks je Meter entlang der Linie (Raser.Bridges, Raser.Tunnels, wie gezeichnet)
-        defined bool deckOwner        // das Deck kommt aus der Kachel mit dem ersten Punkt (sie gilt, wenn mehrere es liefern)
-        float line[]                  // geglättet (wie Raser.StreetField)
-        List<float> strips            // Grünstreifen: Seite (1 links, -1 rechts), s0, s1, Breite
-        List<string> tiles            // die Kacheln, in denen sie steht
+        public defined int id
+        public string kind                   // ohne "highway="
+        public defined float width
+        public defined int lanes
+        public defined float walk            // die Breite des Gehwegs (0: keiner)
+        public defined bool car
+        public defined bool foot
+        public defined bool oneway
+        public defined int level             // OSM layer (0 auf dem Gelände, > 0 Brücke, < 0 Tunnel)
+        public float pts[]                   // global
+        public float ground[]                // je Punkt die Höhe des Geländes (m über NHN; -1e9: unbekannt) - für Brücken
+        public float deck[]                  // Brücken und Tunnel: die Höhe des Decks je Meter entlang der Linie (Raser.Bridges, Raser.Tunnels, wie gezeichnet)
+        public defined bool deckOwner        // das Deck kommt aus der Kachel mit dem ersten Punkt (sie gilt, wenn mehrere es liefern)
+        public float line[]                  // geglättet (wie Raser.StreetField)
+        public List<float> strips            // Grünstreifen: Seite (1 links, -1 rechts), s0, s1, Breite
+        public List<string> tiles            // die Kacheln, in denen sie steht
 
         construct() {
             this.strips = new List<float>()
@@ -189,36 +189,36 @@ namespace Raser {
 
     // Ein Abschnitt einer Straße zwischen zwei Knoten.
     class RoadPiece {
-        RoadInfo road
-        defined int start
-        defined int end
-        defined int first             // der Index des ersten Punkts in road.pts
-        defined int last
-        float line[]                  // geglättet
+        public RoadInfo road
+        public defined int start
+        public defined int end
+        public defined int first             // der Index des ersten Punkts in road.pts
+        public defined int last
+        public float line[]                  // geglättet
 
         construct(RoadInfo road) { this.road = road }
     }
 
     class RoadGraph {
-        Dictionary<int, RoadInfo> roads
-        List<Lane> lanes
-        List<float> nodes             // Ost, Nord je Knoten
-        Dictionary<string, int> nodeAt
-        List<List<int>> nodeRoads     // je Knoten die Indizes (in sorted) der Fahrstraßen daran
-        List<int> carDegree           // je Knoten: so viele Fahrbahn-Abschnitte enden dort
-        List<float> nodeHalf          // je Knoten: die halbe Breite der breitesten Fahrbahn
-        List<List<float>> nodeSegs    // je Knoten: die Stücke der Mittellinien bis 40 m um ihn (ax, ay, bx, by, halbe Breite)
-        List<RoadInfo> sorted
-        Dictionary<int, List<int>> grid   // Zellen (32 m) mit den Spuren darin
-        Dictionary<int, bool> conflicts
-        defined int version           // zählt jeden Neubau
-        defined bool dirty
-        LanePoint probe
-        StripProbe stripProbe
+        public Dictionary<int, RoadInfo> roads
+        public List<Lane> lanes
+        public List<float> nodes             // Ost, Nord je Knoten
+        public Dictionary<string, int> nodeAt
+        public List<List<int>> nodeRoads     // je Knoten die Indizes (in sorted) der Fahrstraßen daran
+        public List<int> carDegree           // je Knoten: so viele Fahrbahn-Abschnitte enden dort
+        public List<float> nodeHalf          // je Knoten: die halbe Breite der breitesten Fahrbahn
+        public List<List<float>> nodeSegs    // je Knoten: die Stücke der Mittellinien bis 40 m um ihn (ax, ay, bx, by, halbe Breite)
+        public List<RoadInfo> sorted
+        public Dictionary<int, List<int>> grid   // Zellen (32 m) mit den Spuren darin
+        public Dictionary<int, bool> conflicts
+        public defined int version           // zählt jeden Neubau
+        public defined bool dirty
+        public LanePoint probe
+        public StripProbe stripProbe
         // nach Nearest
-        defined int foundLane
-        defined float foundS
-        defined float foundDist
+        public defined int foundLane
+        public defined float foundS
+        public defined float foundDist
 
         construct() {
             this.roads = new Dictionary<int, RoadInfo>(Owns.Values)
@@ -237,7 +237,7 @@ namespace Raser {
         }
 
         // Das Wunschtempo (m/s) nach Art: innerorts 50 km/h an Haupt- und Sammelstraßen, 30 in Wohnstraßen, Schritt in Spielstraßen.
-        static defined float LimitOf(string kind) {
+        public static defined float LimitOf(string kind) {
             // Autobahn: die Richtgeschwindigkeit 130 km/h, Kraftfahrstraße 100, Auf- und Abfahrten 60
             if (kind == "motorway") { return 130.0 / 3.6 }
             if (kind == "trunk") { return 100.0 / 3.6 }
@@ -250,7 +250,7 @@ namespace Raser {
         }
 
         // Die Vorfahrt nach Art (höher geht vor).
-        static defined int RankOf(string kind) {
+        public static defined int RankOf(string kind) {
             string k = kind
             // Auffahrten fädeln ein: sie haben eine Stufe weniger als ihre Straße
             if (k.EndsWith("_link")) { return Math.Max(0, Raser.RoadGraph.RankOf(k.Substring(0, k.Length - 5)) - 1) }
@@ -263,7 +263,7 @@ namespace Raser {
         }
 
         // Fahrzeuge je 100 m Straße (beide Richtungen) nahe dem Spieler.
-        static defined float CarDensityOf(string kind) {
+        public static defined float CarDensityOf(string kind) {
             string k = kind
             if (k.EndsWith("_link")) { return 3.0 }
             if (k == "motorway" || k == "trunk" || k == "primary") { return 8.0 }
@@ -275,7 +275,7 @@ namespace Raser {
         }
 
         // Fußgänger je 100 m Gehweg (je Seite) bzw. Fußweg.
-        static defined float WalkDensityOf(string kind, defined bool sidewalk) {
+        public static defined float WalkDensityOf(string kind, defined bool sidewalk) {
             if (sidewalk) {
                 if (kind == "primary" || kind == "secondary") { return 4.0 }
                 return 2.5
@@ -286,20 +286,20 @@ namespace Raser {
         }
 
         // Fährt eine Straße für Autos? (wie Raser.Props.IsCarRoad, aber auch auf Brücken)
-        static defined bool IsCar(string k) {
+        public static defined bool IsCar(string k) {
             return !(k == "footway" || k == "path" || k == "cycleway" || k == "steps" || k == "pedestrian" || k == "track" || k == "bridleway" || k == "corridor" || k == "platform" || k == "proposed" || k == "construction")
         }
 
         // Die Straßen einer Kachel übernehmen (Straßen über den Rand nur einmal; ihre Grünstreifen und die Höhen des Geländes aus jeder Kachel).
         // true: etwas ist neu (dann Build). Gleich Merge eines Graphen nur dieser Kachel (so baut auch der Worker, Raser.GraphWorker).
-        defined bool AddTile(Tile tile) {
+        public defined bool AddTile(Tile tile) {
             var one = Raser.RoadGraph.OfTile(tile)
             if (one == undefined) { return false }
             return this.Merge(one)
         }
 
         // Ein Graph nur mit den Straßen einer Kachel (ungebaut); undefined: keine Kachel.
-        static RoadGraph OfTile(Tile tile) {
+        public static RoadGraph OfTile(Tile tile) {
             if (tile == undefined || tile.data == undefined || tile.data.roads == undefined) { return undefined }
             var g = new Raser.RoadGraph()
             string name = tile.key.ToString()
@@ -357,7 +357,7 @@ namespace Raser {
 
         // Die Straßen eines anderen (ungebauten) Graphen dazunehmen: neue als Kopie, bekannte bekommen dessen Kacheln, Grünstreifen und
         // Höhen dazu (was schon da ist, bleibt). Gleiche Straßen in anderer Folge geben dasselbe. true: etwas ist neu.
-        defined bool Merge(RoadGraph other) {
+        public defined bool Merge(RoadGraph other) {
             bool changed = false
             foreach (pair in other.roads) {
                 var src = pair.Value
@@ -396,7 +396,7 @@ namespace Raser {
         }
 
         // Die Straßen vergessen, die in keiner der Kacheln keep mehr stehen. true: etwas ging (dann Build).
-        defined bool Keep(List<string> keep) {
+        public defined bool Keep(List<string> keep) {
             var gone = new List<int>()
             foreach (pair in this.roads) {
                 var info = pair.Value
@@ -410,19 +410,19 @@ namespace Raser {
             return gone.Count > 0
         }
 
-        static string Key(defined float e, defined float n) { return Math.Round(e * 20.0)!int + "_" + Math.Round(n * 20.0)!int }
+        public static string Key(defined float e, defined float n) { return Math.Round(e * 20.0)!int + "_" + Math.Round(n * 20.0)!int }
 
         // Der Schlüssel eines Punkts einer Straße: an den Enden der der Ebene 0 (dort schließen Rampen an), sonst mit ihrer Ebene - so
         // kreuzt eine Brücke keine Straße darunter.
-        static string VKey(RoadInfo r, defined int i) {
+        public static string VKey(RoadInfo r, defined int i) {
             string k = Raser.RoadGraph.Key(r.pts[i * 2], r.pts[i * 2 + 1])
             if (r.level == 0 || i == 0 || i == r.pts.length / 2 - 1) { return k }
             return k + "/" + r.level
         }
 
-        defined int NodeOf(defined float e, defined float n) { return this.NodeAtKey(Raser.RoadGraph.Key(e, n), e, n) }
+        public defined int NodeOf(defined float e, defined float n) { return this.NodeAtKey(Raser.RoadGraph.Key(e, n), e, n) }
 
-        defined int NodeAtKey(string k, defined float e, defined float n) {
+        public defined int NodeAtKey(string k, defined float e, defined float n) {
             if (this.nodeAt.ContainsKey(k)) { return this.nodeAt[k] }
             int id = this.nodes.Count / 2
             this.nodes.Add(e)
@@ -435,12 +435,12 @@ namespace Raser {
             return id
         }
 
-        defined float NodeE(defined int node) { return this.nodes[node * 2] }
-        defined float NodeN(defined int node) { return this.nodes[node * 2 + 1] }
+        public defined float NodeE(defined int node) { return this.nodes[node * 2] }
+        public defined float NodeN(defined int node) { return this.nodes[node * 2 + 1] }
 
         // Den Graphen aus allen bekannten Straßen neu bauen (sortiert nach ID: dieselben Straßen geben denselben Graphen, egal in welcher Folge
         // die Kacheln kamen).
-        undefined Build() {
+        public undefined Build() {
             this.lanes.Clear()
             this.nodes.Clear()
             this.nodeAt.Clear()
@@ -562,7 +562,7 @@ namespace Raser {
         }
 
         // Eine Straße an ihren Knoten teilen: Abschnitte von Knoten zu Knoten (Knoten: die Enden und jeder Punkt, den use mindestens zweimal zählt).
-        undefined Split(RoadInfo r, defined int ri, Dictionary<string, int> use, List<RoadPiece> into, defined bool car) {
+        public undefined Split(RoadInfo r, defined int ri, Dictionary<string, int> use, List<RoadPiece> into, defined bool car) {
             int n = r.pts.length / 2
             int start = 0
             int startNode = this.NodeOf(r.pts[0], r.pts[1])
@@ -589,14 +589,14 @@ namespace Raser {
             }
         }
 
-        undefined AddRoadAt(defined int node, defined int ri) {
+        public undefined AddRoadAt(defined int node, defined int ri) {
             var list = this.nodeRoads[node]
             if (!list.Contains(ri)) { list.Add(ri) }
         }
 
         // Die Hälfte einer zweibahnigen Straße? Eine Straße mindestens gleichen Rangs läuft 5 .. 30 m links daneben in Gegenrichtung (an der
         // Hälfte der Proben).
-        defined bool Twin(RoadInfo r) {
+        public defined bool Twin(RoadInfo r) {
             int rank = Raser.RoadGraph.RankOf(r.kind)
             int samples = 0
             int hits = 0
@@ -646,9 +646,9 @@ namespace Raser {
         // Die Fahrspuren eines Abschnitts: rechts der Mitte (Einbahnstraße: in der Mitte), an Kreuzungen gekürzt.
         // Wie viele Fahrstreifen je Richtung: Einbahnstraßen (auch jede Richtungsfahrbahn einer Autobahn) so viele wie lanes, Autobahnen und
         // Kraftfahrstraßen ohne Angabe 2, Straßen in beiden Richtungen mit lanes >= 4 die Hälfte; höchstens 4.
-        static defined int LanesPerDirection(RoadInfo r) { return Raser.Motorways.Layout(r.kind, r.width, r.lanes, r.oneway).per }
+        public static defined int LanesPerDirection(RoadInfo r) { return Raser.Motorways.Layout(r.kind, r.width, r.lanes, r.oneway).per }
 
-        undefined CarLanes(RoadPiece p) {
+        public undefined CarLanes(RoadPiece p) {
             var r = p.road
             float len = Raser.LaneMath.Length(p.line)
             if (len < 0.5) { return }
@@ -708,7 +708,7 @@ namespace Raser {
 
         // Mehrere Fahrstreifen je Richtung (Autobahn): nebeneinander, rechts ein Standstreifen (2,5 m; Autobahn und Kraftfahrstraße, wenn die
         // Breite reicht), links 0,5 m Rand; je Streifen eine Spur mit ihren Nachbarn links und rechts (zum Wechseln).
-        undefined MultiLanes(RoadPiece p, RoadInfo r, defined int per, defined float t0, defined float t1) {
+        public undefined MultiLanes(RoadPiece p, RoadInfo r, defined int per, defined float t0, defined float t1) {
             // dieselbe Aufteilung wie gezeichnet (Raser.Motorways.Layout)
             var layout = Raser.Motorways.Layout(r.kind, r.width, r.lanes, r.oneway)
             float half = r.width / 2.0
@@ -773,7 +773,7 @@ namespace Raser {
 
         // Darf an einem Knoten von a nach b gefahren werden? Mehrere Streifen: geradeaus Streifen für Streifen (fallen Streifen weg, die linken
         // auf den linken), ab- und auffahren nur auf dem rechten.
-        static defined bool LaneFits(Lane a, Lane b) {
+        public static defined bool LaneFits(Lane a, Lane b) {
             bool ma = a.laneCount > 1
             bool mb = b.laneCount > 1
             if (ma && mb) { return b.laneIndex == Math.Min(a.laneIndex, b.laneCount - 1) }
@@ -784,7 +784,7 @@ namespace Raser {
 
         // Die Ebene und (auf einer Brücke) die Höhe je Punkt einer Spur der Straße r: das Gelände an den Enden der Brücke, dazwischen linear,
         // mindestens das Gelände darunter. Ohne bekanntes Gelände: keine Höhe (die Spur liegt dann auf dem Gelände).
-        undefined Heights(Lane l, RoadInfo r) {
+        public undefined Heights(Lane l, RoadInfo r) {
             l.level = r.level
             if (r.level == 0) { return }
             // das Deck, wie es gezeichnet wird (Raser.Bridges)
@@ -832,7 +832,7 @@ namespace Raser {
         }
 
         // Eine Verbindung zwischen zwei Spuren: die Ebene der Spur davor; eine Höhe nur, wenn beide eine haben (dazwischen linear).
-        static undefined Between(Lane c, Lane a, Lane b) {
+        public static undefined Between(Lane c, Lane a, Lane b) {
             c.level = a.level
             if (a.z == undefined || b.z == undefined || a.z.length == 0 || b.z.length == 0) { return }
             int n = c.pts.length / 2
@@ -843,21 +843,21 @@ namespace Raser {
         }
 
         // So weit (m) enden die Fahrspuren vor einem Knoten: an Kreuzungen hinter der breitesten Fahrbahn, an Stößen zweier Abschnitte kurz, in Sackgassen nicht.
-        defined float TrimAt(defined int node) {
+        public defined float TrimAt(defined int node) {
             int d = this.carDegree[node]
             if (d >= 3) { return this.nodeHalf[node] + 1.5 }
             if (d == 2) { return 1.5 }
             return 0.0
         }
 
-        defined int AddLane(Lane lane) {
+        public defined int AddLane(Lane lane) {
             lane.index = this.lanes.Count
             this.lanes.Add(take lane)
             return this.lanes.Count - 1
         }
 
         // Eine Abbiegespur von a nach b durch den Knoten (kubische Bézier-Kurve an den Tangenten). uturn: wenden (in Sackgassen).
-        defined bool Connect(defined int a, defined int b, defined int node, defined bool uturn) {
+        public defined bool Connect(defined int a, defined int b, defined int node, defined bool uturn) {
             var la = this.lanes[a]
             var lb = this.lanes[b]
             la.At(la.length, this.probe)
@@ -899,7 +899,7 @@ namespace Raser {
         }
 
         // Liegt (x, y) auf der Fahrbahn einer Straße am Knoten (mit margin m Rand)?
-        defined bool OnCarriageway(defined int node, defined float x, defined float y, defined float margin) {
+        public defined bool OnCarriageway(defined int node, defined float x, defined float y, defined float margin) {
             var segs = this.nodeSegs[node]
             for (int i = 0; i + 4 < segs.Count; i = i + 5) {
                 if (Raser.Geo.DistanceToSegment(x, y, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]) < segs[i + 4] + margin) { return true }
@@ -908,7 +908,7 @@ namespace Raser {
         }
 
         // Ein Gehweg-Ende am Knoten zurücknehmen, bis es neben jeder Fahrbahn liegt. Gibt die Länge (m), die wegfällt.
-        defined float WalkTrim(float line[], defined int node, defined bool atEnd) {
+        public defined float WalkTrim(float line[], defined int node, defined bool atEnd) {
             if (node < 0 || this.nodeRoads[node].Count == 0) { return 0.0 }
             float len = Raser.LaneMath.Length(line)
             for (float t = 0.0; t < len * 0.45; t = t + 0.5) {
@@ -921,7 +921,7 @@ namespace Raser {
         }
 
         // Die Gehwege eines Abschnitts (beide Seiten, in beiden Richtungen) bzw. die Linie eines Fußwegs.
-        undefined WalkLanes(RoadPiece p) {
+        public undefined WalkLanes(RoadPiece p) {
             var r = p.road
             if (Raser.LaneMath.Length(p.line) < 1.0) { return }
             if (r.foot) {
@@ -956,7 +956,7 @@ namespace Raser {
         }
 
         // Zwei Gehspuren (hin und zurück) auf einer Linie, um t0 und t1 gekürzt.
-        undefined WalkPair(float line[], defined float t0, defined float t1, defined int n0, defined int n1, RoadInfo r, defined int kind, defined float width, defined float spread, defined float density) {
+        public undefined WalkPair(float line[], defined float t0, defined float t1, defined int n0, defined int n1, RoadInfo r, defined int kind, defined float width, defined float spread, defined float density) {
             float len = Raser.LaneMath.Length(line)
             if (len - t0 - t1 < 0.5) { return }
             float cut[] = Raser.LaneMath.Cut(line, t0, len - t1)
@@ -993,7 +993,7 @@ namespace Raser {
 
         // Eine Fußweg-Verbindung am Knoten: gerade vom Ende von a zum Anfang von b (bis 25 m); über eine Fahrbahn wird sie ein Überweg
         // (nicht quer durch die Mitte einer Kreuzung).
-        undefined WalkLink(defined int a, defined int b, defined int node) {
+        public undefined WalkLink(defined int a, defined int b, defined int node) {
             var la = this.lanes[a]
             var lb = this.lanes[b]
             float ax = la.EndE
@@ -1044,10 +1044,10 @@ namespace Raser {
             la.next.Add(ci)
         }
 
-        static defined int Cell(defined int cx, defined int cy) { return cx * 1000003 + cy }
+        public static defined int Cell(defined int cx, defined int cy) { return cx * 1000003 + cy }
 
         // Das Raster der Spuren (Zellen von 32 m) für die Suche nach der nächsten.
-        undefined Index() {
+        public undefined Index() {
             for (int li = 0; li < this.lanes.Count; li++) {
                 var l = this.lanes[li]
                 int n = l.pts.length / 2
@@ -1070,7 +1070,7 @@ namespace Raser {
 
         // Die nächste Spur an (e, n) bis maxDist m: car wählt Fahr- oder Gehspuren; heading (Grad, wie Raser.Vehicle) muss bis 60° passen
         // (undefined: egal). Setzt foundLane (-1: keine), foundS, foundDist.
-        defined bool Nearest(defined float e, defined float n, defined bool car, any heading, defined float maxDist) {
+        public defined bool Nearest(defined float e, defined float n, defined bool car, any heading, defined float maxDist) {
             this.foundLane = -1
             this.foundDist = maxDist
             float hx = 0.0
@@ -1118,7 +1118,7 @@ namespace Raser {
         }
 
         // Kreuzen sich zwei Abbiegespuren (oder führen in dieselbe Spur)? Aus derselben Spur kommend nie (das regelt das Hinterherfahren).
-        defined bool Conflict(defined int a, defined int b) {
+        public defined bool Conflict(defined int a, defined int b) {
             if (a == b) { return false }
             var la = this.lanes[a]
             var lb = this.lanes[b]
@@ -1142,7 +1142,7 @@ namespace Raser {
         }
 
         // Zählt die Spuren einer Art (für Tests und Ausgaben).
-        defined int Count(defined int kind) {
+        public defined int Count(defined int kind) {
             int c = 0
             foreach (l in this.lanes) {
                 if (l.kind == kind) { c++ }
@@ -1150,12 +1150,12 @@ namespace Raser {
             return c
         }
 
-        defined int NodeCount { get { return this.nodes.Count / 2 } }
+        public defined int NodeCount { get { return this.nodes.Count / 2 } }
     }
 
     // Linien aus Punkten (x0, y0, x1, y1, ...).
     class LaneMath {
-        static defined float Length(float pts[]) {
+        public static defined float Length(float pts[]) {
             float total = 0.0
             for (int i = 2; i + 1 < pts.length; i = i + 2) {
                 float dx = pts[i] - pts[i - 2]
@@ -1165,7 +1165,7 @@ namespace Raser {
             return total
         }
 
-        static float[] Reverse(float pts[]) {
+        public static float[] Reverse(float pts[]) {
             int n = pts.length / 2
             float out[] = new float[n * 2]
             for (int i = 0; i < n; i++) {
@@ -1176,7 +1176,7 @@ namespace Raser {
         }
 
         // Um off m nach rechts versetzt (rechts von (dx, dy) ist (dy, -dx)), mit Gehrung an den Knicken (höchstens 2 off).
-        static float[] Offset(float pts[], defined float off) {
+        public static float[] Offset(float pts[], defined float off) {
             int n = pts.length / 2
             float offs[] = new float[n]
             for (int i = 0; i < n; i++) { offs[i] = off }
@@ -1184,7 +1184,7 @@ namespace Raser {
         }
 
         // Je Punkt um offs[i] m nach rechts versetzt.
-        static float[] OffsetEach(float pts[], float offs[]) {
+        public static float[] OffsetEach(float pts[], float offs[]) {
             int n = pts.length / 2
             float out[] = new float[n * 2]
             for (int i = 0; i < n; i++) {
@@ -1241,7 +1241,7 @@ namespace Raser {
         }
 
         // Das Stück zwischen s0 und s1 (m entlang).
-        static float[] Cut(float pts[], defined float s0, defined float s1) {
+        public static float[] Cut(float pts[], defined float s0, defined float s1) {
             var out = new List<float>()
             int n = pts.length / 2
             float acc = 0.0
@@ -1287,7 +1287,7 @@ namespace Raser {
         }
 
         // Der Punkt bei s auf einer Linie (nach out.e, out.n).
-        static undefined PointOn(float pts[], defined float s, LanePoint out) {
+        public static undefined PointOn(float pts[], defined float s, LanePoint out) {
             int n = pts.length / 2
             float acc = 0.0
             out.e = pts[0]
@@ -1310,7 +1310,7 @@ namespace Raser {
         }
 
         // Eine kubische Bézier-Kurve von (ax, ay) nach (bx, by) mit den Stützpunkten c1, c2, in steps Stücken.
-        static float[] Bezier(defined float ax, defined float ay, defined float c1x, defined float c1y, defined float c2x, defined float c2y, defined float bx, defined float by, defined int steps) {
+        public static float[] Bezier(defined float ax, defined float ay, defined float c1x, defined float c1y, defined float c2x, defined float c2y, defined float bx, defined float by, defined int steps) {
             float out[] = new float[(steps + 1) * 2]
             for (int i = 0; i <= steps; i++) {
                 float t = i * 1.0 / steps

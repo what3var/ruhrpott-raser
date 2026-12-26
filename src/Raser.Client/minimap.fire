@@ -15,34 +15,34 @@
 #import "raser.world"
 
 class Minimap {
-    static readonly defined int Tile = 256              // Pixel je Kachel (1 je m)
-    static readonly defined int Span = 768              // das Mosaik: 3 x 3 Kacheln
-    static readonly defined int Back = 0xFFD6E2E6       // der Grund (ohne Fläche)
+    public static readonly defined int Tile = 256              // Pixel je Kachel (1 je m)
+    public static readonly defined int Span = 768              // das Mosaik: 3 x 3 Kacheln
+    public static readonly defined int Back = 0xFFD6E2E6       // der Grund (ohne Fläche)
 
-    Obstacles obstacles             // lädt die Kacheln (dieselben wie für Wände und Bäume)
-    Dictionary<string, Framebuffer> tiles
-    Framebuffer mosaic
-    byte mosaicPx[]
-    defined int centerX             // die Kachel in der Mitte des Mosaiks
-    defined int centerY
-    defined bool dirty              // das Mosaik muss neu (eine Kachel kam dazu)
-    defined bool built              // das Mosaik gibt es schon
-    Framebuffer view
-    byte viewPx[]
-    defined int size                // Durchmesser (Pixel)
-    defined int mode                // 0 gedreht, 1 genordet, 2 aus
-    defined int zoom                // 0: 0,5 m je Pixel, 1: 1 m, 2: 2 m
-    defined float lastE
-    defined float lastN
-    defined float lastH
-    defined int lastZoom
-    defined int lastMode
-    defined bool composed
-    defined int waited              // so viele Bilder ist das Abtasten schon ausgesetzt
-    defined int spentTicks          // Zeit im letzten Draw (Ticks; zum Messen)
-    SolidBrush paint
-    Pen pen
-    MinimapWorker worker            // lädt und zeichnet die Kachelbilder in einem eigenen Thread (undefined: ohne Welt)
+    public Obstacles obstacles             // lädt die Kacheln (dieselben wie für Wände und Bäume)
+    public Dictionary<string, Framebuffer> tiles
+    public Framebuffer mosaic
+    public byte mosaicPx[]
+    public defined int centerX             // die Kachel in der Mitte des Mosaiks
+    public defined int centerY
+    public defined bool dirty              // das Mosaik muss neu (eine Kachel kam dazu)
+    public defined bool built              // das Mosaik gibt es schon
+    public Framebuffer view
+    public byte viewPx[]
+    public defined int size                // Durchmesser (Pixel)
+    public defined int mode                // 0 gedreht, 1 genordet, 2 aus
+    public defined int zoom                // 0: 0,5 m je Pixel, 1: 1 m, 2: 2 m
+    public defined float lastE
+    public defined float lastN
+    public defined float lastH
+    public defined int lastZoom
+    public defined int lastMode
+    public defined bool composed
+    public defined int waited              // so viele Bilder ist das Abtasten schon ausgesetzt
+    public defined int spentTicks          // Zeit im letzten Draw (Ticks; zum Messen)
+    public SolidBrush paint
+    public Pen pen
+    public MinimapWorker worker            // lädt und zeichnet die Kachelbilder in einem eigenen Thread (undefined: ohne Welt)
 
     construct(Obstacles obstacles) {
         this.obstacles = obstacles
@@ -68,7 +68,7 @@ class Minimap {
         if (obstacles.store != undefined) { this.worker = new MinimapWorker(obstacles.store.root) }
     }
 
-    defined float MetersPerPixel {
+    public defined float MetersPerPixel {
         get {
             if (this.zoom == 0) { return 0.5 }
             if (this.zoom == 2) { return 2.0 }
@@ -77,7 +77,7 @@ class Minimap {
     }
 
     // Eine Taste (KeyDown); true: verbraucht.
-    defined bool Key(defined int key) {
+    public defined bool Key(defined int key) {
         if (key == 109) {
             this.mode = (this.mode + 1) % 3
             return true
@@ -95,7 +95,7 @@ class Minimap {
 
     // ---- Kacheln als Bild ----
 
-    static defined int AreaColor(string kind) {
+    public static defined int AreaColor(string kind) {
         if (kind == undefined) { return 0 }
         if (kind == "natural=water" || kind == "landuse=reservoir" || kind == "landuse=basin") { return 0xFFE6B48C }
         if (kind == "landuse=forest" || kind == "natural=wood") { return 0xFF82BE94 }
@@ -109,7 +109,7 @@ class Minimap {
     }
 
     // Das Bild einer Kachel (undefined: es gibt sie nicht) - gleich, in diesem Thread (für Bilder ohne Fenster; im Spiel zeichnet der Worker).
-    Framebuffer Paint(Raser.TileKey key) {
+    public Framebuffer Paint(Raser.TileKey key) {
         string name = key.ToString()
         this.obstacles.Need(key, name)
         var tile = this.obstacles.tiles.Get(name, undefined)
@@ -118,7 +118,7 @@ class Minimap {
     }
 
     // Das Bild einer geladenen Kachel (ohne Zustand der Karte: so geht es auch im Worker).
-    static Framebuffer PaintTile(Raser.Tile tile, SolidBrush paint) {
+    public static Framebuffer PaintTile(Raser.Tile tile, SolidBrush paint) {
         int t = Minimap.Tile
         var fb = new Framebuffer(t, t)
         var r = new Renderer(fb)
@@ -184,7 +184,7 @@ class Minimap {
     }
 
     // Kachel-lokale Punkte (y nach Norden) in Pixel des Bilds (y nach unten).
-    static float[] Flip(float points[], defined int t) {
+    public static float[] Flip(float points[], defined int t) {
         var out = new float[points.length]
         for (int i = 0; i + 1 < points.length; i = i + 2) {
             out[i] = points[i]
@@ -194,7 +194,7 @@ class Minimap {
     }
 
     // Eine Linie mit Breite (m = Pixel): je Abschnitt ein Viereck, an den Knicken ein Kreis.
-    static undefined Band(Renderer r, float points[], defined float width, defined int t, Brush brush) {
+    public static undefined Band(Renderer r, float points[], defined float width, defined int t, Brush brush) {
         float hw = width / 2.0
         for (int k = 0; k + 3 < points.length; k = k + 2) {
             float ax = points[k]
@@ -214,7 +214,7 @@ class Minimap {
     }
 
     // Sorgt für die Bilder der 3 x 3 Kacheln um (e, n) und das Mosaik. budget: so viele Kacheln dürfen neu gezeichnet werden (je Bild 1).
-    undefined Prepare(defined float e, defined float n, defined int budget) {
+    public undefined Prepare(defined float e, defined float n, defined int budget) {
         var key = Raser.TileKey.Of(e, n)
         if (!this.built || key.x != this.centerX || key.y != this.centerY) {
             this.centerX = key.x
@@ -280,7 +280,7 @@ class Minimap {
     }
 
     // Tastet den runden Ausschnitt um (e, n) ab (gedreht nach heading, Grad, wenn mode 0).
-    undefined Compose(defined float e, defined float n, defined float heading) {
+    public undefined Compose(defined float e, defined float n, defined float heading) {
         int s = this.size
         float radius = s / 2.0
         float mpp = this.MetersPerPixel
@@ -327,9 +327,9 @@ class Minimap {
     }
 
     // Ein Weltpunkt als Lage auf der Karte (relativ zur Mitte, Pixel); false: außerhalb des Kreises.
-    defined float sx
-    defined float sy
-    defined bool Project(defined float e, defined float n, defined float pe, defined float pn, defined float heading) {
+    public defined float sx
+    public defined float sy
+    public defined bool Project(defined float e, defined float n, defined float pe, defined float pn, defined float heading) {
         float mpp = this.MetersPerPixel
         float de = (e - pe) / mpp
         float dn = (n - pn) / mpp
@@ -342,7 +342,7 @@ class Minimap {
     }
 
     // Ein Pfeil mit Kerbe um (cx, cy) in Richtung (fx, fy) (Pixel, Länge 1), k: Größe.
-    undefined Arrow(Renderer r, defined int cx, defined int cy, defined float fx, defined float fy, defined float k) {
+    public undefined Arrow(Renderer r, defined int cx, defined int cy, defined float fx, defined float fy, defined float k) {
         float rx = -fy
         float ry = fx
         int tx = cx + Math.Round(fx * 9.0 * k)!int
@@ -359,7 +359,7 @@ class Minimap {
 
     // Zeichnet die Karte oben rechts: (e, n) die Lage des Spielers, heading seine Richtung (Grad); dazu die Fahrzeuge (driven: das gefahrene,
     // undefined zu Fuß) und die Gegenstände auf dem Boden.
-    undefined Draw(Renderer r, defined int width, defined float e, defined float n, defined float heading, List<Raser.Vehicle> vehicles, Raser.Vehicle driven, Raser.ItemDrops drops) {
+    public undefined Draw(Renderer r, defined int width, defined float e, defined float n, defined float heading, List<Raser.Vehicle> vehicles, Raser.Vehicle driven, Raser.ItemDrops drops) {
         if (this.mode == 2) { return }
         int t0 = DateTime.Now.Ticks
         this.Prepare(e, n, 1)
@@ -454,7 +454,7 @@ class Minimap {
 // Probe ohne Fenster (raser-game --minimap-probe 1 --world ... --at e,n): 6 s lang 25 m/s nach Osten (über Kachelgrenzen) - je Bild Prepare
 // wie im Spiel; gedruckt wird das längste Prepare und wie viele Kachelbilder kamen.
 class MinimapProbe {
-    static defined int Run(string world, defined float e, defined float n, defined float seconds = 6.0, defined float speed = 25.0) {
+    public static defined int Run(string world, defined float e, defined float n, defined float seconds = 6.0, defined float speed = 25.0) {
         var map = new Minimap(new Obstacles(world))
         int worst = 0
         int frames = 0
@@ -478,8 +478,8 @@ class MinimapProbe {
 
 // Ein Kachelbild, bestellt beim Worker der Karte.
 class MapJob {
-    string name                     // "x_y"
-    Framebuffer image               // die Antwort (undefined: keine Kachel)
+    public string name                     // "x_y"
+    public Framebuffer image               // die Antwort (undefined: keine Kachel)
 
     construct(string name) {
         this.name = name
@@ -491,9 +491,9 @@ class MapJob {
 // Lädt Kacheln (JSON, bis 1 MB) und zeichnet ihr Bild in einem eigenen Thread (`fire dedicated`: er wartet beim Lesen in den Natives) -
 // so hält eine neue Kachel das Bild nicht mehr an (vorher gut 100 ms). Die Karte holt die fertigen Bilder je Bild ab.
 class MinimapWorker {
-    Channel<MapJob> jobs
-    Channel<MapJob> done
-    HashSet<string> ordered         // bestellt, noch nicht abgeholt
+    public Channel<MapJob> jobs
+    public Channel<MapJob> done
+    public HashSet<string> ordered         // bestellt, noch nicht abgeholt
 
     construct(string world) {
         this.jobs = new Channel<MapJob>(64)
@@ -504,7 +504,7 @@ class MinimapWorker {
         fire dedicated taking world with jobs, done { MinimapWorker.Work(jobs, done, world) }
     }
 
-    static undefined Work(Channel<MapJob> jobs, Channel<MapJob> done, string world) {
+    public static undefined Work(Channel<MapJob> jobs, Channel<MapJob> done, string world) {
         var store = new Raser.FileTileStore(world)
         var paint = new SolidBrush(0xFFFFFFFF)
         foreach (job in jobs) {
@@ -523,11 +523,11 @@ class MinimapWorker {
         }
     }
 
-    undefined Order(string name) {
+    public undefined Order(string name) {
         if (this.ordered.Contains(name)) { return }
         this.ordered.Add(name)
         this.jobs.Send(new MapJob(name))
     }
 
-    undefined Close() { this.jobs.Close() }
+    public undefined Close() { this.jobs.Close() }
 }

@@ -7,7 +7,7 @@
 
 class SettingsTests {
     [Test "Belegen tauscht, Translate übersetzt auf die Standardtaste"]
-    undefined Keys() {
+    public undefined Keys() {
         var s = new GameSettings()
         Testing.Assert.AreEqual(0, s.remap.Count)
         // Gas auf I: das Inventar bekommt W
@@ -45,7 +45,7 @@ class SettingsTests {
     }
 
     [Test "Datei schreiben und lesen; die Kommandozeile geht vor"]
-    undefined File() {
+    public undefined File() {
         string dir = IO.Path.Combine(IO.Path.GetTempPath(), "raser-settings-test")
         if (IO.Directory.Exists(dir)) { IO.Directory.Delete(dir, true) }
         var none = new Options(["--config", dir])

@@ -13,10 +13,10 @@
 namespace Launcher {
     // Was der Launcher von einer installierten Datei weiß: so muss sie beim nächsten Start nicht neu gehasht werden, solange Größe und Zeit stimmen.
     class LocalEntry {
-        string path
-        defined int size
-        string sha256
-        defined int mtime
+        public string path
+        public defined int size
+        public string sha256
+        public defined int mtime
 
         construct(string path, defined int size, string sha256, defined int mtime) {
             this.path = path
@@ -28,24 +28,24 @@ namespace Launcher {
 
     // Der Stand der Installation (<install>/.raser-install.json): die Version und die Dateien, die der Launcher geschrieben oder geprüft hat.
     class LocalState {
-        string version
-        List<Launcher.LocalEntry> entries
+        public string version
+        public List<Launcher.LocalEntry> entries
 
         construct() {
             this.version = ""
             this.entries = new List<Launcher.LocalEntry>()
         }
 
-        static string FileOf(string install) { return IO.Path.Combine(install, ".raser-install.json") }
+        public static string FileOf(string install) { return IO.Path.Combine(install, ".raser-install.json") }
 
-        Launcher.LocalEntry Find(string path) {
+        public Launcher.LocalEntry Find(string path) {
             foreach (e in this.entries) {
                 if (e.path == path) { return e }
             }
             return undefined
         }
 
-        undefined Put(string path, defined int size, string sha256, defined int mtime) {
+        public undefined Put(string path, defined int size, string sha256, defined int mtime) {
             var e = this.Find(path)
             if (e != undefined) {
                 e.size = size
@@ -56,7 +56,7 @@ namespace Launcher {
             this.entries.Add(new Launcher.LocalEntry(path, size, sha256, mtime))
         }
 
-        undefined Drop(string path) {
+        public undefined Drop(string path) {
             for (int i = 0; i < this.entries.Count; i++) {
                 if (this.entries[i].path == path) {
                     this.entries.RemoveAt(i)
@@ -66,7 +66,7 @@ namespace Launcher {
         }
 
         // Liest den Stand; ein fehlender oder kaputter ist leer (dann wird eben alles gehasht).
-        static Launcher.LocalState Load(string install) {
+        public static Launcher.LocalState Load(string install) {
             var state = new Launcher.LocalState()
             string file = Launcher.LocalState.FileOf(install)
             try {
@@ -90,7 +90,7 @@ namespace Launcher {
         }
 
         // Schreibt den Stand (über eine Zwischendatei, damit er nie halb ist).
-        undefined Save(string install) {
+        public undefined Save(string install) {
             string text = "{\"version\": " + Json.Serialize(this.version) + ", \"files\": ["
             for (int i = 0; i < this.entries.Count; i++) {
                 var e = this.entries[i]
@@ -107,14 +107,14 @@ namespace Launcher {
     // Was zu tun ist, damit die Installation dem Release entspricht.
     class Plan {
         // die Dateien, die geladen werden müssen (fehlen oder sind anders)
-        List<Launcher.ReleaseFile> fetch
-        defined int fetchBytes
+        public List<Launcher.ReleaseFile> fetch
+        public defined int fetchBytes
         // so viele Dateien sind schon richtig da
-        defined int current
+        public defined int current
         // Dateien, die der Launcher früher installiert hat und die das Release nicht mehr hat (relativ, IsSafe)
-        List<string> obsolete
+        public List<string> obsolete
         // warum das Release abgelehnt wird ("" wenn nicht): unsichere Pfade, doppelte Pfade, kaputte Prüfsummen
-        string error
+        public string error
 
         construct() {
             this.fetch = new List<Launcher.ReleaseFile>()
@@ -124,10 +124,10 @@ namespace Launcher {
             this.error = ""
         }
 
-        bool UpToDate { get { return this.error == "" && this.fetch.Count == 0 } }
+        public bool UpToDate { get { return this.error == "" && this.fetch.Count == 0 } }
 
         // "3 Dateien (12,5 MB) zu laden" / "aktuell"
-        string Describe() {
+        public string Describe() {
             if (this.error != "") { return this.error }
             if (this.fetch.Count == 0) { return "Installation ist aktuell (" + this.current + " Dateien)" }
             string files = "Dateien"
@@ -135,7 +135,7 @@ namespace Launcher {
             return this.fetch.Count + " " + files + " (" + Launcher.Plan.Size(this.fetchBytes) + ") zu laden"
         }
 
-        static string Size(defined int bytes) {
+        public static string Size(defined int bytes) {
             if (bytes < 1024) { return bytes + " B" }
             if (bytes < 1048576) { return Launcher.Plan.Decimal(bytes / 1024.0) + " KB" }
             if (bytes < 1073741824) { return Launcher.Plan.Decimal(bytes / 1048576.0) + " MB" }
@@ -143,13 +143,13 @@ namespace Launcher {
         }
 
         // eine Nachkommastelle, mit Komma
-        static string Decimal(defined float v) {
+        public static string Decimal(defined float v) {
             int tenths = Math.Round(v * 10.0)!int
             return (tenths / 10) + "," + (tenths % 10)
         }
 
         // Prüft die Dateiliste (ohne Dateien anzufassen): "" wenn sie in Ordnung ist, sonst der Grund.
-        static string Check(Launcher.Release release) {
+        public static string Check(Launcher.Release release) {
             var seen = new Dictionary<string, bool>()
             foreach (f in release.files) {
                 if (!Launcher.Paths.IsSafe(f.path)) { return "Update abgelehnt: unsicherer Pfad in der Dateiliste: \"" + f.path + "\"" }
@@ -175,7 +175,7 @@ namespace Launcher {
 
         // Vergleicht die Liste mit dem, was in `install` liegt. `known` ist die Zeit-Abkürzung: eine Datei, deren Größe und Zeit zum Stand passen,
         // wird nicht neu gehasht. Ohne Stand (undefined) wird jede Datei mit passender Größe gehasht.
-        static Launcher.Plan Make(Launcher.Release release, string install, Launcher.LocalState known) {
+        public static Launcher.Plan Make(Launcher.Release release, string install, Launcher.LocalState known) {
             var plan = new Launcher.Plan()
             plan.error = Launcher.Plan.Check(release)
             if (plan.error != "") { return plan }
@@ -201,7 +201,7 @@ namespace Launcher {
         }
 
         // Liegt die Datei richtig da? (gleiche Größe und gleicher SHA-256)
-        static bool Matches(Launcher.ReleaseFile f, string local, Launcher.LocalState known) {
+        public static bool Matches(Launcher.ReleaseFile f, string local, Launcher.LocalState known) {
             if (!IO.File.Exists(local)) { return false }
             defined int size = IO.File.Size(local)
             if (size != f.size) { return false }
@@ -215,12 +215,12 @@ namespace Launcher {
             return sha == f.sha256
         }
 
-        static defined int MTime(string file) {
+        public static defined int MTime(string file) {
             try { return IO.File.GetLastWriteTimeUtc(file).ToUnixSeconds() } catch (Exception e) { return 0 }
         }
 
         // SHA-256 einer Datei, Stück für Stück gelesen (auch große Dateien brauchen keinen Speicher).
-        static string HashFile(string file) {
+        public static string HashFile(string file) {
             var stream = IO.File.OpenRead(file)
             try {
                 var hasher = new Hash.Sha256()
@@ -237,23 +237,23 @@ namespace Launcher {
     // Lädt die Dateien eines Plans, eine nach der anderen, in Schritten (Step): ein Fenster ruft Step in seinem Arbeits-Thread auf, der Modus ohne Fenster
     // in einer Schleife. Fortschritt: doneBytes / totalBytes, current (die Datei, die gerade lädt); was geschah, steht in `log` (TakeLog holt es ab).
     class Updater {
-        string url
-        string install
-        Launcher.Release release
-        Launcher.Plan plan
-        Launcher.LocalState state
-        defined int index = 0
-        defined int doneBytes = 0
-        defined int totalBytes = 0
-        defined int fileBytes = 0
-        string current = ""
-        Http.Download download = undefined
-        string temp = ""
-        bool Done = false
+        public string url
+        public string install
+        public Launcher.Release release
+        public Launcher.Plan plan
+        public Launcher.LocalState state
+        public defined int index = 0
+        public defined int doneBytes = 0
+        public defined int totalBytes = 0
+        public defined int fileBytes = 0
+        public string current = ""
+        public Http.Download download = undefined
+        public string temp = ""
+        public bool Done = false
         // die Dateien, die nicht geladen werden konnten (die Installation ist dann nicht aktuell)
-        defined int failed = 0
-        defined int installed = 0
-        List<string> log
+        public defined int failed = 0
+        public defined int installed = 0
+        public List<string> log
 
         construct(string url, string install, Launcher.Release release, Launcher.Plan plan, Launcher.LocalState state) {
             this.url = url
@@ -269,20 +269,20 @@ namespace Launcher {
             if (this.download != undefined) { this.download.Close() }
         }
 
-        bool Ok { get { return this.Done && this.failed == 0 && this.plan.error == "" } }
+        public bool Ok { get { return this.Done && this.failed == 0 && this.plan.error == "" } }
 
-        string TempDir() { return IO.Path.Combine(this.install, ".raser-tmp") }
+        public string TempDir() { return IO.Path.Combine(this.install, ".raser-tmp") }
 
-        undefined Say(string text) { this.log.Add(text) }
+        public undefined Say(string text) { this.log.Add(text) }
 
-        List<string> TakeLog() {
+        public List<string> TakeLog() {
             var taken = this.log
             this.log = new List<string>()
             return taken
         }
 
         // Ein Schritt: höchstens etwa `maxBytes` laden (oder eine Datei prüfen und an ihren Platz legen). false, wenn alles erledigt ist.
-        bool Step(defined int maxBytes = 262144) {
+        public bool Step(defined int maxBytes = 262144) {
             if (this.Done) { return false }
             if (this.plan.error != "") {
                 this.Say(this.plan.error)
@@ -304,7 +304,7 @@ namespace Launcher {
             return true
         }
 
-        undefined Begin(Launcher.ReleaseFile f) {
+        public undefined Begin(Launcher.ReleaseFile f) {
             this.current = f.path
             this.fileBytes = 0
             IO.Directory.CreateDirectory(this.TempDir())
@@ -313,13 +313,11 @@ namespace Launcher {
             IO.File.Delete(this.temp)
             IO.File.Delete(this.temp + ".part")
             this.download = new Http.Download(Launcher.Paths.FileUrl(this.url, f.path), this.temp)
-            this.download.userAgent = "raser-launcher/0.1"
-            this.download.timeout = 30000
             this.download.Start()
         }
 
         // Die Datei ist da (oder das Laden ging schief): prüfen, an ihren Platz legen, zur nächsten.
-        undefined Complete(Launcher.ReleaseFile f) {
+        public undefined Complete(Launcher.ReleaseFile f) {
             string error = this.download.Error
             this.download.Close()
             delete this.download
@@ -340,7 +338,7 @@ namespace Launcher {
         }
 
         // Prüft die geladene Datei und benennt sie an ihren Platz um; "" wenn es klappte, sonst der Grund (die Datei ist dann nicht installiert).
-        string Place(Launcher.ReleaseFile f) {
+        public string Place(Launcher.ReleaseFile f) {
             if (!IO.File.Exists(this.temp)) { return "Datei fehlt nach dem Laden" }
             defined int size = IO.File.Size(this.temp)
             if (size != f.size) { return "falsche Größe (" + size + " statt " + f.size + " Bytes)" }
@@ -356,7 +354,7 @@ namespace Launcher {
         }
 
         // Alles geladen: veraltete eigene Dateien weg, Stand schreiben, Zwischenordner weg.
-        undefined Finish() {
+        public undefined Finish() {
             if (this.failed == 0) {
                 foreach (path in this.plan.obsolete) {
                     if (!Launcher.Paths.IsSafe(path)) { continue }

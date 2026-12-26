@@ -8,20 +8,20 @@
 
 namespace Raser {
     class BridgeMesher {
-        static readonly defined float Parapet = 0.3      // Breite der Brüstung (m)
+        public static readonly defined float Parapet = 0.3      // Breite der Brüstung (m)
 
         // Die Brücken der Kachel im Block (x0, y0, Kantenlänge size) in part.
-        static undefined Add(MeshPart part, List<BridgeDeck> decks, List<Road> roads, defined float x0, defined float y0, defined float size) {
+        public static undefined Add(MeshPart part, List<BridgeDeck> decks, List<Road> roads, defined float x0, defined float y0, defined float size) {
             foreach (d in decks) { if (!d.tunnel) { Raser.BridgeMesher.Deck(part, d, roads, x0, y0, size) } }
             // Tunnel, Tiefgaragen und Rampen (Raser.TunnelMesher)
             Raser.TunnelMesher.Add(part, decks, roads, x0, y0, size)
         }
 
-        static defined bool Inside(defined float x, defined float y, defined float x0, defined float y0, defined float size) {
+        public static defined bool Inside(defined float x, defined float y, defined float x0, defined float y0, defined float size) {
             return x >= x0 && y >= y0 && x < x0 + size && y < y0 + size
         }
 
-        static undefined Deck(MeshPart part, BridgeDeck d, List<Road> roads, defined float x0, defined float y0, defined float size) {
+        public static undefined Deck(MeshPart part, BridgeDeck d, List<Road> roads, defined float x0, defined float y0, defined float size) {
             int m = d.z.length
             if (m < 2) { return }
             int concrete = Raser.Palette.Concrete
@@ -112,7 +112,7 @@ namespace Raser {
         }
 
         // Ein Quader um (cx, cy): along m halbe Länge in Richtung (dx, dy), across m halbe Breite quer, von z0 bis z1 (vier Seiten und oben).
-        static undefined Block(MeshPart part, defined float cx, defined float cy, defined float dx, defined float dy, defined float along, defined float across, defined float z0, defined float z1, defined int color, defined int material) {
+        public static undefined Block(MeshPart part, defined float cx, defined float cy, defined float dx, defined float dy, defined float along, defined float across, defined float z0, defined float z1, defined int color, defined int material) {
             if (z1 <= z0) { return }
             float rx = dy
             float ry = -dx

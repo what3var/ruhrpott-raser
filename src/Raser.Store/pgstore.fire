@@ -10,29 +10,29 @@
 
 namespace Raser {
     class PostgresTileStore : ITileStore {
-        Data.Connection db
+        public Data.Connection db
 
         construct(string url, string user, string password) {
             this.db = new Data.Connection(url, new Data.Credentials(user, password))
         }
 
         // Legt Tabellen und Indizes an, wenn sie fehlen (db/schema.sql).
-        undefined EnsureSchema() { this.db.Execute(new Resource("../../db/schema.sql").Text()) }
+        public undefined EnsureSchema() { this.db.Execute(new Resource("../../db/schema.sql").Text()) }
 
         // Löscht alle Merkmale und Kacheln (für Tests und einen neuen Import).
-        undefined Clear() { this.db.Execute("truncate tile, building, road, area, poi, prop") }
+        public undefined Clear() { this.db.Execute("truncate tile, building, road, area, poi, prop") }
 
-        undefined Close() { this.db.Close() }
+        public undefined Close() { this.db.Close() }
 
-        bool Has(TileKey key) { return this.db.Scalar("select count(*) from tile where x = ? and y = ?", [key.x, key.y]) > 0 }
+        public bool Has(TileKey key) { return this.db.Scalar("select count(*) from tile where x = ? and y = ?", [key.x, key.y]) > 0 }
 
-        List<TileKey> Keys() {
+        public List<TileKey> Keys() {
             var keys = new List<TileKey>()
             foreach (row in this.db.Query("select x, y from tile order by y, x")) { keys.Add(new Raser.TileKey(row.Int("x"), row.Int("y"))) }
             return keys
         }
 
-        undefined Save(Tile tile) {
+        public undefined Save(Tile tile) {
             float e0 = tile.key.East
             float n0 = tile.key.North
             var d = tile.data
@@ -71,7 +71,7 @@ namespace Raser {
             }
         }
 
-        Tile Load(TileKey key) {
+        public Tile Load(TileKey key) {
             var head = this.db.Rows("select format, quarter, mood, sources, heights from tile where x = ? and y = ?", [key.x, key.y])
             if (head.Count == 0) { return undefined }
             var tile = new Raser.Tile(new Raser.TileKey(key.x, key.y))
@@ -183,7 +183,7 @@ namespace Raser {
         }
 
         // Punkte (x, y, ...) verschoben.
-        static float[] Offset(float points[], defined float dx, defined float dy) {
+        public static float[] Offset(float points[], defined float dx, defined float dy) {
             float result[] = new float[points.length]
             for (int i = 0; i + 1 < points.length; i = i + 2) {
                 result[i] = points[i] + dx
@@ -192,7 +192,7 @@ namespace Raser {
             return result
         }
 
-        static float[] Offset3(float points[], defined float dx, defined float dy) {
+        public static float[] Offset3(float points[], defined float dx, defined float dy) {
             float result[] = new float[points.length]
             for (int i = 0; i + 2 < points.length; i = i + 3) {
                 result[i] = points[i] + dx
@@ -202,7 +202,7 @@ namespace Raser {
             return result
         }
 
-        static List<RoofFace> Shift(List<RoofFace> faces, defined float dx, defined float dy) {
+        public static List<RoofFace> Shift(List<RoofFace> faces, defined float dx, defined float dy) {
             var result = new List<RoofFace>()
             foreach (f in faces) {
                 var face = new Raser.RoofFace()

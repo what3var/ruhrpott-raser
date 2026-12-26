@@ -10,21 +10,21 @@
 // lean in die Kurve), nicken aber. Die Kamera folgt der Höhe noch einmal geglättet (camHeight), damit sie nicht mitwippt.
 namespace Raser {
     class Stance {
-        defined float pitch             // Grad, Nase hoch positiv
-        defined float roll              // Grad, links tiefer positiv
-        defined float height            // m: die Höhe des Aufbaus über der Mitte (in Ruhe: die Ebene der Räder dort)
-        defined float pitchRate         // Grad/s
-        defined float rollRate
-        defined float heightRate        // m/s
-        defined float camHeight         // die Höhe geglättet (für die Kamera)
-        defined float targetPitch       // nach Update: die Ebene der Räder (ohne Fahrt)
-        defined float targetRoll
-        defined float targetHeight
-        defined float accelLong         // geschätzt aus Tempo und Richtung (m/s², geglättet)
-        defined float accelLat
-        defined float lastSpeed
-        defined float lastHeading
-        defined bool settled            // schon einmal gesetzt
+        public defined float pitch             // Grad, Nase hoch positiv
+        public defined float roll              // Grad, links tiefer positiv
+        public defined float height            // m: die Höhe des Aufbaus über der Mitte (in Ruhe: die Ebene der Räder dort)
+        public defined float pitchRate         // Grad/s
+        public defined float rollRate
+        public defined float heightRate        // m/s
+        public defined float camHeight         // die Höhe geglättet (für die Kamera)
+        public defined float targetPitch       // nach Update: die Ebene der Räder (ohne Fahrt)
+        public defined float targetRoll
+        public defined float targetHeight
+        public defined float accelLong         // geschätzt aus Tempo und Richtung (m/s², geglättet)
+        public defined float accelLat
+        public defined float lastSpeed
+        public defined float lastHeading
+        public defined bool settled            // schon einmal gesetzt
 
         construct() {
             this.settled = false
@@ -32,7 +32,7 @@ namespace Raser {
 
         // Die Ebene der Räder: wheels die Höhen der Aufstandspunkte vorn links, vorn rechts, hinten links, hinten rechts (m), front und rear die
         // Abstände der Achsen vor und hinter der Mitte (m), track die Spur (m, 0: Zweirad - dann zählen nur vorn links und hinten links).
-        undefined Plane(defined float wheels[], defined float front, defined float rear, defined float track) {
+        public undefined Plane(defined float wheels[], defined float front, defined float rear, defined float track) {
             float span = Math.Max(0.1, front + rear)
             float hf = wheels[0]
             float hr = wheels[2]
@@ -50,7 +50,7 @@ namespace Raser {
 
         // Ein Bild: die Ebene der Räder (wie Plane), dazu das Tempo (m/s) und die Richtung (Grad) des Fahrzeugs jetzt; dt s seit dem letzten
         // Bild (0: nur setzen, beim ersten Mal ohne Federn auf die Ebene).
-        undefined Update(defined float wheels[], defined float front, defined float rear, defined float track, defined float speed, defined float heading, defined float dt) {
+        public undefined Update(defined float wheels[], defined float front, defined float rear, defined float track, defined float speed, defined float heading, defined float dt) {
             this.Plane(wheels, front, rear, track)
             if (!this.settled) {
                 this.Snap()
@@ -98,7 +98,7 @@ namespace Raser {
         }
 
         // Gleich auf die Ebene der Räder, in Ruhe.
-        undefined Snap() {
+        public undefined Snap() {
             this.pitch = this.targetPitch
             this.roll = this.targetRoll
             this.height = this.targetHeight
@@ -112,7 +112,7 @@ namespace Raser {
 
         // Ein Punkt des Aufbaus (rechts, hoch, vorn in m ab der Mitte am Boden) gedreht mit Richtung heading, Nicken und Wanken (wie scene3d:
         // erst um die Längsachse, dann um die Querachse, dann um die Hochachse) - in out: x (Osten), y (hoch), z (Süden, wie die Szene).
-        static undefined Turn(defined float right, defined float up, defined float front, defined float heading, defined float pitch, defined float roll, defined float out[]) {
+        public static undefined Turn(defined float right, defined float up, defined float front, defined float heading, defined float pitch, defined float roll, defined float out[]) {
             // lokal: x rechts, y hoch, z hinten (vorn ist -z)
             float x = right
             float y = up

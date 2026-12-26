@@ -8,15 +8,15 @@ namespace Raser {
     // Wo man im Fahrmodus nicht hin kann: die Grundrisse der Gebäude (je Kachel geladen, mit ihren Rechtecken). Frei bleiben Überdachungen
     // (nur ein Dach) und Durchfahrten (Raser.Voxelizer.Passages: ein Weg quer durch das Haus).
     class Obstacles {
-        Raser.FileTileStore store
-        Dictionary<string, Raser.Tile> tiles
-        defined bool manual             // nicht selbst laden: die Kacheln kommen über Install (Server, Raser.TileWorker)
-        Dictionary<string, List<Raser.Box2>> boxes
-        Dictionary<string, List<int>> grids           // je Kachel ein Raster der Gebäude (16 x 16 Zellen zu 16 m, Obstacles.Grid): welche Rechtecke in welcher Zelle
-        Dictionary<int, List<float>> passages         // je Gebäude (ID) seine Durchfahrten, bei Bedarf
-        Dictionary<int, List<float>> posts            // je Zelle (8 m) die Pfosten darin: Ost, Nord, Radius (Baumstämme, Laternen, Ampeln)
-        Dictionary<string, List<Raser.BridgeDeck>> decks  // je Kachel die Decks ihrer Brücken (Raser.Bridges: wie gezeichnet)
-        Dictionary<string, List<float>> rails         // je Kachel Leitplanken und Wände der Autobahnen (Raser.Motorways.Rails, wie gezeichnet)
+        public Raser.FileTileStore store
+        public Dictionary<string, Raser.Tile> tiles
+        public defined bool manual             // nicht selbst laden: die Kacheln kommen über Install (Server, Raser.TileWorker)
+        public Dictionary<string, List<Raser.Box2>> boxes
+        public Dictionary<string, List<int>> grids           // je Kachel ein Raster der Gebäude (16 x 16 Zellen zu 16 m, Obstacles.Grid): welche Rechtecke in welcher Zelle
+        public Dictionary<int, List<float>> passages         // je Gebäude (ID) seine Durchfahrten, bei Bedarf
+        public Dictionary<int, List<float>> posts            // je Zelle (8 m) die Pfosten darin: Ost, Nord, Radius (Baumstämme, Laternen, Ampeln)
+        public Dictionary<string, List<Raser.BridgeDeck>> decks  // je Kachel die Decks ihrer Brücken (Raser.Bridges: wie gezeichnet)
+        public Dictionary<string, List<float>> rails         // je Kachel Leitplanken und Wände der Autobahnen (Raser.Motorways.Rails, wie gezeichnet)
 
         // world "": ohne Welt (keine Hindernisse - Bots und Tests ohne Daten).
         construct(string world) {
@@ -33,7 +33,7 @@ namespace Raser {
         }
 
         // Die Kachel zu einem Schlüssel mit den Rechtecken ihrer Gebäude (um 2 m gewachsen), bei Bedarf geladen.
-        undefined Need(Raser.TileKey key, string name) {
+        public undefined Need(Raser.TileKey key, string name) {
             if (this.tiles.ContainsKey(name) || this.manual) { return }
             Raser.Tile loaded = undefined
             if (this.store != undefined) { loaded = this.store.Load(key) }
@@ -42,7 +42,7 @@ namespace Raser {
 
         // Eine geladene Kachel übernehmen (undefined: dort gibt es keine). Mit manual (Server: Raser.TileWorker lädt in einem eigenen Thread)
         // kommen die Kacheln nur so herein - fehlt eine, steht dort nichts im Weg.
-        undefined Install(Raser.TileKey key, string name, Raser.Tile loaded) {
+        public undefined Install(Raser.TileKey key, string name, Raser.Tile loaded) {
             if (this.tiles.ContainsKey(name)) { return }
             var list = new List<Raser.Box2>()
             if (loaded != undefined) {
@@ -96,7 +96,7 @@ namespace Raser {
         // Das Raster der Gebäude einer Kachel: 256 Zellen zu 16 x 16 m. Die ersten 257 Werte sind, wo die Liste einer Zelle beginnt (ab 257 gezählt,
         // der letzte das Ende), danach die Nummern der Rechtecke je Zelle - ein Rechteck steht in jeder Zelle, die es berührt. So prüft eine
         // Abfrage an einem Punkt nur die Gebäude seiner Zelle statt aller der Kachel (die Kamera fragt je Bild gut 100 Punkte ab).
-        static List<int> Grid(List<Raser.Box2> boxes) {
+        public static List<int> Grid(List<Raser.Box2> boxes) {
             var counts = new List<int>()
             for (int c = 0; c < 257; c++) { counts.Add(0) }
             for (int k = 0; k < boxes.Count; k++) {
@@ -137,10 +137,10 @@ namespace Raser {
         }
 
         // Die Spalte bzw. Zeile (0 bis 15) des Rasters zu einer Koordinate in der Kachel (m).
-        static defined int GridCell(defined float v) { return Math.Clamp(Math.Floor(v / 16.0)!int, 0, 15) }
+        public static defined int GridCell(defined float v) { return Math.Clamp(Math.Floor(v / 16.0)!int, 0, 15) }
 
         // Die Kachel unter (e, n) (geladen, wenn nötig); undefined: keine.
-        Raser.Tile TileAt(defined float e, defined float n) {
+        public Raser.Tile TileAt(defined float e, defined float n) {
             var key = Raser.TileKey.Of(e, n)
             string name = key + ""
             this.Need(key, name)
@@ -149,12 +149,12 @@ namespace Raser {
 
         // Ein Kreis (Radius bis 1,9 m) um (e, n) gegen die Gebäude: true, wenn er in einer Wand steckt - dann zeigt (pushX, pushY) aus der Wand
         // heraus und depth sagt, wie weit er hinaus muss (die tiefste Berührung). Durchfahrten sind frei.
-        defined float pushX
-        defined float pushY
-        defined float depth
+        public defined float pushX
+        public defined float pushY
+        public defined float depth
         // posts = false: ohne die Pfosten (auf einer Brücke stehen sie unten).
         // buildings = false: ohne die Gebäude (in einem Tunnel liegen sie darüber).
-        defined bool Push(defined float e, defined float n, defined float radius, defined bool posts = true, defined bool buildings = true) {
+        public defined bool Push(defined float e, defined float n, defined float radius, defined bool posts = true, defined bool buildings = true) {
             var key = Raser.TileKey.Of(e, n)
             string name = key + ""
             this.Need(key, name)
@@ -276,10 +276,10 @@ namespace Raser {
             return this.depth > 0.0
         }
 
-        static defined int Cell(defined int ce, defined int cn) { return ce * 73856093 + cn * 19349663 }
+        public static defined int Cell(defined int ce, defined int cn) { return ce * 73856093 + cn * 19349663 }
 
         // Die Namen der Kacheln ("x_y") unter names, die mehr als eine Kachel von der Kachel bei (e, n) entfernt sind.
-        static List<string> FarTiles(List<string> names, defined float e, defined float n) {
+        public static List<string> FarTiles(List<string> names, defined float e, defined float n) {
             var here = Raser.TileKey.Of(e, n)
             var gone = new List<string>()
             foreach (name in names) {
@@ -292,20 +292,20 @@ namespace Raser {
 
         // Lange Fahrten: alles von Kacheln weg, die mehr als eine Kachel von (e, n) entfernt sind - Grundrisse, Rechtecke, Pfosten und die
         // Durchfahrten (die werden bei Bedarf neu berechnet). Gibt zurück, wie viele Kacheln.
-        defined int Trim(defined float e, defined float n) {
+        public defined int Trim(defined float e, defined float n) {
             var gone = Raser.Obstacles.FarTiles(this.tiles.Keys, e, n)
             return this.Forget(gone)
         }
 
         // Der Server: alles weg außer den Kacheln in keep ("x_y": die mit Spielern und ihre Nachbarn). Gibt zurück, wie viele Kacheln.
-        defined int Keep(HashSet<string> keep) {
+        public defined int Keep(HashSet<string> keep) {
             var gone = new List<string>()
             foreach (name in this.tiles.Keys) { if (!keep.Contains(name)) { gone.Add(name) } }
             return this.Forget(gone)
         }
 
         // Vergisst die Kacheln gone (Namen "x_y").
-        defined int Forget(List<string> gone) {
+        public defined int Forget(List<string> gone) {
             if (gone.Count == 0) { return 0 }
             foreach (name in gone) {
                 this.tiles.Remove(name)
@@ -330,7 +330,7 @@ namespace Raser {
         }
 
         // Der nächste Baum zu (e, n) in dessen Kachel: Ost, Nord; undefined: keiner. (Zum Prüfen.)
-        float[] NearestTree(defined float e, defined float n) {
+        public float[] NearestTree(defined float e, defined float n) {
             var key = Raser.TileKey.Of(e, n)
             string name = key + ""
             this.Need(key, name)
@@ -351,7 +351,7 @@ namespace Raser {
         }
 
         // Brücken (Raser.Bridges). Die Decks der Kachel unter (e, n) (geladen, wenn nötig); undefined: keine Kachel.
-        List<Raser.BridgeDeck> DecksAt(defined float e, defined float n) {
+        public List<Raser.BridgeDeck> DecksAt(defined float e, defined float n) {
             var key = Raser.TileKey.Of(e, n)
             string name = key + ""
             this.Need(key, name)
@@ -365,7 +365,7 @@ namespace Raser {
         // vom Gelände über sein Portal (bis 3 m hinein, wo die Fahrbahn auf dem Gelände endet). Aus einem Tunnel heraus geht es nur dort aufs
         // Gelände, wo es höchstens 1,5 m darüber liegt (sonst bleibt man im Tunnel: eine Wand am Ende). Gibt die ID der Brücke bzw. des Tunnels
         // oder 0.
-        defined int Level(defined float e, defined float n, defined int current) {
+        public defined int Level(defined float e, defined float n, defined int current) {
             var list = this.DecksAt(e, n)
             if (list == undefined || list.Count == 0) { return 0 }
             var key = Raser.TileKey.Of(e, n)
@@ -415,7 +415,7 @@ namespace Raser {
         }
 
         // Ist die Ebene level an (e, n) ein Tunnel bzw. eine Tiefgarage?
-        defined bool Underground(defined float e, defined float n, defined int level) {
+        public defined bool Underground(defined float e, defined float n, defined int level) {
             if (level == 0) { return false }
             var list = this.DecksAt(e, n)
             if (list == undefined) { return false }
@@ -426,7 +426,7 @@ namespace Raser {
         }
 
         // Unter der Decke: die Höhe der Decke über (e, n) auf der Ebene level (m über NHN); undefined: kein Tunnel oder offen (Rampe, Einschnitt).
-        any Ceiling(defined float e, defined float n, defined int level) {
+        public any Ceiling(defined float e, defined float n, defined int level) {
             if (level == 0) { return undefined }
             var list = this.DecksAt(e, n)
             if (list == undefined) { return undefined }
@@ -447,7 +447,7 @@ namespace Raser {
 
         // Die Lampen der Tunnel (wie Raser.TunnelMesher: alle LampStep m an der Decke, wo sie überdeckt sind) bis radius m um (e, n), auf der
         // Höhe der Ebene level (bis 3 m): Ost, Nord, Höhe je Lampe, die nächsten zuerst, höchstens max.
-        List<float> TubeLamps(defined float e, defined float n, defined int level, defined float radius, defined int max) {
+        public List<float> TubeLamps(defined float e, defined float n, defined int level, defined float radius, defined int max) {
             var out = new List<float>()
             var list = this.DecksAt(e, n)
             if (list == undefined || level == 0) { return out }
@@ -490,7 +490,7 @@ namespace Raser {
         }
 
         // Liegt (e, n) in einem Tunnel bzw. einer Tiefgarage der Höhe z (bis 0,7 m) - mit margin m Abstand zu den Wänden?
-        defined bool InTube(defined float e, defined float n, defined float z, defined float margin) {
+        public defined bool InTube(defined float e, defined float n, defined float z, defined float margin) {
             var list = this.DecksAt(e, n)
             if (list == undefined) { return false }
             var key = Raser.TileKey.Of(e, n)
@@ -506,7 +506,7 @@ namespace Raser {
         // Die Höhe der Fahrbahn an (e, n) auf der Brücke bridge (m über NHN); undefined: nicht darauf (dann gilt das Gelände). bridge -1: die
         // höchste Brücke, die (e, n) überdeckt (für die anderen, von denen der Snapshot nur weiß, dass sie auf einer sind); -2: der tiefste
         // Tunnel dort (Raser.EntityType.Underground).
-        any DeckHeight(defined float e, defined float n, defined int bridge) {
+        public any DeckHeight(defined float e, defined float n, defined int bridge) {
             if (bridge == 0) { return undefined }
             var list = this.DecksAt(e, n)
             if (list == undefined) { return undefined }
@@ -530,7 +530,7 @@ namespace Raser {
         }
 
         // Der tiefste Tunnel bzw. die Tiefgarage an (e, n) (für die anderen, von denen der Snapshot nur weiß, dass sie unter dem Gelände sind); 0: keiner.
-        defined int DeckBelow(defined float e, defined float n) {
+        public defined int DeckBelow(defined float e, defined float n) {
             var list = this.DecksAt(e, n)
             if (list == undefined) { return 0 }
             var key = Raser.TileKey.Of(e, n)
@@ -550,7 +550,7 @@ namespace Raser {
         }
 
         // Das Deck an (e, n), dessen Fahrbahn z am nächsten liegt (bis 3 m); 0: keins. (Verkehr: die Höhe kommt mit, die Ebene nicht.)
-        defined int DeckNear(defined float e, defined float n, defined float z) {
+        public defined int DeckNear(defined float e, defined float n, defined float z) {
             var list = this.DecksAt(e, n)
             if (list == undefined) { return 0 }
             var key = Raser.TileKey.Of(e, n)
@@ -570,7 +570,7 @@ namespace Raser {
         }
 
         // Die Brücke, die (e, n) überdeckt (die höchste); 0: keine.
-        defined int DeckUnder(defined float e, defined float n) {
+        public defined int DeckUnder(defined float e, defined float n) {
             var list = this.DecksAt(e, n)
             if (list == undefined) { return 0 }
             var key = Raser.TileKey.Of(e, n)
@@ -591,7 +591,7 @@ namespace Raser {
 
         // Ein Kreis an (e, n) auf der Brücke bridge gegen ihre Brüstungen (die Fahrbahn ist so breit wie die Straße), auf dem Gelände (0) gegen
         // die Pfeiler der Brücken darüber (wie Raser.BridgeMesher: alle 15 m, je ein Kreis alle 1,5 m quer). Setzt pushX, pushY, depth wie Push.
-        defined bool PushBridge(defined float e, defined float n, defined float radius, defined int bridge) {
+        public defined bool PushBridge(defined float e, defined float n, defined float radius, defined int bridge) {
             var list = this.DecksAt(e, n)
             if (list == undefined || list.Count == 0) { return false }
             var key = Raser.TileKey.Of(e, n)
@@ -661,7 +661,7 @@ namespace Raser {
 
         // Ein Kreis (kachel-lokal) im Tunnel bzw. der Tiefgarage d gegen ihre Wände (und die Wand an einem geschlossenen Ende, die Stützen der
         // Tiefgarage): frei, wo der Kreis in einen anderen Tunnel derselben Höhe reicht (Abzweig, Einfahrt). Setzt pushX, pushY, depth.
-        undefined PushTube(Raser.BridgeDeck d, List<Raser.BridgeDeck> list, defined float x, defined float y, defined float radius) {
+        public undefined PushTube(Raser.BridgeDeck d, List<Raser.BridgeDeck> list, defined float x, defined float y, defined float radius) {
             float p[] = new float[4]
             if (d.ring != undefined) {
                 float z = d.z[0]
@@ -782,7 +782,7 @@ namespace Raser {
         }
 
         // Liegt (x, y) (kachel-lokal) in einem anderen Tunnel bzw. einer Tiefgarage als self, auf der Höhe z (bis 0,7 m)?
-        static defined bool OtherTube(Raser.BridgeDeck self, List<Raser.BridgeDeck> list, defined float x, defined float y, defined float z) {
+        public static defined bool OtherTube(Raser.BridgeDeck self, List<Raser.BridgeDeck> list, defined float x, defined float y, defined float z) {
             foreach (o in list) {
                 if (o == self || !o.tunnel || !o.Covers(x, y, 0.0)) { continue }
                 if (Math.Abs(o.HeightHit() - z) <= 0.7) { return true }
@@ -792,7 +792,7 @@ namespace Raser {
 
         // Steht an (e, n) ein Gebäude (mit margin m Abstand zur Wand, bis 1,9 m)?
         // level: die Ebene; in einem Tunnel bzw. einer Tiefgarage ist frei, was in ihm liegt (margin m von den Wänden).
-        defined bool BlockedAt(defined float e, defined float n, defined float margin, defined int level) {
+        public defined bool BlockedAt(defined float e, defined float n, defined float margin, defined int level) {
             if (level != 0 && this.Underground(e, n, level)) {
                 var list = this.DecksAt(e, n)
                 var key = Raser.TileKey.Of(e, n)
@@ -809,7 +809,7 @@ namespace Raser {
         }
 
         // Steht an (e, n) ein Gebäude (mit margin m Abstand zur Wand, bis 1,9 m)?
-        defined bool Blocked(defined float e, defined float n, defined float margin) {
+        public defined bool Blocked(defined float e, defined float n, defined float margin) {
             var key = Raser.TileKey.Of(e, n)
             string name = key + ""
             this.Need(key, name)

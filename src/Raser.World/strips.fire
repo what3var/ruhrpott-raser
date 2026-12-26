@@ -7,29 +7,29 @@
 // Lage auf der Straße: s die Länge entlang der Mittellinie (Rohdaten), off der Abstand quer (links positiv).
 namespace Raser {
     class Strip {
-        defined int road            // die ID der Straße
-        defined int side            // 1: links der Laufrichtung, -1: rechts
-        defined float s0
-        defined float s1
-        defined float width         // ab dem Fahrbahnrand (m)
-        defined float half          // die halbe Breite der Fahrbahn
+        public defined int road            // die ID der Straße
+        public defined int side            // 1: links der Laufrichtung, -1: rechts
+        public defined float s0
+        public defined float s1
+        public defined float width         // ab dem Fahrbahnrand (m)
+        public defined float half          // die halbe Breite der Fahrbahn
     }
 
     // Wo ein Punkt an einer Linie liegt (Ergebnis von Raser.Strips.Probe).
     class StripProbe {
-        defined float s
-        defined float off
-        defined float x             // Ergebnis von Raser.Strips.PointAt
-        defined float y
+        public defined float s
+        public defined float off
+        public defined float x             // Ergebnis von Raser.Strips.PointAt
+        public defined float y
     }
 
     class Strips {
-        static readonly defined float Gap = 14.0          // größere Lücken zwischen Bäumen trennen die Streifen
-        static readonly defined float Reach = 3.0         // so weit hinter dem Fahrbahnrand gehört ein Baum noch zum Streifen
-        static readonly defined float Edge = 0.06         // die Einfassung: schmale Kantensteine (m)
+        public static readonly defined float Gap = 14.0          // größere Lücken zwischen Bäumen trennen die Streifen
+        public static readonly defined float Reach = 3.0         // so weit hinter dem Fahrbahnrand gehört ein Baum noch zum Streifen
+        public static readonly defined float Edge = 0.06         // die Einfassung: schmale Kantensteine (m)
 
         // Lage von (x, y) an der Linie: das nächste Segment, s entlang, off quer (links positiv).
-        static undefined Probe(float line[], defined float x, defined float y, StripProbe out) {
+        public static undefined Probe(float line[], defined float x, defined float y, StripProbe out) {
             float best = 1.0e30
             float acc = 0.0
             out.s = 0.0
@@ -58,7 +58,7 @@ namespace Raser {
         }
 
         // Der Punkt bei s entlang, off quer (nach out.x, out.y).
-        static undefined PointAt(float line[], defined float s, defined float off, StripProbe out) {
+        public static undefined PointAt(float line[], defined float s, defined float off, StripProbe out) {
             float acc = 0.0
             out.x = line[0]
             out.y = line[1]
@@ -83,7 +83,7 @@ namespace Raser {
         // Die Sträucher in den Grünstreifen der Kachel: in Reihen alle 0,6 m, quer alle 0,5 m, ein Teil frei; nicht auf der Einfassung und nicht
         // dicht an Bäumen und Laternen. Deterministisch aus der Straße und der Lage im Streifen. Je Strauch x, y (kachel-lokal) und eine Zahl
         // für die Variante. (Früher Voxel im Voxelizer, jetzt Modelle im Netz: Raser.PropMesher.)
-        static List<float> Bushes(Tile tile) {
+        public static List<float> Bushes(Tile tile) {
             var out = new List<float>()
             if (tile == undefined || tile.strips == undefined || tile.data == undefined) { return out }
             var probe = new Raser.StripProbe()
@@ -124,7 +124,7 @@ namespace Raser {
             return out
         }
 
-        static undefined Build(Tile tile) {
+        public static undefined Build(Tile tile) {
             tile.strips = new List<Strip>()
             if (tile.data == undefined || tile.data.props == undefined || tile.data.roads == undefined) { return }
             var probe = new Raser.StripProbe()
@@ -192,7 +192,7 @@ namespace Raser {
         }
 
         // Der Wert des Streifens an (x, y) für die Straße mit den Punkten line: < 0 im Beet (das Maximum der Abstände zu den vier Kanten).
-        static defined float Value(Strip strip, float line[], defined float x, defined float y, StripProbe probe) {
+        public static defined float Value(Strip strip, float line[], defined float x, defined float y, StripProbe probe) {
             Raser.Strips.Probe(line, x, y, probe)
             if (probe.off * strip.side <= 0.0) { return 1.0e30 }
             float dr = Math.Abs(probe.off) - strip.half

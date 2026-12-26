@@ -9,29 +9,29 @@
 namespace Raser {
     // Was eine Kachel an Autobahn hat (einmal berechnet, Raser.NearBuilder hält es je Kachel).
     class MotorwayParts {
-        List<float> rails
-        List<float> gantries
+        public List<float> rails
+        public List<float> gantries
         construct() { }
     }
 
     class MotorwayMesher {
-        static MotorwayParts Of(Tile tile) {
+        public static MotorwayParts Of(Tile tile) {
             var p = new Raser.MotorwayParts()
             p.rails = Raser.Motorways.Rails(tile)
             p.gantries = Raser.Motorways.Gantries(tile)
             return p
         }
 
-        static defined bool Inside(defined float x, defined float y, defined float x0, defined float y0, defined float size) {
+        public static defined bool Inside(defined float x, defined float y, defined float x0, defined float y0, defined float size) {
             return x >= x0 && y >= y0 && x < x0 + size && y < y0 + size
         }
 
-        static defined float Ground(Tile tile, defined float x, defined float y) {
+        public static defined float Ground(Tile tile, defined float x, defined float y) {
             if (tile.heights == undefined) { return 0.0 }
             return tile.heights.At(x, y)
         }
 
-        static undefined Add(MeshPart part, Tile tile, MotorwayParts parts, defined float x0, defined float y0, defined float size) {
+        public static undefined Add(MeshPart part, Tile tile, MotorwayParts parts, defined float x0, defined float y0, defined float size) {
             if (tile == undefined || tile.heights == undefined) { return }
             Raser.MotorwayMesher.Rails(part, tile, parts.rails, x0, y0, size)
             Raser.MotorwayMesher.Markings(part, tile, x0, y0, size)
@@ -40,7 +40,7 @@ namespace Raser {
         }
 
         // Leitplanken, Schutz- und Lärmschutzwände.
-        static undefined Rails(MeshPart part, Tile tile, List<float> rails, defined float x0, defined float y0, defined float size) {
+        public static undefined Rails(MeshPart part, Tile tile, List<float> rails, defined float x0, defined float y0, defined float size) {
             int metal = Raser.Palette.Metal
             int mm = Raser.Material.Metal!int
             int concrete = Raser.Palette.Concrete
@@ -88,7 +88,7 @@ namespace Raser {
         }
 
         // Markierungen auf Autobahnen, Kraftfahrstraßen und ihren Auf- und Abfahrten (auf dem Gelände; Brücken haben ihr Deck).
-        static undefined Markings(MeshPart part, Tile tile, defined float x0, defined float y0, defined float size) {
+        public static undefined Markings(MeshPart part, Tile tile, defined float x0, defined float y0, defined float size) {
             foreach (r in tile.data.roads) {
                 bool main = Raser.Motorways.IsMotorway(r.kind)
                 bool link = Raser.Motorways.IsLink(r.kind)
@@ -116,7 +116,7 @@ namespace Raser {
         }
 
         // Linien entlang einer Linie: je Eintrag in offs (Versatz, Breite, gestrichelt 0/1) alle 2 m ein Stück, 4 cm über dem Gelände.
-        static undefined Lines(MeshPart part, Tile tile, float line[], List<float> offs, defined float x0, defined float y0, defined float size) {
+        public static undefined Lines(MeshPart part, Tile tile, float line[], List<float> offs, defined float x0, defined float y0, defined float size) {
             int white = Raser.Palette.RoadMarking
             int mat = Raser.Material.Asphalt!int
             int n = line.length / 2
@@ -161,7 +161,7 @@ namespace Raser {
         }
 
         // Schilderbrücken: zwei Stützen außen, ein Riegel in 6,5 .. 7 m, darauf zum Verkehr hin blaue Tafeln (je 3,5 x 2 m) mit weißem Rand.
-        static undefined Gantries(MeshPart part, Tile tile, List<float> gantries, defined float x0, defined float y0, defined float size) {
+        public static undefined Gantries(MeshPart part, Tile tile, List<float> gantries, defined float x0, defined float y0, defined float size) {
             int metal = Raser.Palette.Metal
             int mm = Raser.Material.Metal!int
             for (int i = 0; i + 4 < gantries.Count; i = i + 5) {
@@ -203,7 +203,7 @@ namespace Raser {
         }
 
         // Stellplätze auf den Parkflächen der Rastplätze: Striche quer zur längsten Kante, je 2,6 m (Lkw: 4 m auf großen Flächen), 5 m lang.
-        static undefined Parking(MeshPart part, Tile tile, defined float x0, defined float y0, defined float size) {
+        public static undefined Parking(MeshPart part, Tile tile, defined float x0, defined float y0, defined float size) {
             foreach (rest in tile.data.areas) {
                 if (rest.kind != "highway=rest_area" && rest.kind != "highway=services") { continue }
                 foreach (a in tile.data.areas) {

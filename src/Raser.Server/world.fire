@@ -12,13 +12,13 @@
 
 // Eine Region: ein Rechteck aus ganzen Kacheln (min .. max, einschließlich) und der Server, der für sie zuständig ist.
 class Region {
-    defined int id
-    string name
-    defined int server              // Server-Nummer (Raser.IdAllocator)
-    defined int minX
-    defined int minY
-    defined int maxX
-    defined int maxY
+    public defined int id
+    public string name
+    public defined int server              // Server-Nummer (Raser.IdAllocator)
+    public defined int minX
+    public defined int minY
+    public defined int maxX
+    public defined int maxY
 
     construct(defined int id, string name, defined int server, defined int minX, defined int minY, defined int maxX, defined int maxY) {
         this.id = id
@@ -30,13 +30,13 @@ class Region {
         this.maxY = maxY
     }
 
-    defined bool Contains(defined int tileX, defined int tileY) {
+    public defined bool Contains(defined int tileX, defined int tileY) {
         return tileX >= this.minX && tileX <= this.maxX && tileY >= this.minY && tileY <= this.maxY
     }
 }
 
 class Coordinator {
-    List<Region> regions
+    public List<Region> regions
 
     construct() {
         this.regions = new List<Region>()
@@ -45,7 +45,7 @@ class Coordinator {
     }
 
     // Die Region einer Kachel (undefined: keine - dann bleibt der Spieler, wo er ist).
-    Region RegionOf(defined int tileX, defined int tileY) {
+    public Region RegionOf(defined int tileX, defined int tileY) {
         foreach (r in this.regions) {
             if (r.Contains(tileX, tileY)) { return r }
         }
@@ -55,11 +55,11 @@ class Coordinator {
 
 // Die Uhr und das Wetter der Welt.
 class WorldClock {
-    Raser.Weather weather
-    string preset
-    defined float scale             // Spielsekunden je Sekunde
-    defined float seconds           // Uhrzeit (s am Tag)
-    defined int changes             // zählt jede Änderung von Hand (für das sofortige Senden)
+    public Raser.Weather weather
+    public string preset
+    public defined float scale             // Spielsekunden je Sekunde
+    public defined float seconds           // Uhrzeit (s am Tag)
+    public defined int changes             // zählt jede Änderung von Hand (für das sofortige Senden)
 
     construct(defined float hour, string preset, defined float scale) {
         this.weather = new Raser.Weather()
@@ -74,7 +74,7 @@ class WorldClock {
     }
 
     // dt Sekunden weiter (mit Zeitraffer); nach Mitternacht der nächste Tag.
-    undefined Advance(defined float dt) {
+    public undefined Advance(defined float dt) {
         this.seconds = this.seconds + dt * this.scale
         while (this.seconds >= 86400.0) {
             this.seconds = this.seconds - 86400.0
@@ -87,14 +87,14 @@ class WorldClock {
         this.weather.hour = this.seconds / 3600.0
     }
 
-    undefined SetHour(defined float hour) {
+    public undefined SetHour(defined float hour) {
         this.seconds = Math.Clamp(hour, 0.0, 23.999) * 3600.0
         this.weather.hour = hour
         this.weather.Update()
         this.changes = this.changes + 1
     }
 
-    undefined SetPreset(string name) {
+    public undefined SetPreset(string name) {
         if (!Raser.Commands.IsPreset(name)) { name = "klar" }
         this.preset = name
         this.weather.hour = this.seconds / 3600.0
@@ -102,12 +102,12 @@ class WorldClock {
         this.changes = this.changes + 1
     }
 
-    string Clock() {
+    public string Clock() {
         int minutes = Math.Floor(this.seconds / 60.0)!int
         return Accounts.Two(minutes / 60) + ":" + Accounts.Two(minutes % 60)
     }
 
-    Raser.Packet Packet() {
+    public Raser.Packet Packet() {
         var p = new Raser.Packet(Raser.Protocol.Weather)
         p.year = this.weather.year
         p.day = this.weather.day
@@ -123,48 +123,48 @@ class WorldClock {
 // Fahrzeuge der Region (eigene der Spieler und geparkte, mit IDs), die Inventare (Behälter und Gegenstände am Boden) - und schickt jedem
 // Spieler 15-mal je s, was in seiner Nähe ist (seine Kachel und die 8 Nachbarn), nur was sich geändert hat.
 class RegionServer {
-    static readonly defined int Burst = 8               // so viele Eingaben darf ein Spieler aufholen (nach einer Lücke)
-    static readonly defined int Backlog = 32            // so viele warten höchstens (mehr: die ältesten weg)
-    static readonly defined float FarLod = 100.0        // weiter weg (m) gehen Änderungen nur in jedem 2. Snapshot
-    static readonly defined int ParkedPerTile = 6       // geparkte Fahrzeuge je Kachel (beim ersten Besuch)
-    static readonly defined float KnockSpeed = 5.0      // ab diesem Tempo (m/s) haut ein Fahrzeug einen Spieler um
-    static readonly defined int LyingTicks = 90         // so lange (Takte) liegt er
-    static readonly defined int TileDelay = 60          // so viele Takte nach der Bestellung werden Kacheln der Hindernisse übernommen (2 s; der Worker braucht je Kachel 0,1 bis 0,5 s)
-    static readonly defined int TrafficDelay = 90       // so viele Takte nach der Bestellung wird ein neuer Straßengraph übernommen (3 s; der Worker braucht für 9 neue Kacheln gut 1,5 s)
+    public static readonly defined int Burst = 8               // so viele Eingaben darf ein Spieler aufholen (nach einer Lücke)
+    public static readonly defined int Backlog = 32            // so viele warten höchstens (mehr: die ältesten weg)
+    public static readonly defined float FarLod = 100.0        // weiter weg (m) gehen Änderungen nur in jedem 2. Snapshot
+    public static readonly defined int ParkedPerTile = 6       // geparkte Fahrzeuge je Kachel (beim ersten Besuch)
+    public static readonly defined float KnockSpeed = 5.0      // ab diesem Tempo (m/s) haut ein Fahrzeug einen Spieler um
+    public static readonly defined int LyingTicks = 90         // so lange (Takte) liegt er
+    public static readonly defined int TileDelay = 60          // so viele Takte nach der Bestellung werden Kacheln der Hindernisse übernommen (2 s; der Worker braucht je Kachel 0,1 bis 0,5 s)
+    public static readonly defined int TrafficDelay = 90       // so viele Takte nach der Bestellung wird ein neuer Straßengraph übernommen (3 s; der Worker braucht für 9 neue Kacheln gut 1,5 s)
 
-    Region region
-    List<Player> players            // (Verweise: die Spieler gehören dem Gateway)
-    Raser.IdAllocator ids           // Spieler, Fahrzeuge, Behälter, Gegenstände am Boden
-    Raser.SimWorld sim
-    Raser.ContainerStore store
-    Raser.ItemDrops drops
-    HashSet<string> parked          // Kacheln, auf denen schon geparkt wurde
-    defined int tick
-    defined float defaultEast
-    defined float defaultNorth
+    public Region region
+    public List<Player> players            // (Verweise: die Spieler gehören dem Gateway)
+    public Raser.IdAllocator ids           // Spieler, Fahrzeuge, Behälter, Gegenstände am Boden
+    public Raser.SimWorld sim
+    public Raser.ContainerStore store
+    public Raser.ItemDrops drops
+    public HashSet<string> parked          // Kacheln, auf denen schon geparkt wurde
+    public defined int tick
+    public defined float defaultEast
+    public defined float defaultNorth
     // der Verkehr (Raser.Traffic, docs/SERVER.md): NPC-Autos und Fußgänger um alle Spieler
-    Raser.Traffic traffic           // undefined: kein Verkehr
-    Raser.Weather trafficWetness    // die Nässe für die Physik der Unfallwagen (das Wetter der Uhr)
-    List<float> trafficPlayers
-    List<Raser.Vehicle> wreckBodies      // für Wrecks (Verweise, je Takt neu)
-    List<bool> wreckLoose
-    List<Raser.Vehicle> wreckVehicles
-    List<bool> wreckDriven
-    List<Raser.NpcState> npcStates
-    Raser.GraphWorker trafficWorker // baut den Straßengraphen in einem eigenen Thread
-    string trafficWant              // die zuletzt bestellten Kacheln
-    defined int trafficDue          // in diesem Takt wird der bestellte Graph übernommen
-    defined int trafficWaitTicks    // so lange (Ticks) hat der Takt insgesamt auf den Worker gewartet
-    string world
+    public Raser.Traffic traffic           // undefined: kein Verkehr
+    public Raser.Weather trafficWetness    // die Nässe für die Physik der Unfallwagen (das Wetter der Uhr)
+    public List<float> trafficPlayers
+    public List<Raser.Vehicle> wreckBodies      // für Wrecks (Verweise, je Takt neu)
+    public List<bool> wreckLoose
+    public List<Raser.Vehicle> wreckVehicles
+    public List<bool> wreckDriven
+    public List<Raser.NpcState> npcStates
+    public Raser.GraphWorker trafficWorker // baut den Straßengraphen in einem eigenen Thread
+    public string trafficWant              // die zuletzt bestellten Kacheln
+    public defined int trafficDue          // in diesem Takt wird der bestellte Graph übernommen
+    public defined int trafficWaitTicks    // so lange (Ticks) hat der Takt insgesamt auf den Worker gewartet
+    public string world
     // die Kacheln der Hindernisse (Raser.TileWorker): bestellt bei T, übernommen bei T + TileDelay
-    Raser.TileWorker tileWorker
-    Dictionary<string, int> tilesDue    // bestellt, noch nicht da: der Takt der Übernahme
-    List<int> tileOrders
-    List<int> tileOrderDue
-    defined int tileWaitTicks           // so lange hat der Takt höchstens auf den Worker gewartet (Ticks)
-    defined int tilesLoaded
-    defined int builds
-    defined int buildTicks
+    public Raser.TileWorker tileWorker
+    public Dictionary<string, int> tilesDue    // bestellt, noch nicht da: der Takt der Übernahme
+    public List<int> tileOrders
+    public List<int> tileOrderDue
+    public defined int tileWaitTicks           // so lange hat der Takt höchstens auf den Worker gewartet (Ticks)
+    public defined int tilesLoaded
+    public defined int builds
+    public defined int buildTicks
 
     // world: das Verzeichnis der Welt (Kacheln unter world/tiles); "": ohne Hindernisse.
     construct(Region region, string world) {
@@ -204,7 +204,7 @@ class RegionServer {
     }
 
     // Den Verkehr einschalten (ohne Welt: keiner - es gibt keine Straßen).
-    undefined SetTraffic(defined int cars, defined int people, defined int seed) {
+    public undefined SetTraffic(defined int cars, defined int people, defined int seed) {
         if ((cars <= 0 && people <= 0) || this.sim.obstacles.store == undefined) { return }
         var t = new Raser.Traffic(cars, people, seed)
         t.idBase = this.ids.Next(Raser.IdKind.Npc)
@@ -217,7 +217,7 @@ class RegionServer {
     // Ein Spieler kommt in die Region: sein Inventar (gespeichert, sonst die Anfangsausstattung) gleich, in die Welt erst, wenn die Kacheln um
     // seine Lage da sind (bestellt jetzt, übernommen zu fester Taktgrenze: Spawn). Die Lage wählt der Server: die gespeicherte, sonst der
     // Spawn-Punkt der Region (auf der nächsten Straße).
-    undefined Enter(Player p) {
+    public undefined Enter(Player p) {
         p.region = this.region.id
         this.players.Add(p)
         SavedPlace place = undefined
@@ -249,7 +249,7 @@ class RegionServer {
     }
 
     // Die 3 x 3 Kacheln um (x, y).
-    static List<string> Around(defined int x, defined int y) {
+    public static List<string> Around(defined int x, defined int y) {
         var list = new List<string>()
         for (int dy = -1; dy <= 1; dy++) {
             for (int dx = -1; dx <= 1; dx++) { list.Add((x + dx) + "_" + (y + dy)) }
@@ -258,7 +258,7 @@ class RegionServer {
     }
 
     // Bestellt, was von names noch nicht da oder bestellt ist; gibt den Takt, ab dem alle da sind.
-    defined int OrderTiles(List<string> names) {
+    public defined int OrderTiles(List<string> names) {
         int due = this.tick
         var fresh = new List<string>()
         foreach (n in names) {
@@ -274,7 +274,7 @@ class RegionServer {
     }
 
     // Je Takt: die Kacheln um alle Spieler bestellen; was zu diesem Takt fällig ist, übernehmen (wartet, falls der Worker noch lädt).
-    undefined Tiles() {
+    public undefined Tiles() {
         if (this.tileWorker == undefined) { return }
         foreach (p in this.players) { this.OrderTiles(RegionServer.Around(p.tileX, p.tileY)) }
         while (this.tileOrders.Count > 0 && this.tileOrderDue[0] <= this.tick) {
@@ -303,7 +303,7 @@ class RegionServer {
 
     // Kommt p jetzt in die Welt: an die gespeicherte Lage (mit seinem Fahrzeug) oder neu auf den Spawn-Punkt mit einem Fahrzeug der gewünschten
     // Art. Die Eingaben bis jetzt zählen nicht (der Client verwirft sie mit dem ersten Snapshot).
-    undefined Spawn(Player p) {
+    public undefined Spawn(Player p) {
         var place = p.spawn
         var pawn = new Raser.Pawn(p.id)
         pawn.seq = p.lastSeq
@@ -364,7 +364,7 @@ class RegionServer {
     }
 
     // Steht ein anderer Spieler zu Fuß näher als 0,8 m an (e, n)?
-    defined bool Crowded(defined float e, defined float n) {
+    public defined bool Crowded(defined float e, defined float n) {
         foreach (o in this.sim.pawns) {
             if (!o.OnFoot) { continue }
             if ((o.walker.east - e) * (o.walker.east - e) + (o.walker.north - n) * (o.walker.north - n) < 0.64) { return true }
@@ -373,7 +373,7 @@ class RegionServer {
     }
 
     // Der Stand von p für die Datenbank (PlayerSave); undefined: er ist noch nicht in der Welt.
-    byte[] SaveOf(Player p) {
+    public byte[] SaveOf(Player p) {
         if (p.pawn == undefined || p.inv == undefined) { return undefined }
         var car = this.sim.Find(p.pawn.vehicle)
         bool inside = car != undefined
@@ -386,7 +386,7 @@ class RegionServer {
     }
 
     // Steht ein Fahrzeug näher als 6 m an (e, n)?
-    defined bool Occupied(defined float e, defined float n) {
+    public defined bool Occupied(defined float e, defined float n) {
         foreach (v in this.sim.vehicles) {
             if ((v.body.east - e) * (v.body.east - e) + (v.body.north - n) * (v.body.north - n) < 36.0) { return true }
         }
@@ -394,7 +394,7 @@ class RegionServer {
     }
 
     // Was jeder am Anfang dabeihat (wie offline): Handy, Schlüssel, Kleingeld, Brötchen, Zigaretten, ein Rucksack mit Wasser, Lampe, Werkzeug.
-    static undefined Starter(Raser.Inventory inv) {
+    public static undefined Starter(Raser.Inventory inv) {
         inv.Give(Raser.Items.Handy, 1)
         inv.Give(Raser.Items.Schluessel, 1)
         inv.Give(Raser.Items.Geld, 23)
@@ -406,7 +406,7 @@ class RegionServer {
         inv.Give(Raser.Items.Werkzeug, 1)
     }
 
-    undefined Leave(Player p) {
+    public undefined Leave(Player p) {
         for (int i = 0; i < this.players.Count; i++) {
             if (this.players[i] == p) {
                 this.players.RemoveAt(i)
@@ -429,10 +429,10 @@ class RegionServer {
         // (der Stand ist schon in der Datenbank: Gateway.Save vor Leave)
     }
 
-    defined int Count { get { return this.players.Count } }
+    public defined int Count { get { return this.players.Count } }
 
     // Eingaben des Clients in die Warteschlange (nur neuere; bei zu vielen die ältesten weg).
-    undefined Queue(Player p, Raser.Packet m) {
+    public undefined Queue(Player p, Raser.Packet m) {
         foreach (c in m.controls) {
             if (c.seq <= p.lastSeq) { continue }
             p.lastSeq = c.seq
@@ -445,7 +445,7 @@ class RegionServer {
     }
 
     // Setzt den Spieler an eine Lage (Befehl /tp): sein Fahrzeug mit, sonst er selbst.
-    undefined Place(Player p, defined float e, defined float n, defined float heading) {
+    public undefined Place(Player p, defined float e, defined float n, defined float heading) {
         if (p.pawn == undefined) { return }
         var car = this.sim.Find(p.pawn.vehicle)
         if (car != undefined) {
@@ -464,7 +464,7 @@ class RegionServer {
     }
 
     // Die Felder des Spielers (Kachel, Lage für Befehle und Interesse) aus der Welt.
-    undefined Follow(Player p) {
+    public undefined Follow(Player p) {
         float place[] = this.sim.PlaceOf(p.pawn)
         p.east = place[0]
         p.north = place[1]
@@ -482,7 +482,7 @@ class RegionServer {
     }
 
     // Geparkte Fahrzeuge auf der Kachel des Spielers, wenn dort noch keine stehen (am Straßenrand um die Mitte der Kachel).
-    undefined Park(Player p) {
+    public undefined Park(Player p) {
         string name = p.tileX + "_" + p.tileY
         if (this.parked.Contains(name) || this.sim.obstacles.store == undefined || !this.sim.obstacles.tiles.ContainsKey(name)) { return }
         this.parked.Add(name)
@@ -497,7 +497,7 @@ class RegionServer {
 
     // Ein Takt der Region: die Eingaben der Spieler (je Takt eine, nach einer Lücke bis Burst auf einmal - schneller als die Uhr geht keiner),
     // Spieler gegen Fahrzeuge, der Verkehr, die Fahrzeuge ohne Fahrer; alle 2 Takte die Snapshots.
-    undefined Step(defined int time) {
+    public undefined Step(defined int time) {
         this.tick++
         this.Tiles()
         foreach (p in this.players) { if (p.pawn == undefined && this.tick >= p.spawnAt) { this.Spawn(p) } }
@@ -549,7 +549,7 @@ class RegionServer {
     // höchstens eine neue Kachel, gebaut wird, wenn alle da sind), die Spieler als Liste (zu Fuß, am Steuer, abgestellte Fahrzeuge),
     // Traffic.Step - der rechnet auch die Stöße der Spieler gegen die NPCs (Unfallwagen, umgefallene Fußgänger). Danach prallen die Fahrzeuge
     // der Spieler an den NPC-Autos ab, und Spieler zu Fuß werden von ihnen aufgehalten (wie an anderen Fahrzeugen).
-    undefined Npcs() {
+    public undefined Npcs() {
         var t = this.traffic
         if (t == undefined) { return }
         this.FeedTraffic()
@@ -610,7 +610,7 @@ class RegionServer {
 
     // Die Unfallwagen des Verkehrs und die Fahrzeuge der Welt gegeneinander und gegen die Wände (Raser.Physics.Wrecks); die Listen werden neu
     // gefüllt (Verweise).
-    static undefined Wrecks(Raser.Traffic t, Raser.SimWorld sim, List<Raser.Vehicle> bodies, List<bool> loose, List<Raser.Vehicle> vehicles, List<bool> driven) {
+    public static undefined Wrecks(Raser.Traffic t, Raser.SimWorld sim, List<Raser.Vehicle> bodies, List<bool> loose, List<Raser.Vehicle> vehicles, List<bool> driven) {
         t.Bodies(bodies, loose)
         vehicles.Clear()
         driven.Clear()
@@ -626,7 +626,7 @@ class RegionServer {
     // Thread: Laden und Bauen halten den Takt nicht an) einen neuen Graphen; übernommen wird er genau TrafficDelay Takte nach der Bestellung -
     // ist er dann noch nicht fertig, wartet der Takt dort auf ihn. So hängt der Verkehr nie vom Timing des Threads ab (dieselben Eingaben:
     // derselbe Verkehr), und bis zur Übernahme fährt er auf dem alten Graphen weiter.
-    undefined FeedTraffic() {
+    public undefined FeedTraffic() {
         var t = this.traffic
         var want = new List<string>()
         foreach (p in this.players) {
@@ -663,7 +663,7 @@ class RegionServer {
     }
 
     // Die NPCs bis 200 m um p als Entitäten (Raser.NpcState: EntityType.NpcCar bzw. Pedestrian, variant, bits, a, b).
-    undefined NpcEntities(Player p, List<Raser.Entity> into) {
+    public undefined NpcEntities(Player p, List<Raser.Entity> into) {
         var t = this.traffic
         if (t == undefined) { return }
         t.States(this.npcStates, p.east, p.north, 200.0)
@@ -683,7 +683,7 @@ class RegionServer {
 
     // Spieler gegen Fahrzeuge: wer zu Fuß von einem Fahrzeug mit mehr als KnockSpeed erwischt wird, ist umgehauen (der Fahrer ist der
     // Verursacher). Den Stoß aus dem Weg rechnet schon Raser.Physics.Walk.
-    undefined Knocks() {
+    public undefined Knocks() {
         foreach (v in this.sim.vehicles) {
             var b = v.body
             if (Math.Abs(b.speed) < RegionServer.KnockSpeed) { continue }
@@ -705,7 +705,7 @@ class RegionServer {
     // Ereignis "Spieler umgehauen" (victim, Verursacher: Spieler-ID, 0: niemand; by: das Fahrzeug). Der Server entscheidet, was er verliert
     // (Raser.Knockdown aus Raser.Core: Inventar zu Boden, ein Teil des Kleingelds, Kaputtes - Zufall aus Takt und ID, also nachrechenbar); er
     // liegt LyingTicks lang (die Eingaben zählen nicht), alle in der Nähe bekommen das Ereignis, er selbst den neuen Stand seines Inventars.
-    undefined KnockedDown(Player victim, defined int causer, Raser.Vehicle by) {
+    public undefined KnockedDown(Player victim, defined int causer, Raser.Vehicle by) {
         victim.lyingUntil = this.tick + RegionServer.LyingTicks
         victim.pawn.walker.speed = 0.0
         this.Follow(victim)
@@ -724,17 +724,17 @@ class RegionServer {
     }
 
     // Sieht p den Spieler q? Gleiche Kachel oder eine der 8 Nachbarn.
-    static defined bool Near(Player p, Player q) {
+    public static defined bool Near(Player p, Player q) {
         return Math.Abs(p.tileX - q.tileX) <= 1 && Math.Abs(p.tileY - q.tileY) <= 1
     }
 
-    static defined bool InSight(Player p, defined float e, defined float n) {
+    public static defined bool InSight(Player p, defined float e, defined float n) {
         var t = Raser.TileKey.Of(e, n)
         return Math.Abs(p.tileX - t.x) <= 1 && Math.Abs(p.tileY - t.y) <= 1
     }
 
     // Was p jetzt sehen kann: die anderen Spieler, die Fahrzeuge (ohne sein eigenes: das rechnet er voraus), die Gegenstände am Boden, die NPCs.
-    List<Raser.Entity> EntitiesFor(Player p) {
+    public List<Raser.Entity> EntitiesFor(Player p) {
         var list = new List<Raser.Entity>()
         foreach (q in this.players) {
             if (q == p || q.pawn == undefined || !RegionServer.Near(p, q)) { continue }
@@ -777,7 +777,7 @@ class RegionServer {
 
     // Der Snapshot für p: sein Zustand, die letzte gerechnete Eingabe, die neuen und geänderten Entitäten (unverändert: nur alle 2 s), die
     // verschwundenen.
-    Raser.Packet SnapshotFor(Player p, defined int time) {
+    public Raser.Packet SnapshotFor(Player p, defined int time) {
         var s = new Raser.Packet(Raser.Protocol.Snapshot)
         s.time = time
         s.tick = this.tick
@@ -821,7 +821,7 @@ class RegionServer {
     }
 
     // Allen ihren Snapshot (15-mal je Sekunde).
-    undefined SendSnapshots(defined int time) {
+    public undefined SendSnapshots(defined int time) {
         foreach (p in this.players) {
             if (p.pawn == undefined) { continue }
             var s = this.SnapshotFor(p, time)
@@ -833,7 +833,7 @@ class RegionServer {
 
     // Eine Operation wartet, bis die Eingabe davor gerechnet ist (höchstens 16, höchstens 2 s - wer eine Nummer aus der Zukunft schickt, wartet
     // nur auf sich selbst).
-    undefined QueueOp(Player p, Raser.Packet m) {
+    public undefined QueueOp(Player p, Raser.Packet m) {
         if (p.waitingOps.Count >= 16) {
             this.SendInventory(p, m.seq, false)
             return
@@ -844,7 +844,7 @@ class RegionServer {
     }
 
     // Die wartenden Operationen, deren Eingabe gerechnet ist.
-    undefined Ops(Player p) {
+    public undefined Ops(Player p) {
         while (p.waitingOps.Count > 0 && p.pawn != undefined) {
             var m = p.waitingOps[0]
             if (m.ack > p.pawn.seq && this.tick - m.tick < 60) { return }
@@ -855,7 +855,7 @@ class RegionServer {
 
     // Eine Operation am Inventar: mit demselben Inventory.Apply geprüft (Lage und Reichweite aus dem Stand des Servers); Ablegen, Aufheben und
     // Öffnen nur zu Fuß. Die Antwort ist immer der echte Stand der Behälter (InvSet); wer denselben Rucksack offen hat, bekommt ihn auch.
-    undefined Operate(Player p, Raser.Packet m) {
+    public undefined Operate(Player p, Raser.Packet m) {
         if (p.inv == undefined) { return }
         if (p.pawn == undefined) {
             this.SendInventory(p, m.seq, false)
@@ -905,7 +905,7 @@ class RegionServer {
     }
 
     // Das Fahrzeug, dessen Mitte (e, n) am nächsten ist (undefined: keins).
-    Raser.Vehicle NearestBody(defined float e, defined float n) {
+    public Raser.Vehicle NearestBody(defined float e, defined float n) {
         Raser.Vehicle best = undefined
         float d2 = 1.0e30
         foreach (v in this.sim.vehicles) {
@@ -919,7 +919,7 @@ class RegionServer {
     }
 
     // Der echte Stand des Inventars an p: die IDs, alle Behälter, an die er kommt (die eigenen, der Rucksack auf dem Rücken, der geöffnete).
-    undefined SendInventory(Player p, defined int seq, defined bool ok) {
+    public undefined SendInventory(Player p, defined int seq, defined bool ok) {
         if (p.inv == undefined) { return }
         var inv = p.inv
         var s = new Raser.Packet(Raser.Protocol.InvSet)

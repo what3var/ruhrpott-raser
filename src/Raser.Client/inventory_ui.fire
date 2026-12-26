@@ -17,10 +17,10 @@
 
 // Ein Platz auf dem Bildschirm (für das Treffen mit der Maus).
 class SlotSpot {
-    defined int container
-    defined int slot
-    defined int x
-    defined int y
+    public defined int container
+    public defined int slot
+    public defined int x
+    public defined int y
     construct(defined int container, defined int slot, defined int x, defined int y) {
         this.container = container
         this.slot = slot
@@ -30,34 +30,34 @@ class SlotSpot {
 }
 
 class InventoryScreen {
-    static readonly defined int Size = 36           // ein Platz: 32 Pixel Symbol und Rahmen
+    public static readonly defined int Size = 36           // ein Platz: 32 Pixel Symbol und Rahmen
 
-    Raser.Inventory inv
-    Raser.Body body                 // für die Anzeige von Puste, Hunger, Durst (undefined: keine)
-    ItemIcons icons
-    defined bool open
-    defined bool phoneOpen
-    defined int mouseX
-    defined int mouseY
-    defined bool shift
-    List<SlotSpot> spots
-    defined int panelX
-    defined int panelY
-    defined int panelW
-    defined int panelH
-    string note                    // eine kurze Meldung (unten), bis noteUntil (Ticks)
-    defined int noteUntil
-    List<Raser.InvOp> done         // die ausgeführten Operationen (später an den Server)
-    defined int selected           // der ausgewählte Platz der Leiste (0 Tasche, 1 Handy, 2-5 Hände, 6-10 Hosentaschen)
-    defined int previous           // der davor (Q)
-    defined int selectedAt         // Ticks: seit da ist er gewählt (der Name steht 2,5 s über der Leiste)
-    SolidBrush paint
-    SolidBrush ink
-    Pen pen
-    Font font
-    Font boldFont
-    defined int clockMinutes        // für das Handy
-    defined bool pointer            // den Mauszeiger selbst zeichnen (ohne Fenster, für Bilder)
+    public Raser.Inventory inv
+    public Raser.Body body                 // für die Anzeige von Puste, Hunger, Durst (undefined: keine)
+    public ItemIcons icons
+    public defined bool open
+    public defined bool phoneOpen
+    public defined int mouseX
+    public defined int mouseY
+    public defined bool shift
+    public List<SlotSpot> spots
+    public defined int panelX
+    public defined int panelY
+    public defined int panelW
+    public defined int panelH
+    public string note                    // eine kurze Meldung (unten), bis noteUntil (Ticks)
+    public defined int noteUntil
+    public List<Raser.InvOp> done         // die ausgeführten Operationen (später an den Server)
+    public defined int selected           // der ausgewählte Platz der Leiste (0 Tasche, 1 Handy, 2-5 Hände, 6-10 Hosentaschen)
+    public defined int previous           // der davor (Q)
+    public defined int selectedAt         // Ticks: seit da ist er gewählt (der Name steht 2,5 s über der Leiste)
+    public SolidBrush paint
+    public SolidBrush ink
+    public Pen pen
+    public Font font
+    public Font boldFont
+    public defined int clockMinutes        // für das Handy
+    public defined bool pointer            // den Mauszeiger selbst zeichnen (ohne Fenster, für Bilder)
 
     construct(Raser.Inventory inv) {
         this.inv = inv
@@ -84,13 +84,13 @@ class InventoryScreen {
         this.pointer = false
     }
 
-    undefined Show() {
+    public undefined Show() {
         this.open = true
         this.phoneOpen = false
     }
 
     // Schließt; was die Maus hält, kommt zurück ins Inventar (der Rest auf den Boden). Ein geöffneter Rucksack am Boden geht zu.
-    undefined Hide() {
+    public undefined Hide() {
         this.open = false
         var hand = this.inv.Cursor()
         if (!hand.Empty(0)) {
@@ -103,13 +103,13 @@ class InventoryScreen {
         this.inv.CloseOpened()
     }
 
-    undefined Say(string text) {
+    public undefined Say(string text) {
         if (text == "") { return }
         this.note = text
         this.noteUntil = DateTime.UtcNow.Ticks + 30000000
     }
 
-    undefined Record(Raser.InvOp op) {
+    public undefined Record(Raser.InvOp op) {
         if (op == undefined) { return }
         this.done.Add(take op)
         while (this.done.Count > 64) { this.done.RemoveAt(0) }
@@ -117,10 +117,10 @@ class InventoryScreen {
 
     // ---- die Leiste ----
 
-    defined int SlotCount() { return 2 + this.inv.Hands().Size + this.inv.Pockets().Size }
+    public defined int SlotCount() { return 2 + this.inv.Hands().Size + this.inv.Pockets().Size }
 
     // Behälter und Platz eines Platzes der Leiste.
-    defined int ContainerAt(defined int index) {
+    public defined int ContainerAt(defined int index) {
         int h = this.inv.Hands().Size
         if (index == 0) { return this.inv.backpackSlot }
         if (index == 1) { return this.inv.phoneSlot }
@@ -128,14 +128,14 @@ class InventoryScreen {
         return this.inv.pockets
     }
 
-    defined int SlotAt(defined int index) {
+    public defined int SlotAt(defined int index) {
         int h = this.inv.Hands().Size
         if (index < 2) { return 0 }
         if (index < 2 + h) { return index - 2 }
         return index - 2 - h
     }
 
-    undefined Select(defined int index) {
+    public undefined Select(defined int index) {
         int n = this.SlotCount()
         int i = ((index % n) + n) % n
         if (i == this.selected) { return }
@@ -145,13 +145,13 @@ class InventoryScreen {
     }
 
     // Der Gegenstand auf dem ausgewählten Platz (0: keiner) - ihn hält die Figur in der Hand (die Tasche nicht: die ist auf dem Rücken).
-    defined int HeldItem() {
+    public defined int HeldItem() {
         if (this.selected == 0) { return 0 }
         return this.inv.store.Find(this.ContainerAt(this.selected)).Item(this.SlotAt(this.selected))
     }
 
     // Benutzt den ausgewählten Gegenstand.
-    undefined UseSelected() {
+    public undefined UseSelected() {
         if (this.selected == 0) {
             if (this.open) { this.Hide() } else { this.Show() }
             return
@@ -173,7 +173,7 @@ class InventoryScreen {
     }
 
     // Ein Ereignis des Fensters; true: verbraucht (das Spiel soll es nicht sehen).
-    defined bool Handle(any ev) {
+    public defined bool Handle(any ev) {
         int type = ev[0]
         if (type == EventType.KeyDown || type == EventType.KeyUp) {
             int key = ev[1]
@@ -260,7 +260,7 @@ class InventoryScreen {
     }
 
     // Ein Klick an der Lage der Maus.
-    undefined Press(defined int button) {
+    public undefined Press(defined int button) {
         var spot = this.SpotAt(this.mouseX, this.mouseY)
         if (spot != undefined) {
             var op = this.inv.Click(spot.container, spot.slot, button, this.shift)
@@ -279,7 +279,7 @@ class InventoryScreen {
     }
 
     // Warum der Stapel der Maus dort nicht hin darf.
-    string Refusal(defined int container) {
+    public string Refusal(defined int container) {
         var c = this.inv.store.Find(container)
         var t = Raser.Items.Get(this.inv.Cursor().Item(0))
         if (c == undefined || t == undefined) { return "" }
@@ -290,7 +290,7 @@ class InventoryScreen {
         return ""
     }
 
-    SlotSpot SpotAt(defined int x, defined int y) {
+    public SlotSpot SpotAt(defined int x, defined int y) {
         foreach (s in this.spots) {
             if (x >= s.x && x < s.x + InventoryScreen.Size && y >= s.y && y < s.y + InventoryScreen.Size) { return s }
         }
@@ -299,32 +299,32 @@ class InventoryScreen {
 
     // ---- Zeichnen ----
 
-    undefined Fill(Renderer r, defined int x, defined int y, defined int w, defined int h, defined int argb) {
+    public undefined Fill(Renderer r, defined int x, defined int y, defined int w, defined int h, defined int argb) {
         this.paint.Color = HudStyle.Color(argb)
         r.FillRect(x, y, w, h, this.paint)
     }
 
     // Text in der Schrift der Anzeige (size: Höhe der Buchstaben in Pixeln).
-    undefined Text(Renderer r, defined int x, defined int y, string text, defined int argb, defined int size, defined bool bold) {
+    public undefined Text(Renderer r, defined int x, defined int y, string text, defined int argb, defined int size, defined bool bold) {
         this.ink.Color = HudStyle.Color(argb)
         if (bold) { r.DrawText(x, y, text, this.ink, undefined, this.boldFont, size) } else { r.DrawText(x, y, text, this.ink, undefined, this.font, size) }
     }
 
-    defined int Width(Renderer r, string text, defined int size, defined bool bold) {
+    public defined int Width(Renderer r, string text, defined int size, defined bool bold) {
         if (bold) { return r.TextWidth(text, this.boldFont, size) }
         return r.TextWidth(text, this.font, size)
     }
 
-    defined int Height(Renderer r, defined int size) { return r.TextHeight(this.font, size) }
+    public defined int Height(Renderer r, defined int size) { return r.TextHeight(this.font, size) }
 
     // Text mit Schatten (wie die Anzahl in Minecraft).
-    undefined Shadowed(Renderer r, defined int x, defined int y, string text, defined int argb, defined int size, defined bool bold) {
+    public undefined Shadowed(Renderer r, defined int x, defined int y, string text, defined int argb, defined int size, defined bool bold) {
         this.Text(r, x + 1, y + 1, text, 0xD0202020, size, bold)
         this.Text(r, x, y, text, argb, size, bold)
     }
 
     // Ein Platz: dunkler Rand oben links, heller unten rechts, das Innere grau; hover: heller.
-    undefined Frame(Renderer r, defined int x, defined int y, defined bool hover, defined int tint) {
+    public undefined Frame(Renderer r, defined int x, defined int y, defined bool hover, defined int tint) {
         int s = InventoryScreen.Size
         this.Fill(r, x, y, s, s, 0xFF373737)
         this.Fill(r, x + 2, y + 2, s - 2, s - 2, 0xFFFFFFFF)
@@ -334,7 +334,7 @@ class InventoryScreen {
 
     // Symbol, Zustand und Anzahl eines Stapels, oben links bei (x, y) (32 x 32): ein Kanister zeigt seinen Füllstand als Balken, Kaputtes einen
     // roten Sprung.
-    undefined Stack(Renderer r, defined int x, defined int y, defined int item, defined int count, defined int data) {
+    public undefined Stack(Renderer r, defined int x, defined int y, defined int item, defined int count, defined int data) {
         if (item == 0) { return }
         var t = Raser.Items.Get(item)
         if (t == undefined) { return }
@@ -363,7 +363,7 @@ class InventoryScreen {
     }
 
     // Ein Platz eines Behälters samt Stapel; merkt sich die Lage für die Maus. ghost: das blasse Symbol im leeren Platz (0: keins).
-    undefined Slot(Renderer r, Raser.Container c, defined int slot, defined int x, defined int y, defined int ghost, defined int tint) {
+    public undefined Slot(Renderer r, Raser.Container c, defined int slot, defined int x, defined int y, defined int ghost, defined int tint) {
         bool hover = this.mouseX >= x && this.mouseX < x + InventoryScreen.Size && this.mouseY >= y && this.mouseY < y + InventoryScreen.Size
         this.Frame(r, x, y, hover && this.open, tint)
         if (c.Empty(slot) && ghost > 0) { r.BlitScaled(this.icons.Ghost(ghost), 0, 0, 16, 16, x + 2, y + 2, 32, 32, BlitMode.Blend) }
@@ -372,21 +372,21 @@ class InventoryScreen {
     }
 
     // Die Plätze eines Behälters als Raster (columns je Reihe) ab (x, y); gibt die Höhe.
-    defined int Grid(Renderer r, Raser.Container c, defined int columns, defined int x, defined int y, defined int tint) {
+    public defined int Grid(Renderer r, Raser.Container c, defined int columns, defined int x, defined int y, defined int tint) {
         int rows = (c.Size + columns - 1) / columns
         for (int i = 0; i < c.Size; i++) { this.Slot(r, c, i, x + (i % columns) * InventoryScreen.Size, y + (i / columns) * InventoryScreen.Size, 0, tint) }
         return rows * InventoryScreen.Size
     }
 
     // Die Spalten eines Rucksacks (aus seiner Art).
-    defined int ColumnsOf(defined int item) {
+    public defined int ColumnsOf(defined int item) {
         var t = Raser.Items.Get(item)
         if (t == undefined || t.columns <= 0) { return 9 }
         return t.columns
     }
 
     // Zeichnet: die Leiste (immer), offen das Fenster (mit Stapel an der Maus und Hinweis), das Handy, wenn es offen ist, und die Meldung.
-    undefined Draw(Renderer r, defined int width, defined int height) {
+    public undefined Draw(Renderer r, defined int width, defined int height) {
         this.spots.Clear()
         if (this.open) { this.DrawWindow(r, width, height) } else { this.DrawBar(r, width, height) }
         if (this.phoneOpen) { this.DrawPhone(r, width, height) }
@@ -402,7 +402,7 @@ class InventoryScreen {
 
     // Die Leiste unten in der Mitte: Tasche, Handy | Hände | Hosentaschen; der ausgewählte Platz weiß umrandet, darüber kurz sein Name. Darüber
     // links Puste, Essen, Trinken, rechts das Bargeld (und das Tempo, wenn die Last bremst).
-    undefined DrawBar(Renderer r, defined int width, defined int height) {
+    public undefined DrawBar(Renderer r, defined int width, defined int height) {
         int s = InventoryScreen.Size
         var p = this.inv.Pockets()
         var h = this.inv.Hands()
@@ -458,7 +458,7 @@ class InventoryScreen {
     }
 
     // Die Lage des Platzes i der Leiste (Lücken nach dem Handy und nach den Händen).
-    defined int BarX(defined int i, defined int x0) {
+    public defined int BarX(defined int i, defined int x0) {
         int s = InventoryScreen.Size
         int x = x0 + i * s
         if (i >= 2) { x = x + 10 }
@@ -467,7 +467,7 @@ class InventoryScreen {
     }
 
     // Ein schmaler Balken mit Namen (value 0 bis 1).
-    undefined Meter(Renderer r, defined int x, defined int y, string label, defined float value, defined int argb) {
+    public undefined Meter(Renderer r, defined int x, defined int y, string label, defined float value, defined int argb) {
         this.Shadowed(r, x, y - 8, label, 0xFFE8E8E8, 13, false)
         int bx = x + 40
         this.Fill(r, bx, y - 3, 44, 6, 0xA0000000)
@@ -476,7 +476,7 @@ class InventoryScreen {
         this.Fill(r, bx + 1, y - 2, Math.Round(42.0 * Math.Clamp(value, 0.0, 1.0))!int, 4, color)
     }
 
-    undefined DrawWindow(Renderer r, defined int width, defined int height) {
+    public undefined DrawWindow(Renderer r, defined int width, defined int height) {
         int s = InventoryScreen.Size
         int line = this.Height(r, 17) + 6
         int pad = 12
@@ -584,7 +584,7 @@ class InventoryScreen {
     }
 
     // Name, Anzahl, Zustand, Gewicht und Größe eines Stapels neben der Maus.
-    undefined Tooltip(Renderer r, defined int item, defined int count, defined int data, defined int width) {
+    public undefined Tooltip(Renderer r, defined int item, defined int count, defined int data, defined int width) {
         var t = Raser.Items.Get(item)
         if (t == undefined) { return }
         string sizes[] = ["", "klein", "mittel", "sperrig"]
@@ -609,7 +609,7 @@ class InventoryScreen {
     }
 
     // Ein Hinweis im Stil von Minecraft (dunkel violett gerahmt) rechts oben an der Maus; die erste Zeile weiß, die anderen grau.
-    undefined Tip(Renderer r, string lines[], defined int width) {
+    public undefined Tip(Renderer r, string lines[], defined int width) {
         int line = this.Height(r, 16) + 3
         int w = 0
         foreach (l in lines) { w = Math.Max(w, this.Width(r, l, 16, false)) }
@@ -632,7 +632,7 @@ class InventoryScreen {
     }
 
     // Das Handy (Platzhalter): ein Gerät rechts mit Uhr und "kein Netz"; ist das Display kaputt, ist es gesprungen.
-    undefined DrawPhone(Renderer r, defined int width, defined int height) {
+    public undefined DrawPhone(Renderer r, defined int width, defined int height) {
         int w = 190
         int h = 340
         int x = width - w - 40

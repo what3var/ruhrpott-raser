@@ -6,8 +6,8 @@
 namespace Launcher {
     // Die Argumente: "--name wert" und "--schalter" (ohne Wert: "true").
     class Args {
-        List<string> positional
-        Dictionary<string, string> options
+        public List<string> positional
+        public Dictionary<string, string> options
 
         construct(string items[]) {
             this.positional = new List<string>()
@@ -31,19 +31,19 @@ namespace Launcher {
             }
         }
 
-        string Get(string name, string fallback = undefined) { return this.options.Get(name, fallback) }
+        public string Get(string name, string fallback = undefined) { return this.options.Get(name, fallback) }
 
-        bool Has(string name) { return this.options.ContainsKey(name) }
+        public bool Has(string name) { return this.options.ContainsKey(name) }
     }
 
     class Check {
-        static undefined Say(string text) {
+        public static undefined Say(string text) {
             print(text)
             Console.Flush()
         }
 
         // Exit-Codes: 0 alles gut, 1 Update unvollständig oder abgelehnt, 2 Anmeldung fehlgeschlagen, 3 Server nicht erreichbar, 4 Spiel endete mit Fehler.
-        static int Run(Launcher.Args args) {
+        public static int Run(Launcher.Args args) {
             string configDir = args.Get("config", Launcher.Paths.ConfigDir())
             var settings = Launcher.Settings.Load(configDir)
             string url = Launcher.Paths.ServerUrl(args.Get("server", settings.server))
@@ -61,7 +61,7 @@ namespace Launcher {
             try {
                 Launcher.Check.Say(api.Status().Describe())
             } catch (Launcher.ApiException e) {
-                Launcher.Check.Say("FEHLER Status: " + e.message)
+                Launcher.Check.Say("FEHLER Status: " + e.Message)
                 return 3
             }
 
@@ -77,7 +77,7 @@ namespace Launcher {
                 } catch (Launcher.ApiException e) {
                     string what = "Anmeldung"
                     if (register) { what = "Registrierung" }
-                    Launcher.Check.Say("FEHLER " + what + ": " + e.message + " (HTTP " + e.status + ")")
+                    Launcher.Check.Say("FEHLER " + what + ": " + e.Message + " (HTTP " + e.status + ")")
                     return 2
                 }
                 string role = ""
@@ -97,14 +97,14 @@ namespace Launcher {
                 Launcher.Check.Say("News: " + news.Count)
                 foreach (n in news) { Launcher.Check.Say("  " + n.date + "  " + n.title + " - " + n.text) }
             } catch (Launcher.ApiException e) {
-                Launcher.Check.Say("FEHLER News: " + e.message)
+                Launcher.Check.Say("FEHLER News: " + e.Message)
             }
 
             Launcher.Release release = undefined
             try {
                 release = api.Version()
             } catch (Launcher.ApiException e) {
-                Launcher.Check.Say("FEHLER Version: " + e.message)
+                Launcher.Check.Say("FEHLER Version: " + e.Message)
                 return 1
             }
             Launcher.Check.Say("Version " + release.version + " (" + release.files.Count + " Dateien, " + Launcher.Plan.Size(release.TotalBytes()) + ")")
@@ -123,7 +123,7 @@ namespace Launcher {
             return 0
         }
 
-        static int Update(string url, string install, Launcher.Release release, bool planOnly) {
+        public static int Update(string url, string install, Launcher.Release release, bool planOnly) {
             if (!IO.Directory.Exists(install)) { IO.Directory.CreateDirectory(install) }
             var state = Launcher.LocalState.Load(install)
             var plan = Launcher.Plan.Make(release, install, state)
@@ -148,7 +148,7 @@ namespace Launcher {
             return 0
         }
 
-        static int Play(string url, Launcher.Session session, string install, string own) {
+        public static int Play(string url, Launcher.Session session, string install, string own) {
             string program = Launcher.Game.Find(install, own)
             if (program == undefined) {
                 Launcher.Check.Say("FEHLER: kein Spiel in der Installation gefunden")
@@ -166,13 +166,13 @@ namespace Launcher {
                 if (code != 0) { return 4 }
                 return 0
             } catch (ProcessException e) {
-                Launcher.Check.Say("FEHLER: Spiel startet nicht: " + e.message)
+                Launcher.Check.Say("FEHLER: Spiel startet nicht: " + e.Message)
                 return 4
             }
         }
 
         // Die Argumente für das Log, der Token nur angedeutet.
-        static string Masked(string args[]) {
+        public static string Masked(string args[]) {
             string s = ""
             for (int i = 0; i < args.length; i++) {
                 string a = args[i]

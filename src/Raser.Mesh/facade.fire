@@ -20,13 +20,13 @@
 
 namespace Raser {
     class Atlas {
-        static readonly defined int Size = 2048
+        public static readonly defined int Size = 2048
 
         // je Farbe: x, y des Inneren der Materialkachel, Texel je Voxel (0: keine Kachel), Nummer der Fassadenkachel; dann die Zeile der Palette
         // und die erste Zeile der Fassadenkacheln, die Zahl ihrer Reihen je Satz
-        static int slots[] = Raser.Atlas.Layout()
+        public static int slots[] = Raser.Atlas.Layout()
 
-        static int[] Layout() {
+        public static int[] Layout() {
             int t[1027]
             int fine = 0
             int coarse = 0
@@ -62,14 +62,14 @@ namespace Raser {
         }
 
         // Farben mit Kachel: die benannten (1 .. 31), ihre Dreckstufen und die Fassaden-Bänke.
-        static defined bool HasTile(defined int c) {
+        public static defined bool HasTile(defined int c) {
             if (c <= 0 || c >= 256) { return false }
             if (c < 128) { return c % 32 != 0 }
             return Raser.Palette.IsFacade(c)
         }
 
         // Fassaden und Dächer: zwei Texel je Voxel.
-        static defined bool IsFine(defined int c) {
+        public static defined bool IsFine(defined int c) {
             if (Raser.Palette.IsFacade(c)) { return true }
             if (c <= 0 || c >= 128) { return false }
             int b = c % 32
@@ -77,46 +77,46 @@ namespace Raser {
         }
 
         // Dachziegel und Schiefer: Reihen quer zum Gefälle (Raser.Atlas.QuadUV dreht die Kachel danach).
-        static defined bool IsRoof(defined int c) {
+        public static defined bool IsRoof(defined int c) {
             int b = Raser.Palette.BaseOf(c & 255)
             return b == Raser.Palette.RoofTiles || b == Raser.Palette.RoofDark || b == Raser.Palette.RoofOrange || b == Raser.Palette.RoofAnthracite || b == Raser.Palette.RoofBrown || b == Raser.Palette.RoofSlate
         }
 
         // Die linke obere Ecke des Inneren der Materialkachel der Farbe c (Texel) und ihre Texel je Voxel.
-        static defined int TileX(defined int c) { return Raser.Atlas.slots[(c & 255) * 4] }
-        static defined int TileY(defined int c) { return Raser.Atlas.slots[(c & 255) * 4 + 1] }
-        static defined int TileScale(defined int c) { return Raser.Atlas.slots[(c & 255) * 4 + 2] }
+        public static defined int TileX(defined int c) { return Raser.Atlas.slots[(c & 255) * 4] }
+        public static defined int TileY(defined int c) { return Raser.Atlas.slots[(c & 255) * 4 + 1] }
+        public static defined int TileScale(defined int c) { return Raser.Atlas.slots[(c & 255) * 4 + 2] }
 
         // Die Fassadenkachel der Farbe c (Inneres, Texel).
-        static defined int FacadeX(defined int c) { return (Raser.Atlas.slots[(c & 255) * 4 + 3] % 157) * 13 + 2 }
+        public static defined int FacadeX(defined int c) { return (Raser.Atlas.slots[(c & 255) * 4 + 3] % 157) * 13 + 2 }
         // lit: der zweite Satz (am Tag gleich, in der Emissions-Textur leuchtet das Fenster - Raser.Atlas.Emission)
-        static defined int FacadeY(defined int c, defined bool lit = false) {
+        public static defined int FacadeY(defined int c, defined bool lit = false) {
             int y = Raser.Atlas.slots[1025] + (Raser.Atlas.slots[(c & 255) * 4 + 3] / 157) * 18 + 2
             if (lit) { y = y + Raser.Atlas.slots[1026] * 18 }
             return y
         }
 
         // Palette: die Mitte des Felds der Farbe c.
-        static defined int PaletteY() { return Raser.Atlas.slots[1024] }
-        static defined float PaletteU(defined int c) { return ((c & 255) * 4 + 2) / 2048.0 }
-        static defined float PaletteV() { return (Raser.Atlas.slots[1024] + 1.5) / 2048.0 }
+        public static defined int PaletteY() { return Raser.Atlas.slots[1024] }
+        public static defined float PaletteU(defined int c) { return ((c & 255) * 4 + 2) / 2048.0 }
+        public static defined float PaletteV() { return (Raser.Atlas.slots[1024] + 1.5) / 2048.0 }
 
         // Materialkachel: (a, b) in Voxeln im Chunk (0 .. 64), b nach oben.
-        static defined float TileU(defined int c, defined float a) { return (Raser.Atlas.TileX(c) + a * Raser.Atlas.TileScale(c)) / 2048.0 }
-        static defined float TileV(defined int c, defined float b) { return (Raser.Atlas.TileY(c) + (64.0 - b) * Raser.Atlas.TileScale(c)) / 2048.0 }
+        public static defined float TileU(defined int c, defined float a) { return (Raser.Atlas.TileX(c) + a * Raser.Atlas.TileScale(c)) / 2048.0 }
+        public static defined float TileV(defined int c, defined float b) { return (Raser.Atlas.TileY(c) + (64.0 - b) * Raser.Atlas.TileScale(c)) / 2048.0 }
 
         // Fassade: a entlang der Wand (Voxel, 0 .. 9 im Raster), s in der Höhe (Voxel, 0 .. 14 im Geschoss, von unten).
-        static defined float FacadeU(defined int c, defined float a) { return (Raser.Atlas.FacadeX(c) + a) / 2048.0 }
-        static defined float FacadeV(defined int c, defined float s, defined bool lit = false) { return (Raser.Atlas.FacadeY(c, lit) + 14.0 - s) / 2048.0 }
+        public static defined float FacadeU(defined int c, defined float a) { return (Raser.Atlas.FacadeX(c) + a) / 2048.0 }
+        public static defined float FacadeV(defined int c, defined float s, defined bool lit = false) { return (Raser.Atlas.FacadeY(c, lit) + 14.0 - s) / 2048.0 }
 
         // Ist (i entlang, j in der Höhe, im Fensterraster) ein Fenster?
-        static defined bool IsWindow(defined int i, defined int j) { return i >= 3 && i <= 6 && j >= 5 && j <= 11 }
+        public static defined bool IsWindow(defined int i, defined int j) { return i >= 3 && i <= 6 && j >= 5 && j <= 11 }
 
         // Die Texturkoordinaten eines Vierecks (12 Koordinaten ab at in p: Meter, x Ost, y Nord, z oben, an Chunk-Grenzen ausgerichtet) nach uv
         // ab t (8 Werte): in der Materialkachel seiner Farbe, über die Ebene seiner größten Normalen-Richtung (x: y und z, y: x und z, z: x und y);
         // passt es nicht in einen Chunk oder hat die Farbe keine Kachel, aus der Palette. Dachziegel auf flacheren Dächern (Ebene x, y): die Reihen
         // laufen quer zum Gefälle, die Kachel steht mit ihrer Unterkante zur Traufe (gedreht oder gespiegelt nach der Richtung der Fläche).
-        static undefined QuadUV(float p[], defined int at, defined int color, float uv[], defined int t) {
+        public static undefined QuadUV(defined float p[], defined int at, defined int color, defined float uv[], defined int t) {
             defined int c = color & 255
             bool plain = !Raser.Atlas.HasTile(c)
             float ex = p[at + 3] - p[at]
@@ -194,13 +194,13 @@ namespace Raser {
         // --- die Muster ---
 
         // Ein Wert in [0, 1) aus zwei Zahlen und einem Salz.
-        static defined float Hash(defined int x, defined int y, defined int salt) {
+        public static defined float Hash(defined int x, defined int y, defined int salt) {
             int h = Raser.Fnv.Mix(Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.AddInt(Raser.Fnv.Start(), x), y), salt))
             return ((h >> 20) & 65535) / 65536.0
         }
 
         // Weiches Rauschen mit der Periode period (64: grobe Kachel, 128: feine; Gitter alle `cell` Texel, bilinear), in [-1, 1].
-        static defined float Smooth(defined int x, defined int y, defined int cell, defined int salt, defined int period = 64) {
+        public static defined float Smooth(defined int x, defined int y, defined int cell, defined int salt, defined int period = 64) {
             int n = period / cell
             int gx = x / cell
             int gy = y / cell
@@ -217,7 +217,7 @@ namespace Raser {
 
         // Die Helligkeit (Faktor um 1) des Texels (x, y) der Kachel der Farbe c - x entlang, y nach oben (an Wänden) bzw. Nord (am Boden). Grobe
         // Kacheln: ein Texel je Voxel (0 .. 63), feine: zwei (0 .. 127, Raser.Atlas.Fine).
-        static defined float Shade(defined int c, defined int x, defined int y) {
+        public static defined float Shade(defined int c, defined int x, defined int y) {
             if (Raser.Atlas.IsFine(c)) { return Raser.Atlas.FineShade(c, x, y) }
             float f = Raser.Atlas.Clean(Raser.Palette.BaseOf(c), c, x, y)
             int dirt = Raser.Palette.DirtOf(c)
@@ -231,7 +231,7 @@ namespace Raser {
         }
 
         // Das Muster einer sauberen Farbe b (Salz s: der ganze Index, so hat jede Dreckstufe ihr eigenes Muster).
-        static defined float Clean(defined int c, defined int s, defined int x, defined int y) {
+        public static defined float Clean(defined int c, defined int s, defined int x, defined int y) {
             float grain = Raser.Atlas.Hash(x, y, s) * 2.0 - 1.0          // je Voxel
             float blot = Raser.Atlas.Smooth(x, y, 16, s + 100)            // große Flecken
             float mid = Raser.Atlas.Smooth(x, y, 4, s + 200)              // kleine Flecken
@@ -301,7 +301,7 @@ namespace Raser {
         // --- feine Kacheln (Fassaden und Dächer): 128 x 128 Texel je Chunk, ein Texel 10 cm ---
 
         // Dreck wie in den groben Kacheln, im feinen Raster: Flecken und Laufspuren (Spalten von 20 cm).
-        static defined float FineShade(defined int c, defined int x, defined int y) {
+        public static defined float FineShade(defined int c, defined int x, defined int y) {
             float f = Raser.Atlas.Fine(Raser.Palette.BaseOf(c), c, x, y)
             int dirt = Raser.Palette.DirtOf(c)
             if (dirt == 0) { return f }
@@ -313,7 +313,7 @@ namespace Raser {
         }
 
         // Ein Stein im Verband: Reihen von 1 Texel, Steine len Texel lang, um shift versetzt - Ton je Stein, Stoßfuge dunkler.
-        static defined float Course(defined int x, defined int y, defined int len, defined int shift, defined float vary, defined int s) {
+        public static defined float Course(defined int x, defined int y, defined int len, defined int shift, defined float vary, defined int s) {
             int along = x + shift
             int stone = along / len
             float f = 1.0 + (Raser.Atlas.Hash(stone, y, s + 300) * 2.0 - 1.0) * vary
@@ -322,7 +322,7 @@ namespace Raser {
         }
 
         // Das Muster einer sauberen Fassaden- oder Dachfarbe b (Salz s: der ganze Index).
-        static defined float Fine(defined int b, defined int s, defined int x, defined int y) {
+        public static defined float Fine(defined int b, defined int s, defined int x, defined int y) {
             float grain = Raser.Atlas.Hash(x, y, s) * 2.0 - 1.0
             float blot = Raser.Atlas.Smooth(x, y, 32, s + 100, 128)
             float mid = Raser.Atlas.Smooth(x, y, 8, s + 200, 128)
@@ -428,7 +428,7 @@ namespace Raser {
         }
 
         // Das Relief (0 .. 255, 128 eben) einer feinen Farbe b.
-        static defined int FineHeight(defined int b, defined int x, defined int y) {
+        public static defined int FineHeight(defined int b, defined int x, defined int y) {
             if (b == 13 || b == 17 || b == 18 || b == Raser.Palette.BrickYellow || b == Raser.Palette.BrickBrown || b == Raser.Palette.Clinker) {
                 // Stoßfugen tief, die Schichten im Wechsel hoch und etwas tiefer: im Streiflicht die Lagerfugen
                 if ((x + (y % 2) * 2) % 4 == 3) { return 100 }
@@ -494,7 +494,7 @@ namespace Raser {
             return 128
         }
 
-        static defined int Scaled(defined int rgb, defined float f) {
+        public static defined int Scaled(defined int rgb, defined float f) {
             int r = Math.Clamp(Math.Round(((rgb >> 16) & 255) * f)!int, 0, 255)
             int g = Math.Clamp(Math.Round(((rgb >> 8) & 255) * f)!int, 0, 255)
             int b = Math.Clamp(Math.Round((rgb & 255) * f)!int, 0, 255)
@@ -504,7 +504,7 @@ namespace Raser {
         // Die Textur als RGBA-Bytes (Zeile 0 oben).
         // night: die Nacht-Fassung für Glas und Wasser (unbeleuchtet gezeichnet): Glas dunkel, Fenster mit Licht (GlassLit) und Laternen warm.
         // Nass: die Farbe dunkler je nach Material (Glas, Wasser und Lichter bleiben).
-        static defined int Wet(defined int rgb, defined int c, defined bool wet) {
+        public static defined int Wet(defined int rgb, defined int c, defined bool wet) {
             if (!wet) { return rgb }
             int b = Raser.Palette.BaseOf(c)
             float f = 0.85
@@ -515,7 +515,7 @@ namespace Raser {
         }
 
         // Die Farbe eines Palettenindex, nachts für das, was unbeleuchtet gezeichnet wird (Glas, Wasser, Laternen).
-        static defined int NightRgb(defined int c, defined bool night) {
+        public static defined int NightRgb(defined int c, defined bool night) {
             if (!night) { return Raser.Palette.Rgb(c) }
             if (c == Raser.Palette.GlassLit) { return 0xFFC478 }
             if (c == Raser.Palette.Lamp) { return 0xFFE8B8 }
@@ -528,9 +528,9 @@ namespace Raser {
 
         // Die Helligkeiten aller Materialkacheln (je Farbe ihre Texel, 64 x 64 oder 128 x 128, Zeile 0 unten), einmal gerechnet - Tag, Nacht und
         // Nässe nehmen dasselbe Muster (erst beim ersten Bild gerechnet: Werkzeug und Worker brauchen nur die Koordinaten).
-        static List<float[]> shades
+        public static List<float[]> shades
 
-        static List<float[]> AllShades() {
+        public static List<float[]> AllShades() {
             var all = new List<float[]>()
             for (int c = 0; c < 256; c++) {
                 if (!Raser.Atlas.HasTile(c)) {
@@ -549,7 +549,7 @@ namespace Raser {
 
         // wet: nass - Beläge deutlich dunkler (Asphalt, Pflaster, Beton, Kies, Erde), Rasen etwas, Wände und Dächer ein wenig.
         // puddles: dazu Pfützen in den Belägen (Raser.Atlas.Puddle).
-        static byte[] Rgba(defined bool night = false, defined bool wet = false, defined bool puddles = false) {
+        public static byte[] Rgba(defined bool night = false, defined bool wet = false, defined bool puddles = false) {
             if (Raser.Atlas.shades == undefined) { Raser.Atlas.shades = Raser.Atlas.AllShades() }
             byte data[] = new byte[2048 * 2048 * 4]
             // Materialkacheln (mit Rand: zwei Texel setzen das Muster fort)
@@ -619,7 +619,7 @@ namespace Raser {
         // steigt zur unteren Kante an, dazwischen Fugen), Mauerziegel mit Stoß- und Lagerfugen, Schiefer, Quader, Blechrippen, Pflaster und
         // Gehwegsteine mit Fugen, Betonplatten - im Licht wirkt es plastisch, ohne ein Dreieck mehr.
         // puddles: in den Pfützen ist die Fläche glatt und liegt tiefer.
-        static byte[] Relief(defined bool puddles = false) {
+        public static byte[] Relief(defined bool puddles = false) {
             byte data[] = new byte[2048 * 2048]
             for (int k = 0; k < 2048 * 2048; k++) { data[k] = 128 }
             for (int c = 1; c < 256; c++) {
@@ -636,7 +636,7 @@ namespace Raser {
                         int h = 128
                         if (k == 2) { h = Raser.Atlas.FineHeight(b, vx, vy) } else { h = Raser.Atlas.Height(b, vx, vy) }
                         if (puddles && k == 1 && Raser.Atlas.Puddle(c, vx, vy)) { h = 84 }
-                        data[(y0 + ty) * 2048 + x0 + tx] = h
+                        data[(y0 + ty) * 2048 + x0 + tx] = h$byte
                     }
                 }
             }
@@ -645,14 +645,14 @@ namespace Raser {
 
         // Liegt im Muster der Farbe c an (x, y) eine Pfütze? Nur auf Belägen (Asphalt, Pflaster, Gehweg, Beton): unregelmäßige Flecken aus weichem
         // Rauschen, etwa ein Achtel der Fläche; je Farbe (und Dreckstufe) anders gelegen.
-        static defined bool Puddle(defined int c, defined int x, defined int y) {
+        public static defined bool Puddle(defined int c, defined int x, defined int y) {
             int b = Raser.Palette.BaseOf(c)
             if (!(b == Raser.Palette.Asphalt || b == Raser.Palette.Paving || b == Raser.Palette.Sidewalk || b == Raser.Palette.Concrete)) { return false }
             return Raser.Atlas.Smooth(x, y, 16, c + 2000) + 0.35 * Raser.Atlas.Smooth(x, y, 4, c + 2100) > 0.38
         }
 
         // Die Höhe (0 .. 255, 128: eben) im Muster der Farbe b.
-        static defined int Height(defined int b, defined int x, defined int y) {
+        public static defined int Height(defined int b, defined int x, defined int y) {
             if (b == 15 || b == 22) {
                 int rowNo = y / 2
                 int along = x + rowNo % 2
@@ -683,7 +683,7 @@ namespace Raser {
 
         // Die Emissions-Textur für die Nacht (scene3d Object.EmissiveTexture): schwarz (nichts), nur was selbst leuchtet - Fenster mit Licht dahinter
         // (Palette.GlassLit), Laternen und die Fenster im zweiten Satz der Fassaden-Kacheln (die ferne Stufe wählt ihn je Fenster aus).
-        static byte[] Emission() {
+        public static byte[] Emission() {
             byte data[] = new byte[2048 * 2048 * 4]
             for (int k = 0; k < 2048 * 2048; k++) { data[k * 4 + 3] = 255 }
             int py = Raser.Atlas.PaletteY()
@@ -709,7 +709,7 @@ namespace Raser {
             return data
         }
 
-        static undefined Put(byte data[], defined int x, defined int y, defined int rgb) {
+        public static undefined Put(byte data[], defined int x, defined int y, defined int rgb) {
             int at = (y * 2048 + x) * 4
             data[at] = (rgb >> 16) & 255
             data[at + 1] = (rgb >> 8) & 255

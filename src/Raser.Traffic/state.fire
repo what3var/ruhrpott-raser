@@ -9,30 +9,30 @@
 
 namespace Raser {
     class NpcState {
-        defined int id
-        defined int kind              // 0 Auto, 1 Transporter, 2 Fußgänger
-        defined int color             // Auto: Lack; Fußgänger: Hemd (0xRRGGBB)
-        defined int legs              // Fußgänger: Hose
-        defined int hair
-        defined int skin
-        defined float height          // Fußgänger: Größe (m)
-        defined float east
-        defined float north
-        defined float heading         // Grad (vorwärts ist (-sin, cos), wie Raser.Vehicle)
-        defined float speed           // m/s
-        defined int state             // 0 normal, 1 steht/wartet, 2 Unfall, 3 kaputt, 4 liegt, 5 springt zur Seite
-        defined bool honk
-        defined float z               // auf einer Brücke die Höhe (m über NHN), sonst 0: auf dem Gelände
-        defined float stride          // Fußgänger: der gelaufene Weg (m; für die Schritte - der Client zählt ihn selbst weiter)
+        public defined int id
+        public defined int kind              // 0 Auto, 1 Transporter, 2 Fußgänger
+        public defined int color             // Auto: Lack; Fußgänger: Hemd (0xRRGGBB)
+        public defined int legs              // Fußgänger: Hose
+        public defined int hair
+        public defined int skin
+        public defined float height          // Fußgänger: Größe (m)
+        public defined float east
+        public defined float north
+        public defined float heading         // Grad (vorwärts ist (-sin, cos), wie Raser.Vehicle)
+        public defined float speed           // m/s
+        public defined int state             // 0 normal, 1 steht/wartet, 2 Unfall, 3 kaputt, 4 liegt, 5 springt zur Seite
+        public defined bool honk
+        public defined float z               // auf einer Brücke die Höhe (m über NHN), sonst 0: auf dem Gelände
+        public defined float stride          // Fußgänger: der gelaufene Weg (m; für die Schritte - der Client zählt ihn selbst weiter)
 
-        static readonly defined int Car = 0
-        static readonly defined int Van = 1
-        static readonly defined int Person = 2
+        public static readonly defined int Car = 0
+        public static readonly defined int Van = 1
+        public static readonly defined int Person = 2
 
-        defined bool IsPerson { get { return this.kind == 2 } }
-        string Model { get { if (this.kind == 1) { return "transporter" } return "auto" } }
+        public defined bool IsPerson { get { return this.kind == 2 } }
+        public string Model { get { if (this.kind == 1) { return "transporter" } return "auto" } }
 
-        undefined Set(NpcState o) {
+        public undefined Set(NpcState o) {
             this.id = o.id
             this.kind = o.kind
             this.color = o.color
@@ -53,16 +53,16 @@ namespace Raser {
         // Als Entität im Snapshot des Servers (Raser.Entity in Raser.Net, Protokoll v2): Art 3 NPC-Auto bzw. 4 Fußgänger; variant: Auto
         // Art + 4 x Farbe, Fußgänger Hemd + Hose x 2^24 + (Größe in cm - 100) x 2^48; bits: 1 hupt, 4 liegt, 8 steht, dazu 16 x Zustand;
         // a: Fußgänger Haare + Haut x 2^24; b: auf einer Brücke die Höhe (cm über NHN), sonst 0. (Die Zahlen der Arten wie Raser.EntityType - Raser.Traffic kennt Raser.Net nicht.)
-        defined int EntityType { get { if (this.kind == 2) { return 4 } return 3 } }
+        public defined int EntityType { get { if (this.kind == 2) { return 4 } return 3 } }
 
-        defined int Variant {
+        public defined int Variant {
             get {
                 if (this.kind == 2) { return (this.color & 16777215) + (this.legs & 16777215) * 16777216 + Math.Clamp(Math.Round(this.height * 100.0)!int - 100, 0, 255) * 281474976710656 }
                 return this.kind + (this.color & 16777215) * 4
             }
         }
 
-        defined int Bits {
+        public defined int Bits {
             get {
                 int b = this.state * 16
                 if (this.honk) { b = b + 1 }
@@ -72,11 +72,11 @@ namespace Raser {
             }
         }
 
-        defined int A { get { if (this.kind == 2) { return (this.hair & 16777215) + (this.skin & 16777215) * 16777216 } return 0 } }
-        defined int B { get { return Math.Round(this.z * 100.0)!int } }
+        public defined int A { get { if (this.kind == 2) { return (this.hair & 16777215) + (this.skin & 16777215) * 16777216 } return 0 } }
+        public defined int B { get { return Math.Round(this.z * 100.0)!int } }
 
         // Aus einer Entität (type 3 oder 4) zurück; die Lage setzt der Aufrufer (interpoliert).
-        undefined FromEntity(defined int id, defined int type, defined int variant, defined int bits, defined int a, defined int b) {
+        public undefined FromEntity(defined int id, defined int type, defined int variant, defined int bits, defined int a, defined int b) {
             this.id = id
             this.state = (bits / 16) % 16
             this.honk = (bits & 1) != 0
@@ -94,7 +94,7 @@ namespace Raser {
             this.z = b / 100.0
         }
 
-        undefined Encode(ByteWriter w) {
+        public undefined Encode(ByteWriter w) {
             w.Varint(this.id)
             w.Byte(this.kind + this.state * 4 + (this.honk ? 128 : 0))
             w.SignedVarint(Math.Round(this.east * 100.0)!int)
@@ -113,7 +113,7 @@ namespace Raser {
             }
         }
 
-        static NpcState Decode(ByteReader r) {
+        public static NpcState Decode(ByteReader r) {
             var s = new Raser.NpcState()
             s.id = r.Varint()
             int b = r.Byte()
@@ -141,15 +141,15 @@ namespace Raser {
     // neuesten: dann liegen meist zwei Snapshots darum). Wer im neueren fehlt, ist weg; wer neu kommt, erscheint dort. Den Schritt der
     // Fußgänger zählt der Client aus der Bewegung selbst weiter.
     class NpcBuffer {
-        List<NpcState> older
-        List<NpcState> newer
-        defined float olderTime
-        defined float newerTime
-        Dictionary<int, int> olderIndex
-        Dictionary<int, float> strides
-        Dictionary<int, float> lastE
-        Dictionary<int, float> lastN
-        List<NpcState> pool
+        public List<NpcState> older
+        public List<NpcState> newer
+        public defined float olderTime
+        public defined float newerTime
+        public Dictionary<int, int> olderIndex
+        public Dictionary<int, float> strides
+        public Dictionary<int, float> lastE
+        public Dictionary<int, float> lastN
+        public List<NpcState> pool
 
         construct() {
             this.older = new List<NpcState>(Owns.Values)
@@ -162,7 +162,7 @@ namespace Raser {
         }
 
         // Ein Snapshot (Serverzeit in s): der bisher neuere wird der ältere.
-        undefined Push(defined float time, List<NpcState> states) {
+        public undefined Push(defined float time, List<NpcState> states) {
             var swap = this.older
             this.older = this.newer
             this.newer = swap
@@ -178,7 +178,7 @@ namespace Raser {
         }
 
         // Die NPCs zur Zeit time nach out (die Objekte gehören dem Puffer und gelten bis zum nächsten Sample).
-        undefined Sample(defined float time, List<NpcState> out) {
+        public undefined Sample(defined float time, List<NpcState> out) {
             out.Clear()
             float span = this.newerTime - this.olderTime
             float f = 1.0

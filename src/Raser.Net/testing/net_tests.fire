@@ -3,7 +3,7 @@
 #import "hash"
 
 class WireTests {
-    static Raser.Packet Round(Raser.Packet p) {
+    public static Raser.Packet Round(Raser.Packet p) {
         byte frame[] = Raser.Wire.Frame(p)
         var frames = new Raser.FrameReader(Raser.Protocol.MaxServerFrame)
         frames.Feed(frame, 0, frame.length)
@@ -14,7 +14,7 @@ class WireTests {
     }
 
     [Test "Hello hin und zurück, mit Umlauten"]
-    undefined Hello() {
+    public undefined Hello() {
         var back = WireTests.Round(Raser.Packet.Hello("abc123", "Jürgen", "0.1.3"))
         Testing.Assert.AreEqual(Raser.Protocol.Hello, back.type)
         Testing.Assert.AreEqual(Raser.Protocol.Version, back.version)
@@ -24,7 +24,7 @@ class WireTests {
     }
 
     [Test "State: Lage in cm, Richtung in 1/100 Grad, Kachel"]
-    undefined State() {
+    public undefined State() {
         var p = Raser.Packet.Moved(7, 377123.456, 5706999.004, -90.0, -3.21, 3)
         var back = WireTests.Round(p)
         Testing.Assert.AreEqual(7, back.seq)
@@ -38,7 +38,7 @@ class WireTests {
     }
 
     [Test "Snapshot mit zwei Entitäten, Weather, Said, Welcome, Teleport"]
-    undefined Server() {
+    public undefined Server() {
         var s = new Raser.Packet(Raser.Protocol.Snapshot)
         s.time = 1795000000123
         s.tick = 4711
@@ -116,7 +116,7 @@ class WireTests {
     }
 
     [Test "Rahmen: in Stücken, mehrere auf einmal, zu lang"]
-    undefined Frames() {
+    public undefined Frames() {
         byte one[] = Raser.Wire.Frame(Raser.Packet.Line(Raser.Protocol.Chat, "eins"))
         byte two[] = Raser.Wire.Frame(Raser.Packet.Line(Raser.Protocol.Chat, "zwei"))
         var frames = new Raser.FrameReader(Raser.Protocol.MaxClientFrame)
@@ -140,7 +140,7 @@ class WireTests {
     }
 
     [Test "Unsinn wird abgelehnt"]
-    undefined Garbage() {
+    public undefined Garbage() {
         // unbekannte Art
         byte unknown[] = [99, 1, 2]
         Testing.Assert.Throws(() => Raser.Wire.Decode(taking unknown))
@@ -168,7 +168,7 @@ class WireTests {
 
 class CommandTests {
     [Test "Befehle lesen: Name, Argument, Groß- und Kleinschreibung"]
-    undefined Parse() {
+    public undefined Parse() {
         var c = Raser.Commands.Parse("  /KICK   Bob  ", true)
         Testing.Assert.IsTrue(c.Ok, c.error)
         Testing.Assert.AreEqual("kick", c.name)
@@ -184,7 +184,7 @@ class CommandTests {
     }
 
     [Test "Rechte: Spieler dürfen /help und /players, Admins alles"]
-    undefined Rights() {
+    public undefined Rights() {
         foreach (line in ["/help", "/players"]) {
             Testing.Assert.IsTrue(Raser.Commands.Parse(line, false).Ok, line)
             Testing.Assert.IsTrue(Raser.Commands.Parse(line, true).Ok, line)
@@ -200,7 +200,7 @@ class CommandTests {
     }
 
     [Test "Falsche Befehle und Argumente"]
-    undefined Wrong() {
+    public undefined Wrong() {
         Testing.Assert.Contains("Unbekannter Befehl", Raser.Commands.Parse("/fly", true).error)
         Testing.Assert.Contains("Unbekannter Befehl", Raser.Commands.Parse("/fly", false).error)
         Testing.Assert.IsFalse(Raser.Commands.Parse("hallo", true).Ok)
@@ -216,7 +216,7 @@ class CommandTests {
     }
 
     [Test "Namen und Texte"]
-    undefined Names() {
+    public undefined Names() {
         Testing.Assert.IsTrue(Raser.Commands.ValidName("Kumpel_42"))
         Testing.Assert.IsTrue(Raser.Commands.ValidName("a-b"))
         Testing.Assert.IsFalse(Raser.Commands.ValidName("ab"))
@@ -231,14 +231,14 @@ class CommandTests {
 
 class PasswordTests {
     [Test "PBKDF2-HMAC-SHA-256 nach RFC 7914 (Abschnitt 11)"]
-    undefined Vector() {
+    public undefined Vector() {
         byte salt[] = Hash.Hex.Decode("73616c74")    // "salt"
         string one = Hash.Hex.Encode(Raser.Passwords.Pbkdf2("passwd", salt, 1, 64))
         Testing.Assert.AreEqual("55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783", one)
     }
 
     [Test "Prüfen mit Salz und Runden"]
-    undefined Verify() {
+    public undefined Verify() {
         string salt = "00112233445566778899aabbccddeeff"
         string h = Raser.Passwords.Derive("geheim123", salt, 100)
         Testing.Assert.AreEqual(64, h.Length)

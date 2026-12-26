@@ -12,38 +12,38 @@
 
 namespace Raser {
     class Tunnels {
-        static readonly defined float Roof = 0.5          // die Decke (m)
-        static readonly defined float Wall = 0.4          // die Wände (m)
-        static readonly defined float Open = 10000.0      // Raser.Road.profile: hier keine Rampe (auf dem Gelände)
-        static readonly defined float LampStep = 8.0      // Lampen an der Decke (m)
-        static readonly defined float GarageClearance = 2.5
+        public static readonly defined float Roof = 0.5          // die Decke (m)
+        public static readonly defined float Wall = 0.4          // die Wände (m)
+        public static readonly defined float Open = 10000.0      // Raser.Road.profile: hier keine Rampe (auf dem Gelände)
+        public static readonly defined float LampStep = 8.0      // Lampen an der Decke (m)
+        public static readonly defined float GarageClearance = 2.5
 
         // Ist die Straße ein Tunnel mit Höhen aus dem Import?
-        static defined bool IsTunnel(Road r) {
+        public static defined bool IsTunnel(Road r) {
             if (r.kind == undefined || r.layer >= 0 || r.points == undefined || r.points.length < 4) { return false }
             return r.kind.StartsWith("highway=") && r.profile != undefined && r.profile.length >= 2
         }
 
         // Hat die Straße (auf dem Gelände) eine Rampe zu einem Tunnel?
-        static defined bool HasRamp(Road r) { return r.layer >= 0 && r.profile != undefined && r.top != undefined && r.profile.length >= 2 }
+        public static defined bool HasRamp(Road r) { return r.layer >= 0 && r.profile != undefined && r.top != undefined && r.profile.length >= 2 }
 
-        static defined bool IsFoot(string kind) { return kind == "highway=footway" || kind == "highway=path" || kind == "highway=pedestrian" || kind == "highway=cycleway" || kind == "highway=bridleway" || kind == "highway=steps" }
+        public static defined bool IsFoot(string kind) { return kind == "highway=footway" || kind == "highway=path" || kind == "highway=pedestrian" || kind == "highway=cycleway" || kind == "highway=bridleway" || kind == "highway=steps" }
 
         // Die lichte Höhe nach Art (in einer Tiefgarage GarageClearance).
-        static defined float Clearance(string kind) {
+        public static defined float Clearance(string kind) {
             if (Raser.Tunnels.IsFoot(kind)) { return 2.5 }
             if (kind == "highway=service") { return 3.5 }
             return 4.5
         }
 
         // Die halbe lichte Breite (Wand zu Wand): die Fahrbahn mit einem Notgehweg je Seite (Fußwege: etwas Luft).
-        static defined float HalfWidth(string kind, defined float width) {
+        public static defined float HalfWidth(string kind, defined float width) {
             if (Raser.Tunnels.IsFoot(kind)) { return Math.Max(width, 2.0) / 2.0 + 0.25 }
             return Math.Max(width, 3.0) / 2.0 + 1.0
         }
 
         // Die größte Steigung der Rampen (Fußweg 12 %, Treppe 60 %, Zufahrt 15 %, Straße 8 %).
-        static defined float Slope(string kind) {
+        public static defined float Slope(string kind) {
             if (kind == "highway=steps") { return 0.6 }
             if (Raser.Tunnels.IsFoot(kind)) { return 0.12 }
             if (kind == "highway=service") { return 0.15 }
@@ -51,15 +51,15 @@ namespace Raser {
         }
 
         // Ist der Tunnel an Stelle i (je Meter) überdeckt (sonst ein offener Einschnitt)?
-        static defined bool Covered(defined float z, defined float top) { return top - z >= 2.0 }
+        public static defined bool Covered(defined float z, defined float top) { return top - z >= 2.0 }
 
         // Die Decke innen: die lichte Höhe, unter einer dünnen Überdeckung tiefer (mindestens 2 m).
-        static defined float Ceiling(defined float z, defined float top, defined float clearance) {
+        public static defined float Ceiling(defined float z, defined float top, defined float clearance) {
             return Math.Max(z + 2.0, Math.Min(z + clearance, top - Raser.Tunnels.Roof))
         }
 
         // Die Decks der Tunnel einer Kachel (wie Raser.Bridges.Deck: Linie, Höhen, Gelände) und ihrer Tiefgaragen.
-        static undefined AddDecks(Tile tile, List<BridgeDeck> decks) {
+        public static undefined AddDecks(Tile tile, List<BridgeDeck> decks) {
             foreach (r in tile.data.roads) {
                 if (!Raser.Tunnels.IsTunnel(r)) { continue }
                 var d = Raser.Tunnels.Deck(r, tile.data.roads, tile.heights)
@@ -92,7 +92,7 @@ namespace Raser {
             }
         }
 
-        static BridgeDeck Deck(Road r, List<Road> roads, HeightRaster heights) {
+        public static BridgeDeck Deck(Road r, List<Road> roads, HeightRaster heights) {
             var d = new Raser.BridgeDeck()
             d.road = r.id
             d.kind = r.kind
@@ -160,7 +160,7 @@ namespace Raser {
 
         // Die Stützwände der Rampen und offenen Einschnitte einer Kachel für die Fahrphysik (wie Raser.Motorways.Rails: je Stück die Enden und
         // die Art 2, also 5 Zahlen; kachel-lokal): je Seite der Rampe, wo die Oberkante mehr als 0,5 m über der Fahrbahn liegt.
-        static List<float> Walls(Tile tile) {
+        public static List<float> Walls(Tile tile) {
             var out = new List<float>()
             if (tile == undefined || tile.data == undefined || tile.data.roads == undefined) { return out }
             foreach (r in tile.data.roads) {
@@ -189,13 +189,13 @@ namespace Raser {
         }
 
         // Liegt an Meter i der Straße r (auf dem Gelände) eine Rampe?
-        static defined bool RampAt(Road r, defined int i) { return i >= 0 && i < r.profile.length && r.profile[i] < Raser.Tunnels.Open - 1.0 }
+        public static defined bool RampAt(Road r, defined int i) { return i >= 0 && i < r.profile.length && r.profile[i] < Raser.Tunnels.Open - 1.0 }
 
         // Die halbe Breite einer Rampe (wie der Tunnel, an den sie führt: die Art der Straße davor).
-        static defined float RampHalf(Road r) { return Raser.Tunnels.HalfWidth(r.kind, r.width) }
+        public static defined float RampHalf(Road r) { return Raser.Tunnels.HalfWidth(r.kind, r.width) }
 
         // Eine Linie als Deck ohne Höhen (für PointAt entlang einer Rampe).
-        static BridgeDeck Line(float points[]) {
+        public static BridgeDeck Line(float points[]) {
             var d = new Raser.BridgeDeck()
             d.pts = copy points
             int n = points.length / 2
@@ -215,7 +215,7 @@ namespace Raser {
         // Die Stellplätze einer Tiefgarage (deterministisch aus den Fahrgassen darin): je Fahrgasse beidseits alle 2,5 m eine Linie quer, 5 m
         // lang; Stützen am Ende der Stellplätze alle 7,5 m. Gibt die Stützen (x, y je Stück, kachel-lokal) in pillars und die Linien (x0, y0, x1,
         // y1) in lines.
-        static undefined Bays(BridgeDeck garage, List<BridgeDeck> decks, List<float> pillars, List<float> lines) {
+        public static undefined Bays(BridgeDeck garage, List<BridgeDeck> decks, List<float> pillars, List<float> lines) {
             if (garage.ring == undefined) { return }
             float p[] = new float[4]
             foreach (a in decks) {
@@ -258,7 +258,7 @@ namespace Raser {
         }
 
         // Liegt (x, y) auf einer anderen Fahrgasse der Höhe z (mit 1 m Rand)?
-        static defined bool OnAisle(List<BridgeDeck> decks, BridgeDeck self, defined float x, defined float y, defined float z) {
+        public static defined bool OnAisle(List<BridgeDeck> decks, BridgeDeck self, defined float x, defined float y, defined float z) {
             foreach (o in decks) {
                 if (o == self || !o.tunnel || o.garage || o.pts == undefined) { continue }
                 if (!o.Covers(x, y, 1.0 - (o.width - o.roadWidth) / 2.0)) { continue }

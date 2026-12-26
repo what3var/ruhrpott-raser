@@ -6,13 +6,13 @@
 
 namespace Raser {
     class Link {
-        Net.TcpClient tcp
-        Raser.FrameReader frames
-        byte buffer[]
-        defined bool closed
-        string reason                   // warum sie zu ist ("" offen)
-        defined int sentBytes
-        defined int receivedBytes
+        public Net.TcpClient tcp
+        public Raser.FrameReader frames
+        public byte buffer[]
+        public defined bool closed
+        public string reason                   // warum sie zu ist ("" offen)
+        public defined int sentBytes
+        public defined int receivedBytes
 
         // tcp: eine verbundene Leitung; maxIn: so lang darf eine ankommende Nachricht sein.
         construct(Net.TcpClient tcp, defined int maxIn) {
@@ -26,18 +26,18 @@ namespace Raser {
             try {
                 this.tcp.NoDelay = true
                 this.tcp.WriteTimeout = 2000
-            } catch (Net.NetException e) { this.Fail("Die Leitung ist zu: " + e.message) }
+            } catch (Net.NetException e) { this.Fail("Die Leitung ist zu: " + e.Message) }
         }
 
         // Verbindet zu host:port (Client; Net.NetException, wenn niemand antwortet).
-        static Raser.Link Connect(string host, defined int port, any timeout = 5000) {
+        public static Raser.Link Connect(string host, defined int port, any timeout = 5000) {
             var tcp = new Net.TcpClient(host, port, timeout)
             return new Raser.Link(take tcp, Raser.Protocol.MaxServerFrame)
         }
 
-        defined bool IsOpen { get { return !this.closed } }
+        public defined bool IsOpen { get { return !this.closed } }
 
-        string Peer {
+        public string Peer {
             get {
                 if (this.closed) { return "?" }
                 try { return this.tcp.RemoteHost + ":" + this.tcp.RemotePort } catch (Net.NetException e) { return "?" }
@@ -45,28 +45,28 @@ namespace Raser {
         }
 
         // Schickt eine Nachricht; false, wenn die Leitung zu ist (oder dabei zugeht).
-        defined bool Send(Raser.Packet p) {
+        public defined bool Send(Raser.Packet p) {
             if (this.closed) { return false }
             byte frame[] = Raser.Wire.Frame(p)
             return this.SendFrame(frame)
         }
 
         // Schickt einen fertigen Rahmen (Raser.Wire.Frame - z. B. dieselbe Nachricht an viele).
-        defined bool SendFrame(byte frame[]) {
+        public defined bool SendFrame(byte frame[]) {
             if (this.closed) { return false }
             try {
                 this.tcp.Write(frame, 0, frame.length)
                 this.sentBytes = this.sentBytes + frame.length
                 return true
             } catch (Net.NetException e) {
-                this.Fail("Senden: " + e.message)
+                this.Fail("Senden: " + e.Message)
             }
             return false
         }
 
         // Die nächste angekommene Nachricht, undefined, wenn (noch) keine da ist; wartet nicht. Liest höchstens 16 KiB je Aufruf von der Leitung.
         // Raser.ProtocolException bei Unsinn (der Aufrufer schließt dann).
-        Raser.Packet Receive() {
+        public Raser.Packet Receive() {
             byte body[] = this.frames.Next()
             if (body != undefined) { return Raser.Wire.Decode(body) }
             if (this.closed) { return undefined }
@@ -86,7 +86,7 @@ namespace Raser {
                     if (body != undefined) { return Raser.Wire.Decode(body) }
                 }
             } catch (Net.NetException e) {
-                this.Fail("Empfangen: " + e.message)
+                this.Fail("Empfangen: " + e.Message)
             }
             body = this.frames.Next()
             if (body != undefined) { return Raser.Wire.Decode(body) }
@@ -94,24 +94,24 @@ namespace Raser {
         }
 
         // Wartet höchstens ms auf die nächste Nachricht (Client beim Anmelden, Tests); undefined, wenn keine kam.
-        Raser.Packet Wait(defined int ms) {
+        public Raser.Packet Wait(defined int ms) {
             int until = DateTime.UtcNow.Ticks + ms * 10000
             while (true) {
                 var p = this.Receive()
                 if (p != undefined) { return p }
                 if (this.closed || DateTime.UtcNow.Ticks >= until) { return undefined }
-                try { this.tcp.WaitReadable(Math.Max(1, Math.Min(50, (until - DateTime.UtcNow.Ticks) / 10000))) } catch (Net.NetException e) { this.Fail(e.message) }
+                try { this.tcp.WaitReadable(Math.Max(1, Math.Min(50, (until - DateTime.UtcNow.Ticks) / 10000))) } catch (Net.NetException e) { this.Fail(e.Message) }
             }
             return undefined
         }
 
-        undefined Fail(string why) {
+        public undefined Fail(string why) {
             if (this.closed) { return }
             this.reason = why
             this.Close()
         }
 
-        undefined Close() {
+        public undefined Close() {
             if (this.reason == "") { this.reason = "geschlossen" }
             if (this.closed) { return }
             this.closed = true
