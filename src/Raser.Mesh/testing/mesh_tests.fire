@@ -426,6 +426,66 @@ class FarTests {
         }
     }
 
+    [Test "Portal: kein Gelände in der Öffnung, keins fehlt daneben, und die Straße davor endet dort gerade"]
+    public undefined Portal() {
+        // eine Straße nach Osten (y = 20): Rampe x 0 .. 20 auf 44 m, Tunnel ab x = 20, das Gelände auf 50 m
+        foreach (spacing in [0.8, 3.2]) {
+            var tile = new Raser.Tile(new Raser.TileKey(0, 0))
+            var raster = new Raser.HeightRaster(-0.5, -0.5, 1.0, 258, 258, 50.0)
+            tile.heights = take raster
+            for (int k = 0; k < 2; k++) {
+                var r = new Raser.Road()
+                r.id = 11 + k
+                r.source = "test:" + k
+                r.kind = "highway=secondary"
+                r.width = 7.0
+                r.points = [0.0, 20.0, 20.0, 20.0]
+                if (k == 1) {
+                    r.points = [20.0, 20.0, 40.0, 20.0]
+                    r.layer = -1
+                    r.clearance = 4.5
+                }
+                float prof[] = new float[21]
+                float top[] = new float[21]
+                for (int i = 0; i < 21; i++) {
+                    prof[i] = 44.0
+                    top[i] = 50.0
+                }
+                r.profile = take prof
+                r.top = take top
+                tile.data.roads.Add(take r)
+            }
+            tile.data.patches.Add(Raser.GroundPatch.Make(0.0, 20.0, 20.0, 20.0, 44.0, 44.0, 4.9, 4.9, 0.0, 0.3, false))
+            tile.Bind()
+            var far = new Raser.FarMesher(tile, 1)
+            var part = far.Block(0.0, 0.0, 51.2, spacing)
+            int blocked = 0
+            int beside = 0
+            int above = 0
+            for (int q = 0; q < part.Count; q++) {
+                float lo = 1.0e30
+                float hi = -1.0e30
+                float x = 0.0
+                float y = 0.0
+                for (int c = 0; c < 4; c++) {
+                    float z = part.positions[q * 12 + c * 3 + 2]
+                    lo = Math.Min(lo, z)
+                    hi = Math.Max(hi, z)
+                    x = x + part.positions[q * 12 + c * 3] / 4.0
+                    y = y + part.positions[q * 12 + c * 3 + 1] / 4.0
+                }
+                bool steep = hi - lo > 2.0
+                if (steep && Math.Abs(y - 20.0) < 4.3) { blocked++ }
+                if (steep && x < 19.0 && Math.Abs(y - 20.0) > 4.5) { beside++ }
+                // über dem Tunnel liegt nichts von der Straße
+                if (x > 21.0 && lo > 49.0 && part.materials[q] == Raser.Material.Asphalt!int) { above++ }
+            }
+            Testing.Assert.AreEqual(0, blocked)
+            Testing.Assert.IsTrue(beside > 10, "daneben " + beside)
+            Testing.Assert.AreEqual(0, above)
+        }
+    }
+
     [Test "Gewässer: eine waagerechte Fläche nur, wo das Bett tiefer liegt"]
     public undefined Water() {
         var tile = new Raser.Tile(new Raser.TileKey(0, 0))

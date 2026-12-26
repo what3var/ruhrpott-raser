@@ -1257,6 +1257,39 @@ namespace Raser {
             return low
         }
 
+        // Die Portale der Tunnel der Kachel (Raser.Tunnels.PortalAt): x, y, Richtung hinaus, halbe Breite.
+        public List<float> portals
+        public List<float> Portals() {
+            if (this.portals != undefined) { return this.portals }
+            var out = new List<float>()
+            foreach (d in Raser.Bridges.Of(this.tile)) {
+                if (!d.tunnel || d.ring != undefined) { continue }
+                float p[] = new float[4]
+                for (int i = 0; i < d.z.length; i++) {
+                    float dir = Raser.Tunnels.PortalAt(d, i)
+                    if (dir == 0.0) { continue }
+                    d.PointAt(Math.Min(i * Raser.BridgeDeck.Step, d.length), p)
+                    foreach (v in [p[0], p[1], p[2] * dir, p[3] * dir, d.half]) { out.Add(v) }
+                }
+            }
+            this.portals = take out
+            return this.portals
+        }
+
+        // Steht ein Teil (Mitte x, y, Kante sp) in der Öffnung eines Portals? Dort springt das Gelände von der Fahrbahn auf die Oberfläche darüber - die
+        // Fläche dazwischen stünde als Wand in der Einfahrt.
+        public defined bool InPortal(defined float x, defined float y, defined float sp) {
+            var ps = this.Portals()
+            for (int k = 0; k + 4 < ps.Count; k = k + 5) {
+                float dx = x - ps[k]
+                float dy = y - ps[k + 1]
+                float out = dx * ps[k + 2] + dy * ps[k + 3]
+                if (out > sp || out < -0.4 - sp) { continue }
+                if (Math.Abs(dx * ps[k + 3] - dy * ps[k + 2]) < ps[k + 4] + sp * 0.5) { return true }
+            }
+            return false
+        }
+
         // Die Höhe an (x, y) in der Zelle (i, j) mit den Eckhöhen h0 .. h3; (u, v) 0 .. 1 in der Zelle. Ohne Sprung die Fläche der ganzen Zelle (dann passt
         // der Rand genau an die Nachbarn: ihre Kanten sind Geraden); mit Sprung das Gelände selbst, am Rand zu einer Zelle ohne Sprung wieder die Gerade.
         public defined float CellHeight(defined int i, defined int j, defined int n, defined float x, defined float y, defined float u, defined float v, defined float h0, defined float h1, defined float h2, defined float h3) {
@@ -1297,6 +1330,7 @@ namespace Raser {
                     float h1 = this.CellHeight(i, j, n, ax + sp, ay, gu, fv, c0, c1, c2, c3)
                     float h2 = this.CellHeight(i, j, n, ax + sp, ay + sp, gu, gv, c0, c1, c2, c3)
                     float h3 = this.CellHeight(i, j, n, ax, ay + sp, fu, gv, c0, c1, c2, c3)
+                    if (this.cuts != undefined && Math.Max(Math.Max(h0, h1), Math.Max(h2, h3)) - Math.Min(Math.Min(h0, h1), Math.Min(h2, h3)) > 1.0 && this.InPortal(ax + sp / 2.0, ay + sp / 2.0, sp)) { continue }
                     float nx = ((h0 + h3) - (h1 + h2)) / (2.0 * sp)
                     float ny = ((h0 + h1) - (h2 + h3)) / (2.0 * sp)
                     float len = Math.Sqrt(nx * nx + ny * ny + 1.0)

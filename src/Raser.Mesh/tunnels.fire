@@ -323,10 +323,13 @@ namespace Raser {
                     float my = (py + qy) * 0.5
                     if (!Raser.TunnelMesher.Inside(mx, my, x0, y0, size)) { continue }
                     // offen, wo eine Rampe hinausführt (ein Tunnel derselben Höhe außen vor der Wand); darüber ein Sturz bis über deren Decke
-                    if (Raser.TunnelMesher.Other(decks, g, mx - nx * 0.5, my - ny * 0.5, z, false)) {
+                    // (auch noch 1 m daneben: die Röhre endet nicht an den Stücken der Wand)
+                    foreach (o in decks) {
+                        if (o == g || !o.tunnel || o.ring != undefined || !o.Covers(mx - nx * 0.5, my - ny * 0.5, 1.0) || Math.Abs(o.HeightHit() - z) > 1.0) { continue }
                         part.Quad(qx, qy, c - 0.05, px, py, c - 0.05, px, py, c + 1.0, qx, qy, c + 1.0, -nx, -ny, 0.0, concrete, cm)
-                        continue
+                        break
                     }
+                    if (Raser.TunnelMesher.Other(decks, g, mx - nx * 0.5, my - ny * 0.5, z, false)) { continue }
                     part.Quad(px, py, z - 0.05, qx, qy, z - 0.05, qx, qy, c, px, py, c, nx, ny, 0.0, concrete, cm)
                 }
             }

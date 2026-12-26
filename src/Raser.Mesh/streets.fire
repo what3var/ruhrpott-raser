@@ -155,23 +155,30 @@ namespace Raser {
             for (int end = 0; end < 2 && n >= 4; end++) {
                 float x = r.points[0]
                 float y = r.points[1]
-                float dx = x - r.points[2]
-                float dy = y - r.points[3]
                 if (end == 1) {
                     x = r.points[n - 2]
                     y = r.points[n - 1]
-                    dx = x - r.points[n - 4]
-                    dy = y - r.points[n - 3]
                 }
-                float len = Math.Max(0.0001, Math.Sqrt(dx * dx + dy * dy))
                 foreach (o in all) {
                     if (o.layer >= 0 || o.profile == undefined || o.top == undefined || o.points.length < 4) { continue }
                     int last = o.points.length
                     int m = o.profile.length
-                    bool first = Math.Abs(o.points[0] - x) < 0.3 && Math.Abs(o.points[1] - y) < 0.3 && Raser.Tunnels.Covered(o.profile[0], o.top[0])
-                    bool final = Math.Abs(o.points[last - 2] - x) < 0.3 && Math.Abs(o.points[last - 1] - y) < 0.3 && Raser.Tunnels.Covered(o.profile[m - 1], o.top[m - 1])
+                    bool first = Math.Abs(o.points[0] - x) < 0.3 && Math.Abs(o.points[1] - y) < 0.3
+                    bool final = Math.Abs(o.points[last - 2] - x) < 0.3 && Math.Abs(o.points[last - 1] - y) < 0.3
                     if (!first && !final) { continue }
-                    foreach (v in [x, y, dx / len, dy / len]) { out.Add(v) }
+                    // das Portal: der erste überdeckte Punkt ab diesem Ende (davor ist der Tunnel ein offener Einschnitt)
+                    var line = Raser.Tunnels.Line(o.points)
+                    float p[] = new float[4]
+                    for (int k = 0; k < m && k < 20; k++) {
+                        int at = k
+                        if (!first) { at = m - 1 - k }
+                        if (!Raser.Tunnels.Covered(o.profile[at], o.top[at])) { continue }
+                        line.PointAt(Math.Min(at * Raser.BridgeDeck.Step, line.length), p)
+                        float turn = 1.0
+                        if (!first) { turn = -1.0 }
+                        foreach (v in [p[0], p[1], p[2] * turn, p[3] * turn]) { out.Add(v) }
+                        break
+                    }
                     break
                 }
             }
