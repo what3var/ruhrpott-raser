@@ -21,6 +21,13 @@ namespace Raser {
         public defined float uvs[]               // 8 je Viereck (u, v je Ecke) - nur, wenn ein Viereck eigene Texturkoordinaten hat (QuadUV), sonst undefined
         public defined int count
 
+        // Die Richtung des Musters liegender Flächen (SetBasis): u entlang (basisX, basisY), v quer dazu nach links, beide ab basisU, basisV (m)
+        public defined bool basis
+        public defined float basisX
+        public defined float basisY
+        public defined float basisU
+        public defined float basisV
+
         construct() {
             this.positions = new float[96]
             this.normals = new float[24]
@@ -29,6 +36,26 @@ namespace Raser {
         }
 
         public defined int Count { get { return this.count } }
+
+        // Ab jetzt liegt das Muster liegender Vierecke in dieser Richtung (Einheitsvektor ux, uy; im Punkt (ox, oy) ist u = u0, v = 0) statt in x
+        // und y - Pflaster entlang eines Wegs, Platten nach der Kante eines Platzes. Bis ClearBasis.
+        public undefined SetBasis(defined float ux, defined float uy, defined float ox, defined float oy, defined float u0 = 0.0) {
+            this.basis = true
+            this.basisX = ux
+            this.basisY = uy
+            this.basisU = ox * ux + oy * uy - u0
+            this.basisV = -ox * uy + oy * ux
+        }
+
+        public undefined ClearBasis() { this.basis = false }
+
+        // Platz für eigene Texturkoordinaten (-1: aus Lage und Farbe).
+        public undefined NeedUVs() {
+            if (this.uvs != undefined) { return }
+            defined float fresh[] = new float[this.colors.length * 8]
+            for (int i = 0; i < this.count * 8; i++) { fresh[i] = -1.0 }
+            this.uvs = take fresh
+        }
 
         // Platz für doppelt so viele Vierecke.
         public undefined Grow() {
@@ -62,11 +89,7 @@ namespace Raser {
         // Ein Viereck mit eigenen Texturkoordinaten je Ecke (a, b, c, d wie bei Quad). Die übrigen Vierecke behalten ihre Farbe aus der Palette
         // (u, v = -1: aus der Farbe).
         public undefined QuadUV(defined float ax, defined float ay, defined float az, defined float bx, defined float by, defined float bz, defined float cx, defined float cy, defined float cz, defined float dx, defined float dy, defined float dz, defined float nx, defined float ny, defined float nz, defined int color, defined int material, defined float ua, defined float va, defined float ub, defined float vb, defined float uc, defined float vc, defined float ud, defined float vd) {
-            if (this.uvs == undefined) {
-                defined float fresh[] = new float[this.colors.length * 8]
-                for (int i = 0; i < this.count * 8; i++) { fresh[i] = -1.0 }
-                this.uvs = take fresh
-            }
+            this.NeedUVs()
             defined int q = this.count
             this.Quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, color, material)
             defined float uv[] = this.uvs
@@ -133,9 +156,21 @@ namespace Raser {
             c[this.count] = color
             defined int m[] = this.materials
             m[this.count] = material
+            bool turned = this.basis && nz > 0.7 && Raser.Atlas.HasTile(color & 255)
+            if (turned) { this.NeedUVs() }
             if (this.uvs != undefined) {
                 defined float uv[] = this.uvs
-                for (int k = this.count * 8; k < this.count * 8 + 8; k++) { uv[k] = -1.0 }
+                if (turned) {
+                    defined float a[4]
+                    defined float b[4]
+                    for (int e = 0; e < 4; e++) {
+                        a[e] = p[at + e * 3] * this.basisX + p[at + e * 3 + 1] * this.basisY - this.basisU
+                        b[e] = -p[at + e * 3] * this.basisY + p[at + e * 3 + 1] * this.basisX - this.basisV
+                    }
+                    Raser.Atlas.Place(a, b, color, uv, this.count * 8)
+                } else {
+                    for (int k = this.count * 8; k < this.count * 8 + 8; k++) { uv[k] = -1.0 }
+                }
             }
             this.count++
         }

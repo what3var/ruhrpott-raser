@@ -196,45 +196,61 @@ namespace Raser {
             this.offsets.Add(oz)
         }
 
-        // Die Vierecke als Bytes: je Viereck 12 float32 (die Ecken, mit der Verschiebung des Netzes - beim nahen Block blocklokal), dann je Viereck
-        // die Farbe (ein Byte). Für den Netz-Cache; schreibt ab `at` in data.
+        // So viele Bytes braucht ein Viereck in EncodeTo.
+        public static readonly defined int QuadBytes = 64
+
+        // Die Vierecke als Bytes: je Viereck 12 float32 (die Ecken, mit der Verschiebung des Netzes - beim nahen Block blocklokal) und 8 Mal 16 Bit
+        // Texturkoordinaten (1/65535 des Atlas): die eigenen des Netzes (ausgerichtete Muster) oder aus Lage und Farbe (Raser.Atlas.QuadUV). Für
+        // den Netz-Cache; schreibt ab `at` in data.
         public undefined EncodeTo(byte data[], defined int at) {
             defined int p = at
-            defined int c = at + this.quads * 48
+            defined float lp[12]
+            defined float uv[8]
             for (int k = 0; k < this.parts.Count; k++) {
                 var part = this.parts[k]
                 defined float src[] = part.positions
                 defined int col[] = part.colors
+                defined float pu[] = part.uvs
                 float ox = this.offsets[k * 3]
                 float oy = this.offsets[k * 3 + 1]
                 float oz = this.offsets[k * 3 + 2]
                 for (int q = 0; q < part.Count; q++) {
                     defined int s = q * 12
                     for (int e = 0; e < 4; e++) {
-                        data.WriteFloat32(p, ox + src[s])
-                        data.WriteFloat32(p + 4, oy + src[s + 1])
-                        data.WriteFloat32(p + 8, oz + src[s + 2])
-                        p = p + 12
+                        lp[e * 3] = ox + src[s]
+                        lp[e * 3 + 1] = oy + src[s + 1]
+                        lp[e * 3 + 2] = oz + src[s + 2]
                         s = s + 3
                     }
-                    data[c] = col[q]$byte
-                    c++
+                    for (int e = 0; e < 12; e++) {
+                        data.WriteFloat32(p, lp[e])
+                        p = p + 4
+                    }
+                    if (pu != undefined && pu[q * 8] >= 0.0) {
+                        for (int e = 0; e < 8; e++) { uv[e] = pu[q * 8 + e] }
+                    } else {
+                        Raser.Atlas.QuadUV(lp, 0, col[q], uv, 0)
+                    }
+                    for (int e = 0; e < 8; e++) {
+                        defined int w = Math.Round(Math.Clamp(uv[e], 0.0, 1.0) * 65535.0)!int
+                        data[p] = w$byte
+                        data[p + 1] = (w >> 8)$byte
+                        p = p + 2
+                    }
                 }
             }
         }
 
         // Die Arrays für scene3d aus Bytes von EncodeTo (quads Vierecke ab at), verschoben um (sx, sy, sz) - Szene: x = Ost, y = oben, z = -Nord.
         public static undefined BatchesFrom(byte data[], defined int at, defined int quads, defined float opacity, defined float sx, defined float sy, defined float sz, List<MeshBatch> out) {
-            defined int colAt = at + quads * 48
             for (int first = 0; first < quads; first = first + Raser.BlockMesh.BatchQuads) {
                 defined int n = Math.Min(Raser.BlockMesh.BatchQuads, quads - first)
                 defined float pos[] = new float[n * 12]
                 defined float uv[] = new float[n * 8]
                 defined int idx[] = new int[n * 6]
-                defined int r = at + first * 48
+                defined int r = at + first * Raser.BlockMesh.QuadBytes
                 defined float lp[12]
                 for (int q = 0; q < n; q++) {
-                    defined int color = data[colAt + first + q]
                     defined int d = q * 12
                     for (int e = 0; e < 12; e++) { lp[e] = data.ReadFloat32(r + e * 4) }
                     for (int e = 0; e < 4; e++) {
@@ -244,8 +260,10 @@ namespace Raser {
                         d = d + 3
                     }
                     r = r + 48
-                    // die Texturkoordinaten aus der Lage (blocklokal: an Chunk-Grenzen ausgerichtet) und der Farbe (Raser.Atlas)
-                    Raser.Atlas.QuadUV(lp, 0, color, uv, q * 8)
+                    for (int e = 0; e < 8; e++) {
+                        uv[q * 8 + e] = (data[r] + data[r + 1] * 256) / 65535.0
+                        r = r + 2
+                    }
                     // die Vierecke sind von außen gegen den Uhrzeigersinn - so sieht scene3d die Vorderseite
                     defined int k = q * 6
                     defined int v = q * 4
@@ -402,7 +420,7 @@ namespace Raser {
         public defined int propTicks
         public defined int loadTicks
         public defined int columnTicks
-        public static readonly defined int CacheVersion = 23     // (23: Tunnel, Tiefgaragen und Rampen, Raser.TunnelMesher; 22: die glatten Dächer am Chunk-Raster geschnitten, mit Ziegelmuster; 21: Steildächer nah glatt aus dem Dachmodell (FarMesher.SmoothRoofs), ihre Ziegel-Voxel ohne Flächen; 20: Möbel, Spielgeräte und Pflanzen als gedrehte Modelle (Raser.PropMesher), Grenzen im öffentlichen Raum geschnitten; 19: keine Seiten ohne Fläche an schrägen und geschnittenen Voxeln; 18: Autobahnen und Rastplätze, Raser.MotorwayMesher; 17: geschnittene Voxel übereinander als eine Seitenfläche (Mesher.PlanFaces); 16: Bäume in Wald und Park ohne Baumscheibe, Arten, Wald fern zusammengefasst; 15: Brücken, Raser.BridgeMesher) das Format und alles, was das Netz ändert, ohne dass sich die Chunks ändern (Mesher, Gelände)
+        public static readonly defined int CacheVersion = 24     // (24: Muster an Dach, Wand, Weg und Platz ausgerichtet, die Texturkoordinaten im Cache; 23: Tunnel, Tiefgaragen und Rampen, Raser.TunnelMesher; 22: die glatten Dächer am Chunk-Raster geschnitten, mit Ziegelmuster; 21: Steildächer nah glatt aus dem Dachmodell (FarMesher.SmoothRoofs), ihre Ziegel-Voxel ohne Flächen; 20: Möbel, Spielgeräte und Pflanzen als gedrehte Modelle (Raser.PropMesher), Grenzen im öffentlichen Raum geschnitten; 19: keine Seiten ohne Fläche an schrägen und geschnittenen Voxeln; 18: Autobahnen und Rastplätze, Raser.MotorwayMesher; 17: geschnittene Voxel übereinander als eine Seitenfläche (Mesher.PlanFaces); 16: Bäume in Wald und Park ohne Baumscheibe, Arten, Wald fern zusammengefasst; 15: Brücken, Raser.BridgeMesher) das Format und alles, was das Netz ändert, ohne dass sich die Chunks ändern (Mesher, Gelände)
 
         construct(string root, defined float e, defined float n, defined float z, defined bool opaqueOnly) {
             this.store = new Raser.FileTileStore(root)
@@ -485,7 +503,7 @@ namespace Raser {
                 if (usable) {
                     defined int nq = cached.ReadInt32(12)
                     defined int gq = cached.ReadInt32(16)
-                    if (nq < 0 || gq < 0 || cached.length < 24 + (nq + gq) * 49) {
+                    if (nq < 0 || gq < 0 || cached.length < 24 + (nq + gq) * Raser.BlockMesh.QuadBytes) {
                         print("Netz-Cache: " + path + " ist zu kurz - wird neu gebaut")
                         try { IO.File.Delete(path) } catch (Exception gone) { }
                         usable = false
@@ -495,7 +513,7 @@ namespace Raser {
                     defined int no = cached.ReadInt32(12)
                     defined int ng = cached.ReadInt32(16)
                     BlockMesh.BatchesFrom(cached, 24, no, 1.0, sx, sy, sz, result.batches)
-                    if (!this.opaqueOnly) { BlockMesh.BatchesFrom(cached, 24 + no * 49, ng, 0.45, sx, sy, sz, result.batches) }
+                    if (!this.opaqueOnly) { BlockMesh.BatchesFrom(cached, 24 + no * Raser.BlockMesh.QuadBytes, ng, 0.45, sx, sy, sz, result.batches) }
                     result.cached = true
                     result.ticks = DateTime.Now.Ticks - t0
                     return result
@@ -608,7 +626,7 @@ namespace Raser {
                 glass.Add(take panes, tileKey.East - east, tileKey.North - north, 0.0)
             }
             // als Bytes (so wie im Cache), daraus die Arrays: gebaut und geladen ist dasselbe
-            byte data[] = new byte[24 + (opaque.quads + glass.quads) * 49]
+            byte data[] = new byte[24 + (opaque.quads + glass.quads) * Raser.BlockMesh.QuadBytes]
             data[0] = 82
             data[1] = 82
             data[2] = 78
@@ -618,7 +636,7 @@ namespace Raser {
             data.WriteInt32(12, opaque.quads)
             data.WriteInt32(16, glass.quads)
             opaque.EncodeTo(data, 24)
-            glass.EncodeTo(data, 24 + opaque.quads * 49)
+            glass.EncodeTo(data, 24 + opaque.quads * Raser.BlockMesh.QuadBytes)
             if (this.useCache) {
                 // (der Cache ist nur ein Vorrat: wird der Ordner gerade von einem Voxelisieren gelöscht, bleibt der Block eben ungespeichert)
                 try {
@@ -628,7 +646,7 @@ namespace Raser {
                 }
             }
             BlockMesh.BatchesFrom(data, 24, opaque.quads, 1.0, sx, sy, sz, result.batches)
-            if (!this.opaqueOnly) { BlockMesh.BatchesFrom(data, 24 + opaque.quads * 49, glass.quads, 0.45, sx, sy, sz, result.batches) }
+            if (!this.opaqueOnly) { BlockMesh.BatchesFrom(data, 24 + opaque.quads * Raser.BlockMesh.QuadBytes, glass.quads, 0.45, sx, sy, sz, result.batches) }
             result.ticks = DateTime.Now.Ticks - t0
             return result
         }

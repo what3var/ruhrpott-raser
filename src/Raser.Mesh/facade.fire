@@ -112,13 +112,13 @@ namespace Raser {
         // Ist (i entlang, j in der Höhe, im Fensterraster) ein Fenster?
         public static defined bool IsWindow(defined int i, defined int j) { return i >= 3 && i <= 6 && j >= 5 && j <= 11 }
 
-        // Die Texturkoordinaten eines Vierecks (12 Koordinaten ab at in p: Meter, x Ost, y Nord, z oben, an Chunk-Grenzen ausgerichtet) nach uv
-        // ab t (8 Werte): in der Materialkachel seiner Farbe, über die Ebene seiner größten Normalen-Richtung (x: y und z, y: x und z, z: x und y);
-        // passt es nicht in einen Chunk oder hat die Farbe keine Kachel, aus der Palette. Dachziegel auf flacheren Dächern (Ebene x, y): die Reihen
-        // laufen quer zum Gefälle, die Kachel steht mit ihrer Unterkante zur Traufe (gedreht oder gespiegelt nach der Richtung der Fläche).
+        // Die Texturkoordinaten eines Vierecks (12 Koordinaten ab at in p: Meter, x Ost, y Nord, z oben) nach uv ab t (8 Werte), in der
+        // Materialkachel seiner Farbe. Das Muster liegt in der Fläche, nicht im Weltgitter:
+        // - Wände in jedem Winkel: u waagerecht entlang der Wand, v die Höhe;
+        // - Dachziegel auf geneigten Flächen: u waagerecht entlang der Traufe, v die Falllinie hinauf (wahre Länge) - die Reihen laufen parallel
+        //   zur Traufe, wie auch immer das Haus steht;
+        // - liegende Flächen: x und y (wer eine andere Richtung will - Wege, Plätze, Dächer -, gibt sie mit MeshPart.SetBasis vor).
         public static undefined QuadUV(defined float p[], defined int at, defined int color, defined float uv[], defined int t) {
-            defined int c = color & 255
-            bool plain = !Raser.Atlas.HasTile(c)
             float ex = p[at + 3] - p[at]
             float ey = p[at + 4] - p[at + 1]
             float ez = p[at + 5] - p[at + 2]
@@ -128,67 +128,74 @@ namespace Raser {
             float rx = ey * fz - ez * fy
             float ry = ez * fx - ex * fz
             float rz = ex * fy - ey * fx
-            float nx = Math.Abs(rx)
-            float ny = Math.Abs(ry)
-            float nz = Math.Abs(rz)
-            // die beiden Achsen in der Ebene: 0 = x, 1 = y, 2 = z
-            defined int ua = 0
-            defined int va = 1
-            bool flip = false
-            if (nx >= ny && nx >= nz) {
-                ua = 1
-                va = 2
-            } else if (ny >= nz) {
-                ua = 0
-                va = 2
-            } else if (Raser.Atlas.IsRoof(c)) {
-                // die Normale nach oben: ihr waagerechter Teil zeigt das Gefälle hinab
-                if (rz < 0.0) {
-                    rx = -rx
-                    ry = -ry
-                }
-                if (Math.Abs(rx) > Math.Abs(ry)) {
-                    ua = 1
-                    va = 0
-                    flip = rx > 0.0
-                } else {
-                    flip = ry > 0.0
-                }
+            // (ein Dreieck, dessen erste Ecken auf einer Linie liegen: aus der Diagonale)
+            if (rx * rx + ry * ry + rz * rz < 0.0000000001) {
+                fx = p[at + 6] - p[at]
+                fy = p[at + 7] - p[at + 1]
+                fz = p[at + 8] - p[at + 2]
+                rx = ey * fz - ez * fy
+                ry = ez * fx - ex * fz
+                rz = ex * fy - ey * fx
             }
-            float baseU = 0.0
-            float baseV = 0.0
-            if (!plain) {
-                float minU = 1.0e30
-                float maxU = -1.0e30
-                float minV = 1.0e30
-                float maxV = -1.0e30
+            float side = Math.Sqrt(rx * rx + ry * ry)
+            float up = Math.Abs(rz)
+            defined float a[4]
+            defined float b[4]
+            bool roof = Raser.Atlas.IsRoof(color & 255) && side > 0.02 * up
+            if (roof || (side > 0.0 && (Math.Abs(rx) >= up || Math.Abs(ry) >= up))) {
+                // waagerecht in der Fläche, immer in dieselbe Richtung (nach Osten, genau nord-südlich nach Norden)
+                float ux = -ry / side
+                float uy = rx / side
+                if (ux < -0.000001 || (ux < 0.000001 && uy < 0.0)) {
+                    ux = -ux
+                    uy = -uy
+                }
+                float rise = 1.0
+                if (roof) { rise = Math.Sqrt(side * side + up * up) / side }
                 for (int e = 0; e < 4; e++) {
-                    float cu = p[at + e * 3 + ua]
-                    float cv = p[at + e * 3 + va]
-                    if (cu < minU) { minU = cu }
-                    if (cu > maxU) { maxU = cu }
-                    if (cv < minV) { minV = cv }
-                    if (cv > maxV) { maxV = cv }
+                    a[e] = p[at + e * 3] * ux + p[at + e * 3 + 1] * uy
+                    b[e] = p[at + e * 3 + 2] * rise
                 }
-                baseU = Math.Floor((minU + 0.001) / 12.8) * 12.8
-                baseV = Math.Floor((minV + 0.001) / 12.8) * 12.8
-                if (maxU > baseU + 12.801 || maxV > baseV + 12.801) { plain = true }
-            }
-            if (plain) {
-                float u = Raser.Atlas.PaletteU(c)
-                float v = Raser.Atlas.PaletteV()
+            } else {
                 for (int e = 0; e < 4; e++) {
-                    uv[t + e * 2] = u
-                    uv[t + e * 2 + 1] = v
+                    a[e] = p[at + e * 3]
+                    b[e] = p[at + e * 3 + 1]
                 }
-                return
             }
+            Raser.Atlas.Place(a, b, color, uv, t)
+        }
+
+        // Vier Ecken in der Ebene des Musters (a, b in Metern, b nach oben) in die Materialkachel der Farbe: eine Kachel zeigt ein Feld von 12,8 m.
+        // Liegt die Fläche über einer Feldgrenze, rückt das Feld um ein Vielfaches von 1,6 m (die Fugen der Muster bleiben, wo sie sind, nur der
+        // Ton der Steine wechselt); ist sie größer als ein Feld oder hat die Farbe keine Kachel: aus der Palette.
+        public static undefined Place(defined float a[], defined float b[], defined int color, defined float uv[], defined int t) {
+            defined int c = color & 255
+            if (Raser.Atlas.HasTile(c)) {
+                float baseU = Raser.Atlas.FieldOf(Math.Min(Math.Min(a[0], a[1]), Math.Min(a[2], a[3])), Math.Max(Math.Max(a[0], a[1]), Math.Max(a[2], a[3])))
+                float baseV = Raser.Atlas.FieldOf(Math.Min(Math.Min(b[0], b[1]), Math.Min(b[2], b[3])), Math.Max(Math.Max(b[0], b[1]), Math.Max(b[2], b[3])))
+                if (baseU < 1.0e29 && baseV < 1.0e29) {
+                    for (int e = 0; e < 4; e++) {
+                        uv[t + e * 2] = Raser.Atlas.TileU(c, (a[e] - baseU) / 0.2)
+                        uv[t + e * 2 + 1] = Raser.Atlas.TileV(c, (b[e] - baseV) / 0.2)
+                    }
+                    return
+                }
+            }
+            float u = Raser.Atlas.PaletteU(c)
+            float v = Raser.Atlas.PaletteV()
             for (int e = 0; e < 4; e++) {
-                float b = (p[at + e * 3 + va] - baseV) / 0.2
-                if (flip) { b = 64.0 - b }
-                uv[t + e * 2] = Raser.Atlas.TileU(c, (p[at + e * 3 + ua] - baseU) / 0.2)
-                uv[t + e * 2 + 1] = Raser.Atlas.TileV(c, b)
+                uv[t + e * 2] = u
+                uv[t + e * 2 + 1] = v
             }
+        }
+
+        // Der Anfang des Felds (12,8 m) für die Strecke lo .. hi; 1e30: sie passt in keines.
+        public static defined float FieldOf(defined float lo, defined float hi) {
+            float at = Math.Floor((lo + 0.001) / 12.8) * 12.8
+            if (hi <= at + 12.801) { return at }
+            at = Math.Floor((lo + 0.001) / 1.6) * 1.6
+            if (hi <= at + 12.801) { return at }
+            return 1.0e30
         }
 
         // --- die Muster ---

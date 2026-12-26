@@ -277,6 +277,60 @@ namespace Raser {
             return a / 2.0
         }
 
+        // Die Hauptrichtung eines Rings als Winkel in [0, 90°) (Bogenmaß): die Richtung, zu der die meisten Kantenmeter parallel oder senkrecht
+        // liegen. Für mehrere Ringe zusammen: AddEdges für jeden, dann MainAngle.
+        public static defined float Direction(float ring[]) {
+            var edges = new List<float>()
+            Raser.Geo.AddEdges(ring, edges)
+            return Raser.Geo.MainAngle(edges)
+        }
+
+        // Je Kante Winkel (modulo 90°, Bogenmaß) und Länge.
+        public static undefined AddEdges(float ring[], List<float> edges) {
+            int n = ring.length / 2
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n
+                float dx = ring[j * 2] - ring[i * 2]
+                float dy = ring[j * 2 + 1] - ring[i * 2 + 1]
+                float len = Math.Sqrt(dx * dx + dy * dy)
+                if (len < 0.05) { continue }
+                float a = Math.Atan2(dy, dx)
+                float quarter = Math.PI / 2.0
+                a = a - Math.Floor(a / quarter) * quarter
+                edges.Add(a)
+                edges.Add(len)
+            }
+        }
+
+        public static defined float MainAngle(List<float> edges) {
+            float quarter = Math.PI / 2.0
+            float best = -1.0
+            float angle = 0.0
+            float near = 3.0 * Math.PI / 180.0
+            // die Kante, um die (bis 3°) die meisten Meter liegen; gewogen mit dem Quadrat der Länge zählen lange Fronten mehr als viele kurze
+            // Stücke einer Rundung. Der Winkel ist das Mittel dieser Kanten.
+            for (int i = 0; i + 1 < edges.Count; i = i + 2) {
+                float sum = 0.0
+                float off = 0.0
+                for (int k = 0; k + 1 < edges.Count; k = k + 2) {
+                    float d = edges[k] - edges[i]
+                    if (d > quarter / 2.0) { d = d - quarter }
+                    if (d < -quarter / 2.0) { d = d + quarter }
+                    if (Math.Abs(d) > near) { continue }
+                    float w = edges[k + 1] * edges[k + 1]
+                    sum = sum + w
+                    off = off + d * w
+                }
+                if (sum > best * 1.000001) {
+                    best = sum
+                    angle = edges[i] + off / sum
+                }
+            }
+            angle = angle - Math.Floor(angle / quarter) * quarter
+            if (angle > quarter - 0.0001) { angle = 0.0 }
+            return angle
+        }
+
         // Die Richtung der längsten Kante eines Rings als Einheitsvektor (dx, dy) - die Firstrichtung eines Satteldachs ohne LoD2-Flächen.
         public static float[] LongestEdge(float ring[]) {
             int n = ring.length / 2

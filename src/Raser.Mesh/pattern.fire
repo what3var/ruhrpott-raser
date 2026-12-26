@@ -1,0 +1,138 @@
+// Raser.Mesh: Flächen in beliebiger Lage mit dem Muster ihres Materials, ausgerichtet an der Fläche statt am Weltgitter.
+//
+// Eine Materialkachel des Atlas zeigt ein Feld von 12,8 m. Große Flächen (Dächer, gedrehte Wände) werden deshalb an den Feldgrenzen ihres eigenen
+// Musters geschnitten und an den Grenzen des Blocks, der sie zeichnet - so liegt jedes Stück in genau einem Block und bekommt sein Muster ohne Sprung.
+#import "raser.core"
+#import "raser.world"
+
+namespace Raser {
+    class Pattern {
+        // Das Viereck (positions ab o; ein Dreieck: die letzten beiden Ecken gleich) nach part. (ox, oy, oz): wo das Muster anfängt; (dx, dy): die
+        // Richtung waagerechter Flächen. up: > 0 zeigt nach oben, < 0 nach unten. minX .. maxY: nur das Stück in diesem Rechteck.
+        public static undefined Add(MeshPart part, defined float p[], defined int o, defined float up, defined float ox, defined float oy, defined float oz, defined float dx, defined float dy, defined int color, defined int material, defined float minX, defined float minY, defined float maxX, defined float maxY) {
+            // die Normale (Newell: auch für Dreiecke und leicht windschiefe Vierecke)
+            float nx = 0.0
+            float ny = 0.0
+            float nz = 0.0
+            for (int e = 0; e < 4; e++) {
+                int a = o + e * 3
+                int b = o + ((e + 1) % 4) * 3
+                nx = nx + (p[a + 1] - p[b + 1]) * (p[a + 2] + p[b + 2] - 2.0 * p[o + 2])
+                ny = ny + (p[a + 2] - p[b + 2]) * (p[a] + p[b] - 2.0 * p[o])
+                nz = nz + (p[a] - p[b]) * (p[a + 1] + p[b + 1] - 2.0 * p[o + 1])
+            }
+            float len = Math.Sqrt(nx * nx + ny * ny + nz * nz)
+            if (len < 0.0000001) { return }
+            nx = nx / len
+            ny = ny / len
+            nz = nz / len
+            if ((up > 0.0 && nz < 0.0) || (up < 0.0 && nz > 0.0)) {
+                nx = -nx
+                ny = -ny
+                nz = -nz
+            }
+            float side = Math.Sqrt(nx * nx + ny * ny)
+            float ux = dx
+            float uy = dy
+            bool sloped = side > 0.02
+            if (sloped) {
+                ux = -ny / side
+                uy = nx / side
+                if (ux < -0.000001 || (ux < 0.000001 && uy < 0.0)) {
+                    ux = -ux
+                    uy = -uy
+                }
+            }
+            // je Ecke x, y, z, a, b (a entlang, b die Fläche hinauf)
+            var poly = new List<float>()
+            float loA = 1.0e30
+            float hiA = -1.0e30
+            float loB = 1.0e30
+            float hiB = -1.0e30
+            for (int e = 0; e < 4; e++) {
+                float x = p[o + e * 3]
+                float y = p[o + e * 3 + 1]
+                float z = p[o + e * 3 + 2]
+                int c = poly.Count
+                if (c >= 5 && Math.Abs(poly[c - 5] - x) < 0.00001 && Math.Abs(poly[c - 4] - y) < 0.00001 && Math.Abs(poly[c - 3] - z) < 0.00001) { continue }
+                float a = (x - ox) * ux + (y - oy) * uy
+                float b = -(x - ox) * uy + (y - oy) * ux
+                if (sloped) { b = (z - oz) / side }
+                poly.Add(x)
+                poly.Add(y)
+                poly.Add(z)
+                poly.Add(a)
+                poly.Add(b)
+                loA = Math.Min(loA, a)
+                hiA = Math.Max(hiA, a)
+                loB = Math.Min(loB, b)
+                hiB = Math.Max(hiB, b)
+            }
+            poly = take Raser.Pattern.Cut(poly, 0, minX, true)
+            poly = take Raser.Pattern.Cut(poly, 0, maxX, false)
+            poly = take Raser.Pattern.Cut(poly, 1, minY, true)
+            poly = take Raser.Pattern.Cut(poly, 1, maxY, false)
+            if (poly.Count < 15) { return }
+            int i0 = Math.Floor((loA + 0.0001) / 12.8)!int
+            int i1 = Math.Floor((hiA - 0.0001) / 12.8)!int
+            int j0 = Math.Floor((loB + 0.0001) / 12.8)!int
+            int j1 = Math.Floor((hiB - 0.0001) / 12.8)!int
+            for (int j = j0; j <= j1; j++) {
+                for (int i = i0; i <= i1; i++) {
+                    var piece = Raser.Pattern.Cut(poly, 3, i * 12.8, true)
+                    piece = take Raser.Pattern.Cut(piece, 3, (i + 1) * 12.8, false)
+                    piece = take Raser.Pattern.Cut(piece, 4, j * 12.8, true)
+                    piece = take Raser.Pattern.Cut(piece, 4, (j + 1) * 12.8, false)
+                    Raser.Pattern.Emit(part, piece, i * 12.8, j * 12.8, nx, ny, nz, color, material)
+                }
+            }
+        }
+
+        // Das konvexe Polygon (x, y, z, a, b je Ecke) auf der Seite von at, auf der der Wert k größer (above) oder kleiner ist.
+        public static List<float> Cut(List<float> poly, defined int k, defined float at, defined bool above) {
+            var out = new List<float>()
+            int n = poly.Count / 5
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n
+                float da = poly[i * 5 + k] - at
+                float db = poly[j * 5 + k] - at
+                if (!above) {
+                    da = -da
+                    db = -db
+                }
+                if (da >= 0.0) {
+                    for (int c = 0; c < 5; c++) { out.Add(poly[i * 5 + c]) }
+                }
+                if ((da > 0.0 && db < 0.0) || (da < 0.0 && db > 0.0)) {
+                    float t = da / (da - db)
+                    for (int c = 0; c < 5; c++) { out.Add(poly[i * 5 + c] + (poly[j * 5 + c] - poly[i * 5 + c]) * t) }
+                }
+            }
+            return out
+        }
+
+        // Ein Stück als Vierecke (Fächer); sein Feld beginnt bei (fa, fb).
+        public static undefined Emit(MeshPart part, List<float> poly, defined float fa, defined float fb, defined float nx, defined float ny, defined float nz, defined int color, defined int material) {
+            int n = poly.Count / 5
+            if (n < 3) { return }
+            bool tiled = Raser.Atlas.HasTile(color & 255)
+            defined float u[4]
+            defined float v[4]
+            for (int k = 1; k + 1 < n; k = k + 2) {
+                int c = (k + 1) * 5
+                int d = Math.Min(k + 2, n - 1) * 5
+                int b = k * 5
+                int at[] = [0, b, c, d]
+                for (int e = 0; e < 4; e++) {
+                    u[e] = Raser.Atlas.PaletteU(color)
+                    v[e] = Raser.Atlas.PaletteV()
+                    if (tiled) {
+                        u[e] = Raser.Atlas.TileU(color, Math.Clamp((poly[at[e] + 3] - fa) / 0.2, 0.0, 64.0))
+                        v[e] = Raser.Atlas.TileV(color, Math.Clamp((poly[at[e] + 4] - fb) / 0.2, 0.0, 64.0))
+                    }
+                }
+                part.QuadUV(poly[0], poly[1], poly[2], poly[b], poly[b + 1], poly[b + 2], poly[c], poly[c + 1], poly[c + 2], poly[d], poly[d + 1], poly[d + 2], nx, ny, nz, color, material, u[0], v[0], u[1], v[1], u[2], v[2], u[3], v[3])
+            }
+        }
+    }
+}

@@ -25,6 +25,8 @@ namespace Raser {
         public defined float gridY0
         public defined float gridSp
         public defined int gridN
+        public defined int areaHere        // nach SurfaceAt: die Fläche dort (Index in areas; -1: keine oder eine Straße)
+        public Dictionary<int, float> areaAngle    // je Fläche (ID) ihre Hauptrichtung (Raser.Geo.Direction)
         public defined bool plainCell      // (Fringe) die ganze Zelle hat nur eine Fläche: ihre Säulen nicht einzeln prüfen
 
         construct(Tile tile, defined int seed) {
@@ -48,6 +50,18 @@ namespace Raser {
             this.roads = new List<Road>()
             this.streets = new Raser.StreetField()
             this.natural = true
+            this.areaAngle = new Dictionary<int, float>()
+        }
+
+        // Pflaster und Platten der Fläche a (Index in areas) liegen nach ihrer Hauptkante; andere Beläge haben keine Richtung.
+        public undefined AlignArea(MeshPart part, defined int a) {
+            part.ClearBasis()
+            if (a < 0) { return }
+            var area = this.areas[a]
+            if (area.surface != Raser.Material.Paving && area.surface != Raser.Material.Concrete) { return }
+            if (!this.areaAngle.ContainsKey(area.id)) { this.areaAngle[area.id] = Raser.Geo.Direction(area.ring) }
+            float w = this.areaAngle[area.id]
+            part.SetBasis(Math.Cos(w), Math.Sin(w), area.ring[0], area.ring[1])
         }
 
         public defined float GroundAt(defined float x, defined float y) {
@@ -111,13 +125,16 @@ namespace Raser {
             float mx = Raser.FarMesher.Mean(qx, m)
             float my = Raser.FarMesher.Mean(qy, m)
             int s = this.SurfaceAt(mx, my, streets)
+            this.AlignArea(part, this.areaHere)
             if (!this.natural || this.plainCell || this.areas.Count == 0 || !this.CellMixed(ax, ay, sp)) {
                 Raser.FarMesher.Poly(part, qx, qy, m, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, s & 255, s >> 8)
+                part.ClearBasis()
                 return
             }
             // eine Straße (ohne StreetField) gewinnt: wie bisher
             if (streets && this.SurfaceAt(mx, my, false) != s) {
                 Raser.FarMesher.Poly(part, qx, qy, m, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, s & 255, s >> 8)
+                part.ClearBasis()
                 return
             }
             // die Flächen an der Zelle, nach Rang (wie AreaAt)
@@ -140,6 +157,7 @@ namespace Raser {
             }
             if (!open || found.Count == 0) {
                 Raser.FarMesher.Poly(part, qx, qy, m, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, s & 255, s >> 8)
+                part.ClearBasis()
                 return
             }
             // nach Rang ordnen (höhere Priorität, dann kleinere ID zuerst)
@@ -174,6 +192,7 @@ namespace Raser {
                     rv[k] = d
                 }
                 int mi = Raser.StreetField.Clip(rx, ry, rv, n, 0.0, true, ox, oy, ov)
+                this.AlignArea(part, a)
                 if (mi >= 3) { Raser.FarMesher.Poly(part, ox, oy, mi, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, area.color, area.surface!int) }
                 int mo = Raser.StreetField.Clip(rx, ry, rv, n, 0.0, false, ox, oy, ov)
                 n = Math.Min(mo, 20)
@@ -181,11 +200,16 @@ namespace Raser {
                     rx[k] = ox[k]
                     ry[k] = oy[k]
                 }
-                if (n < 3) { return }
+                if (n < 3) {
+                    part.ClearBasis()
+                    return
+                }
             }
             // der Rest: was dort ist (eine Fläche, die an keiner Ecke lag, oder keine)
             int r = this.SurfaceAt(Raser.FarMesher.Mean(rx, n), Raser.FarMesher.Mean(ry, n), false)
+            this.AlignArea(part, this.areaHere)
             Raser.FarMesher.Poly(part, rx, ry, n, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, r & 255, r >> 8)
+            part.ClearBasis()
         }
 
         // Die Oberfläche (Farbe + Material << 8) an einem Punkt. streets = false: ohne die Fahrbahnen (die kommen aus dem StreetField).
@@ -194,13 +218,16 @@ namespace Raser {
             int color = Raser.Palette.Grass
             int priority = -1000000
             int areaId = 0
-            foreach (a in this.areas) {
+            this.areaHere = -1
+            for (int i = 0; i < this.areas.Count; i++) {
+                var a = this.areas[i]
                 if (a.priority < priority || (a.priority == priority && a.id >= areaId)) { continue }
                 if (Raser.Geo.Inside(a.ring, x, y)) {
                     priority = a.priority
                     areaId = a.id
                     material = a.surface!int
                     color = a.color
+                    this.areaHere = i
                 }
             }
             float width = 0.0
@@ -214,6 +241,7 @@ namespace Raser {
                     roadId = r.id
                     material = r.surface!int
                     color = r.color
+                    this.areaHere = -1
                 }
             }
             return color + (material << 8)
@@ -304,7 +332,9 @@ namespace Raser {
                             continue
                         }
                         int s = this.SurfaceAt(ax + spacing / 2.0, ay + spacing / 2.0)
+                        this.AlignArea(part, this.areaHere)
                         part.Quad(ax, ay, h0, bx, ay, h1, bx, by, h2, ax, by, h3, nx / len, ny / len, 1.0 / len, s & 255, s >> 8)
+                        part.ClearBasis()
                         continue
                     }
                     this.StreetCell(part, field, ax, ay, spacing, h0, h1, h2, h3, nx / len, ny / len, 1.0 / len, dg[i + j * nv], dg[i + 1 + j * nv], dg[i + 1 + (j + 1) * nv], dg[i + (j + 1) * nv], Math.Max(Math.Max(wg[i + j * nv], wg[i + 1 + j * nv]), Math.Max(wg[i + 1 + (j + 1) * nv], wg[i + (j + 1) * nv])), pg[i + j * nv], pg[i + 1 + j * nv], pg[i + 1 + (j + 1) * nv], pg[i + (j + 1) * nv], sg[i + j * nv], sg[i + 1 + j * nv], sg[i + 1 + (j + 1) * nv], sg[i + (j + 1) * nv])
@@ -915,7 +945,7 @@ namespace Raser {
         }
 
         // Die glatten Dächer (SmoothRoof) samt Überstand im Block (x0, y0, size; kachel-lokal): jedes Dreieck bzw. Viereck in dem Block, in dem
-        // seine Mitte liegt - so kommt ein Dach über zwei Blöcken nicht doppelt.
+        // es liegt (an der Blockgrenze geschnitten) - so kommt ein Dach über zwei Blöcken nicht doppelt.
         public undefined SmoothRoofs(MeshPart part, defined float x0, defined float y0, defined float size) {
             foreach (m in this.models) {
                 if (!Raser.FarMesher.SmoothRoof(m)) { continue }
@@ -923,25 +953,11 @@ namespace Raser {
                 var whole = new MeshPart()
                 Raser.FarMesher.Roof(whole, m)
                 Raser.FarMesher.Eaves(whole, m)
+                // das Ziegelmuster folgt dem Haus: Reihen ab der Traufe, gezählt ab einer Ecke des Grundrisses
                 defined float pp[] = whole.positions
-                defined float nn[] = whole.normals
+                float fp[] = m.building.footprint
                 for (int q = 0; q < whole.count; q++) {
-                    int o = q * 12
-                    // am Raster der Chunks (12,8 m) geschnitten: das Muster des Atlas reicht je Fläche nur über ein Feld (Raser.Atlas.QuadUV) -
-                    // so bekommen die Dächer ihre Ziegel, und jedes Stück liegt in genau einem Block
-                    float minX = Math.Min(Math.Min(pp[o], pp[o + 3]), Math.Min(pp[o + 6], pp[o + 9]))
-                    float maxX = Math.Max(Math.Max(pp[o], pp[o + 3]), Math.Max(pp[o + 6], pp[o + 9]))
-                    float minY = Math.Min(Math.Min(pp[o + 1], pp[o + 4]), Math.Min(pp[o + 7], pp[o + 10]))
-                    float maxY = Math.Max(Math.Max(pp[o + 1], pp[o + 4]), Math.Max(pp[o + 7], pp[o + 10]))
-                    int cx0 = Math.Floor(Math.Max(minX, x0) / 12.8)!int
-                    int cx1 = Math.Floor((Math.Min(maxX, x0 + size) - 0.0001) / 12.8)!int
-                    int cy0 = Math.Floor(Math.Max(minY, y0) / 12.8)!int
-                    int cy1 = Math.Floor((Math.Min(maxY, y0 + size) - 0.0001) / 12.8)!int
-                    for (int cy = cy0; cy <= cy1; cy++) {
-                        for (int cx = cx0; cx <= cx1; cx++) {
-                            Raser.FarMesher.ClipQuad(part, pp, o, cx * 12.8, cy * 12.8, cx * 12.8 + 12.8, cy * 12.8 + 12.8, nn[q * 3], nn[q * 3 + 1], nn[q * 3 + 2], whole.colors[q], whole.materials[q])
-                        }
-                    }
+                    Raser.Pattern.Add(part, pp, q * 12, whole.normals[q * 3 + 2], fp[0], fp[1], m.building.eaves, m.dx, m.dy, whole.colors[q], whole.materials[q], x0, y0, x0 + size, y0 + size)
                 }
             }
         }
@@ -1271,6 +1287,8 @@ namespace Raser {
                 int material = Raser.Material.Asphalt!int
                 bool gutter = false
                 if (field.nearest >= 0) {
+                    // Pflaster und Rinne laufen mit der Straße
+                    Raser.StreetField.Align(part, field.lines[field.nearest], Raser.FarMesher.Mean(qx, m), Raser.FarMesher.Mean(qy, m))
                     var nr = field.roads[field.nearest]
                     color = nr.color
                     material = nr.surface!int
@@ -1295,6 +1313,9 @@ namespace Raser {
                     m = Raser.StreetField.Clip(qx, qy, qv, m, w, true, rx, ry, rv)
                     m = Raser.FarMesher.CopyPoly(rx, ry, rv, m, qx, qy, qv)
                 }
+                // die Steine des Gehwegs laufen mit der Straße
+                field.At(Raser.FarMesher.Mean(qx, m), Raser.FarMesher.Mean(qy, m))
+                if (field.nearest >= 0) { Raser.StreetField.Align(part, field.lines[field.nearest], Raser.FarMesher.Mean(qx, m), Raser.FarMesher.Mean(qy, m)) }
                 Raser.FarMesher.Walkway(part, qx, qy, qv, m, ax, ay, sp, h0, h1, h2, h3, nx, ny, nz, g0, g1, g2, g3)
                 // Bordsteine: Kanten auf d = 0 (zur Fahrbahn) und d = w (Hinterkante), senkrecht von der Höhe des Geländes bis zum Gehweg
                 for (int k = 0; k < m; k++) {
@@ -1313,6 +1334,7 @@ namespace Raser {
                 }
             }
             // der Rest: das Gelände mit seinen Flächen, darin die Wege (flach, glatte Kante)
+            part.ClearBasis()
             float edge = Math.Max(w, 0.0)
             if (hi >= edge) {
                 int m = Raser.FarMesher.CopyPoly(px, py, pv, 4, qx, qy, qv)
@@ -1334,7 +1356,9 @@ namespace Raser {
                     field.PathAt(Raser.FarMesher.Mean(rx, mp), Raser.FarMesher.Mean(ry, mp))
                     if (field.pathNearest >= 0) {
                         var pr = field.paths[field.pathNearest]
+                        Raser.StreetField.Align(part, field.pathLines[field.pathNearest], Raser.FarMesher.Mean(rx, mp), Raser.FarMesher.Mean(ry, mp))
                         Raser.FarMesher.Poly(part, rx, ry, mp, ax, ay, sp, h0, h1, h2, h3, 0.0, nx, ny, nz, pr.color, pr.surface!int)
+                        part.ClearBasis()
                     }
                 }
                 if (phi >= 0.0) {

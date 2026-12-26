@@ -388,7 +388,7 @@ class FarTests {
         part.Quad(1.0, 0.0, 0.0, 1.0, 0.4, 0.0, 1.0, 0.4, 0.6, 1.0, 0.0, 0.6, 1.0, 0.0, 0.0, 170, Raser.Material.Brick!int)
         var mesh = new Raser.BlockMesh()
         mesh.Add(take part, 10.0, 20.0, 100.0)
-        byte data[] = new byte[mesh.quads * 49]
+        byte data[] = new byte[mesh.quads * Raser.BlockMesh.QuadBytes]
         mesh.EncodeTo(data, 0)
         var batches = new List<Raser.MeshBatch>()
         Raser.BlockMesh.BatchesFrom(data, 0, mesh.quads, 1.0, -5.0, -6.0, -50.0, batches)
@@ -400,10 +400,10 @@ class FarTests {
         Testing.Assert.AreEqual(51.0, b.positions[1])
         Testing.Assert.AreEqual(-14.0, b.positions[2])
         // Farbe 7 (Asphalt) hat eine Kachel: die Ecke liegt blocklokal bei x 10 m = Voxel 50 im Chunk
-        Testing.Assert.AreEqual(Raser.Atlas.TileU(7, 50.0), b.uvs[0])
+        Testing.Assert.IsTrue(Math.Abs(Raser.Atlas.TileU(7, 50.0) - b.uvs[0]) < 0.00001)
         // Farbe 170 (Fenster der fernen Stufe) hat keine: die Palette
-        Testing.Assert.AreEqual(Raser.Atlas.PaletteU(170), b.uvs[8])
-        Testing.Assert.AreEqual(Raser.Atlas.PaletteV(), b.uvs[9])
+        Testing.Assert.IsTrue(Math.Abs(Raser.Atlas.PaletteU(170) - b.uvs[8]) < 0.00001)
+        Testing.Assert.IsTrue(Math.Abs(Raser.Atlas.PaletteV() - b.uvs[9]) < 0.00001)
         Testing.Assert.AreEqual(4, b.indices[6])
     }
 }
@@ -624,5 +624,86 @@ class PublicTests {
         }
         Testing.Assert.IsTrue(away > 20)
         Testing.Assert.AreEqual(0, near)
+    }
+}
+
+// Muster, die der Fläche folgen statt dem Weltgitter (Raser.Atlas.QuadUV, MeshPart.SetBasis, Raser.Pattern).
+class PatternTests {
+    // Texel je Meter zwischen den Ecken i und k (u, v) eines Vierecks.
+    public static defined float Du(defined float uv[], defined int i, defined int k) { return (uv[k * 2] - uv[i * 2]) * 2048.0 }
+    public static defined float Dv(defined float uv[], defined int i, defined int k) { return (uv[k * 2 + 1] - uv[i * 2 + 1]) * 2048.0 }
+
+    [Test "Dachziegel: die Reihen laufen parallel zur Traufe, in jeder Drehung des Hauses"]
+    public undefined RoofRows() {
+        int c = Raser.Palette.RoofTiles
+        for (int grad = 0; grad < 360; grad = grad + 25) {
+            float w = grad * Math.PI / 180.0
+            float ux = Math.Cos(w)
+            float uy = Math.Sin(w)
+            // 4 m Traufe, 3 m tief, 3 m hoch
+            defined float p[12]
+            p[0] = 100.0
+            p[1] = 100.0
+            p[2] = 60.0
+            p[3] = 100.0 + 4.0 * ux
+            p[4] = 100.0 + 4.0 * uy
+            p[5] = 60.0
+            p[6] = p[3] - 3.0 * uy
+            p[7] = p[4] + 3.0 * ux
+            p[8] = 63.0
+            p[9] = 100.0 - 3.0 * uy
+            p[10] = 100.0 + 3.0 * ux
+            p[11] = 63.0
+            defined float uv[8]
+            Raser.Atlas.QuadUV(p, 0, c, uv, 0)
+            float scale = Raser.Atlas.TileScale(c) * 5.0
+            // entlang der Traufe nur u, die Falllinie hinauf nur v (wahre Länge)
+            Testing.Assert.IsTrue(Math.Abs(Math.Abs(Du(uv, 0, 1)) - 4.0 * scale) < 0.01, "u entlang der Traufe bei " + grad)
+            Testing.Assert.IsTrue(Math.Abs(Dv(uv, 0, 1)) < 0.01, "v entlang der Traufe bei " + grad)
+            Testing.Assert.IsTrue(Math.Abs(Du(uv, 0, 3)) < 0.01, "u die Falllinie hinauf bei " + grad)
+            Testing.Assert.IsTrue(Math.Abs(Dv(uv, 0, 3) + Math.Sqrt(18.0) * scale) < 0.01, "v die Falllinie hinauf bei " + grad)
+        }
+    }
+
+    [Test "Pflaster folgt der vorgegebenen Richtung (SetBasis)"]
+    public undefined PavingBasis() {
+        int c = Raser.Palette.Sidewalk
+        float ux = Math.Cos(0.5)
+        float uy = Math.Sin(0.5)
+        var part = new Raser.MeshPart()
+        part.Quad(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, c, Raser.Material.Paving!int)
+        part.SetBasis(ux, uy, 3.0, 4.0)
+        part.Quad(3.0, 4.0, 0.0, 3.0 + 2.0 * ux, 4.0 + 2.0 * uy, 0.0, 3.0 + 2.0 * ux - uy, 4.0 + 2.0 * uy + ux, 0.0, 3.0 - uy, 4.0 + ux, 0.0, 0.0, 0.0, 1.0, c, Raser.Material.Paving!int)
+        part.ClearBasis()
+        Testing.Assert.IsTrue(part.uvs[0] < 0.0)          // vorher: aus der Lage
+        defined float uv[8]
+        for (int e = 0; e < 8; e++) { uv[e] = part.uvs[8 + e] }
+        float scale = Raser.Atlas.TileScale(c) * 5.0
+        Testing.Assert.IsTrue(Math.Abs(Du(uv, 0, 1) - 2.0 * scale) < 0.01)
+        Testing.Assert.IsTrue(Math.Abs(Dv(uv, 0, 1)) < 0.01)
+        Testing.Assert.IsTrue(Math.Abs(uv[0] - Raser.Atlas.TileU(c, 0.0)) < 0.00001)
+    }
+
+    [Test "Große Dachflächen: an den Feldern des Musters geteilt, ohne Verlust an Fläche"]
+    public undefined PatternSplit() {
+        var whole = new Raser.MeshPart()
+        // 30 m x 14 m, um 30° gedreht, geneigt
+        float ux = Math.Cos(0.5236)
+        float uy = Math.Sin(0.5236)
+        whole.Quad(50.0, 50.0, 10.0, 50.0 + 30.0 * ux, 50.0 + 30.0 * uy, 10.0, 50.0 + 30.0 * ux - 14.0 * uy, 50.0 + 30.0 * uy + 14.0 * ux, 18.0, 50.0 - 14.0 * uy, 50.0 + 14.0 * ux, 18.0, 0.0, 0.0, 1.0, Raser.Palette.RoofTiles, Raser.Material.RoofTiles!int)
+        var part = new Raser.MeshPart()
+        // zwei Blöcke nebeneinander: zusammen die ganze Fläche (im Grundriss 420 m²)
+        Raser.Pattern.Add(part, whole.positions, 0, 1.0, 50.0, 50.0, 10.0, 1.0, 0.0, Raser.Palette.RoofTiles, Raser.Material.RoofTiles!int, 0.0, 0.0, 60.0, 200.0)
+        Raser.Pattern.Add(part, whole.positions, 0, 1.0, 50.0, 50.0, 10.0, 1.0, 0.0, Raser.Palette.RoofTiles, Raser.Material.RoofTiles!int, 60.0, 0.0, 200.0, 200.0)
+        float area = 0.0
+        defined float p[] = part.positions
+        for (int q = 0; q < part.count; q++) {
+            int o = q * 12
+            area = area + ((p[o + 6] - p[o]) * (p[o + 10] - p[o + 4]) - (p[o + 9] - p[o + 3]) * (p[o + 7] - p[o + 1])) / 2.0
+            for (int e = 0; e < 8; e++) { Testing.Assert.IsTrue(part.uvs[q * 8 + e] >= 0.0) }
+        }
+        Testing.Assert.IsTrue(Math.Abs(area - 420.0) < 0.01, "Fläche " + area)
+        // keine Fläche fällt auf die einfarbige Palette zurück
+        for (int q = 0; q < part.count; q++) { Testing.Assert.IsTrue(part.uvs[q * 8 + 1] < Raser.Atlas.PaletteV() - 0.0001) }
     }
 }

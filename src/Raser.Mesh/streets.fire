@@ -142,6 +142,25 @@ namespace Raser {
         public defined bool Empty { get { return this.roads.Count == 0 && this.paths.Count == 0 } }
         public defined bool HasStrips { get { return this.strips.Count > 0 } }
 
+        // Richtet das Muster von part nach der Linie (Punkte x, y) aus: entlang ihres Stücks, das (x, y) am nächsten liegt; gezählt wird ab dem
+        // Anfang der Linie, so laufen die Steine über ihre Punkte hinweg weiter.
+        public static undefined Align(MeshPart part, float line[], defined float x, defined float y) {
+            float best = 1.0e30
+            float along = 0.0
+            for (int i = 0; i + 3 < line.length; i = i + 2) {
+                float dx = line[i + 2] - line[i]
+                float dy = line[i + 3] - line[i + 1]
+                float len = Math.Sqrt(dx * dx + dy * dy)
+                if (len < 0.0001) { continue }
+                float d = Raser.Geo.DistanceToSegment(x, y, line[i], line[i + 1], line[i + 2], line[i + 3])
+                if (d < best) {
+                    best = d
+                    part.SetBasis(dx / len, dy / len, line[i], line[i + 1], along)
+                }
+                along = along + len
+            }
+        }
+
         // Die Wege an (x, y): setzt dp und pathNearest (der breiteste gewinnt bei Überlappung, wie in der Voxelisierung).
         public undefined PathAt(defined float x, defined float y) {
             this.dp = 1.0e30
